@@ -31806,7 +31806,7 @@
         "ema50": false,
         "ema150": false,
         "ema200": false,
-        "vwap": false,
+        "vwap": true,
         "darvasTop": true,
         "darvasBottom": true,
         "rsi": true,
@@ -31817,7 +31817,7 @@
         "mid": 50,
         "lower": 30,
         "showRefLabels": false,
-        "scaleMin": 0,
+        "scaleMin": null,
         "scaleMax": null
       }
     },

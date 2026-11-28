@@ -6,7 +6,7 @@ const { MongoClient } = require('mongodb');
 const fs = require('fs');
 const path = require('path');
 
-const UNIVERSE_FILE = path.join(__dirname, '..', 'data', 'fno_stocks_universe.json');
+const UNIVERSE_FILE = path.join(__dirname, '..', 'data', 'master_universe.json');
 const COMPANY_META_FILE = path.join(__dirname, '..', 'data', 'company_metadata.json');
 
 const uri = 'mongodb+srv://jaswal45_db_user:p2ThufrI7coK0vVD@cluster0.v9lxx1h.mongodb.net/?appName=Cluster0';

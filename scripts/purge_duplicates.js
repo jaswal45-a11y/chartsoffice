@@ -69,8 +69,8 @@ async function cleanLocalFiles() {
     console.log(`master_universe.json: ${beforeCount} -> ${filtered.length} (removed ${beforeCount - filtered.length})`);
   }
 
-  // 2. fno_stocks_universe.json
-  const fnoPath = path.join(appDir, 'data', 'fno_stocks_universe.json');
+  // 2. master_universe.json
+  const fnoPath = path.join(appDir, 'data', 'master_universe.json');
   if (fs.existsSync(fnoPath)) {
     const fno = JSON.parse(fs.readFileSync(fnoPath, 'utf8'));
     const beforeCount = fno.length;
@@ -78,10 +78,10 @@ async function cleanLocalFiles() {
     const indoco = filtered.find(s => (s.symbol || '').toUpperCase() === 'INDOCO');
     if (indoco) {
       indoco.name = 'Indoco Remedies Limited';
-      console.log('Fixed INDOCO name in fno_stocks_universe.json');
+      console.log('Fixed INDOCO name in master_universe.json');
     }
     fs.writeFileSync(fnoPath, JSON.stringify(filtered, null, 2), 'utf8');
-    console.log(`fno_stocks_universe.json: ${beforeCount} -> ${filtered.length} (removed ${beforeCount - filtered.length})`);
+    console.log(`master_universe.json: ${beforeCount} -> ${filtered.length} (removed ${beforeCount - filtered.length})`);
   }
 
   // 3. users.json watchlists

@@ -53,7 +53,6 @@ const USERS_FILE = path.join(__dirname, 'data', 'users.json');
 const CONFIG_FILE = path.join(__dirname, 'data', 'config.json');
 const SECTORS_FILE = path.join(__dirname, 'data', 'sectors_data.json');
 const SECTORAL_DATA_FILE = path.join(__dirname, 'data', 'sectoral_indices_data.json');
-const FNO_DATA_FILE = path.join(__dirname, 'data', 'fno_stocks_universe.json');
 const MASTER_UNIVERSE_FILE = path.join(__dirname, 'data', 'master_universe.json');
 const COMPANY_METADATA_FILE = path.join(__dirname, 'data', 'company_metadata.json');
 const PRICE_BANDS_FILE = path.join(__dirname, 'data', 'price_bands.json');
@@ -1151,7 +1150,6 @@ async function syncMongoInitialData() {
     });
     localUniverseCache = memoryUniverse;
     try {
-      fs.writeFileSync(FNO_DATA_FILE, JSON.stringify(memoryUniverse, null, 2), 'utf8');
       fs.writeFileSync(MASTER_UNIVERSE_FILE, JSON.stringify(memoryUniverse, null, 2), 'utf8');
     } catch (e) {}
     console.log(`[MongoDB] 📥 Loaded ${memoryUniverse.length} universe stocks with verified data from MongoDB Atlas.`);
@@ -1838,8 +1836,8 @@ let universeFlushTimer = null;
 function getUniverseStocks() {
   if (memoryUniverse && memoryUniverse.length > 0) return memoryUniverse;
   try {
-    if (fs.existsSync(FNO_DATA_FILE)) {
-      const raw = fs.readFileSync(FNO_DATA_FILE, 'utf8');
+    if (fs.existsSync(MASTER_UNIVERSE_FILE)) {
+      const raw = fs.readFileSync(MASTER_UNIVERSE_FILE, 'utf8');
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
         memoryUniverse = parsed;
@@ -1868,9 +1866,8 @@ function scheduleUniverseFlush(universe, specificNewStocks = null) {
   if (universeFlushTimer) clearTimeout(universeFlushTimer);
   universeFlushTimer = setTimeout(async () => {
     try {
-      // 1. Write to local JSON (both FNO_DATA_FILE and MASTER_UNIVERSE_FILE for single canonical naming)
-      fs.writeFileSync(FNO_DATA_FILE, JSON.stringify(universe, null, 2), 'utf8');
-      try { fs.writeFileSync(MASTER_UNIVERSE_FILE, JSON.stringify(universe, null, 2), 'utf8'); } catch (e) {}
+      // 1. Write to local JSON (single canonical MASTER_UNIVERSE_FILE)
+      fs.writeFileSync(MASTER_UNIVERSE_FILE, JSON.stringify(universe, null, 2), 'utf8');
 
       // 2. Write to MongoDB Atlas
       if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
@@ -2033,8 +2030,7 @@ function addStockToUniverse(stockData) {
   getCompanyMetadata(cleanSym).catch(() => {});
 
   try {
-    fs.writeFileSync(FNO_DATA_FILE, JSON.stringify(universe, null, 2), 'utf8');
-    try { fs.writeFileSync(MASTER_UNIVERSE_FILE, JSON.stringify(universe, null, 2), 'utf8'); } catch (e) {}
+    fs.writeFileSync(MASTER_UNIVERSE_FILE, JSON.stringify(universe, null, 2), 'utf8');
   } catch (e) {
     console.error('[UNIVERSE] Error saving universe file on add:', e.message);
   }
@@ -2074,8 +2070,7 @@ function deleteStockFromUniverse(symbol) {
   cachedExploreData = null;
 
   try {
-    fs.writeFileSync(FNO_DATA_FILE, JSON.stringify(universe, null, 2), 'utf8');
-    try { fs.writeFileSync(MASTER_UNIVERSE_FILE, JSON.stringify(universe, null, 2), 'utf8'); } catch (e) {}
+    fs.writeFileSync(MASTER_UNIVERSE_FILE, JSON.stringify(universe, null, 2), 'utf8');
   } catch (e) {
     console.error('[UNIVERSE] Error saving universe file on delete:', e.message);
   }
@@ -2160,10 +2155,9 @@ function updateStockInUniverse(symbol, updates = {}) {
   // Invalidate explore & screener caches so new taxonomy takes effect immediately across all screeners
   cachedExploreData = null;
 
-  // A. Persist to local JSON files (both FNO_DATA_FILE and MASTER_UNIVERSE_FILE)
+  // A. Persist to local JSON file (MASTER_UNIVERSE_FILE)
   try {
-    fs.writeFileSync(FNO_DATA_FILE, JSON.stringify(universe, null, 2), 'utf8');
-    try { fs.writeFileSync(MASTER_UNIVERSE_FILE, JSON.stringify(universe, null, 2), 'utf8'); } catch (e) {}
+    fs.writeFileSync(MASTER_UNIVERSE_FILE, JSON.stringify(universe, null, 2), 'utf8');
   } catch (e) {
     console.error('[UNIVERSE] Error saving universe file on update:', e.message);
   }
@@ -5262,8 +5256,8 @@ let localUniverseCache = null;
 function getLocalStockUniverse() {
   if (localUniverseCache) return localUniverseCache;
   try {
-    if (fs.existsSync(FNO_DATA_FILE)) {
-      const raw = fs.readFileSync(FNO_DATA_FILE, 'utf8');
+    if (fs.existsSync(MASTER_UNIVERSE_FILE)) {
+      const raw = fs.readFileSync(MASTER_UNIVERSE_FILE, 'utf8');
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
         localUniverseCache = parsed;
@@ -11089,8 +11083,8 @@ const server = http.createServer(async (req, res) => {
             symbolsToFetch = querySymbolsRaw.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
           } else {
             // Default to 212 F&O universe
-            if (fs.existsSync(FNO_DATA_FILE)) {
-              const stocks = JSON.parse(fs.readFileSync(FNO_DATA_FILE, 'utf8') || '[]');
+            if (fs.existsSync(MASTER_UNIVERSE_FILE)) {
+              const stocks = JSON.parse(fs.readFileSync(MASTER_UNIVERSE_FILE, 'utf8') || '[]');
               symbolsToFetch = stocks.filter(s => s.fno).map(s => s.symbol);
             }
           }

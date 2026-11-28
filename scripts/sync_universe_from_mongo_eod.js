@@ -93,10 +93,10 @@ async function run() {
 
   // 3. Write updated universe to local JSON files
   const masterPath = path.join(appDir, 'data', 'master_universe.json');
-  const fnoPath = path.join(appDir, 'data', 'fno_stocks_universe.json');
+  const fnoPath = path.join(appDir, 'data', 'master_universe.json');
   fs.writeFileSync(masterPath, JSON.stringify(cleanUniverse, null, 2), 'utf8');
   fs.writeFileSync(fnoPath, JSON.stringify(cleanUniverse, null, 2), 'utf8');
-  console.log(`Updated master_universe.json & fno_stocks_universe.json (${updatedCount} stocks synced to ${targetDate}).`);
+  console.log(`Updated master_universe.json & master_universe.json (${updatedCount} stocks synced to ${targetDate}).`);
 
   // 4. Update eod_sync_status.json and MongoDB config
   const now = new Date();

@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { MongoClient } = require('mongodb');
 
-const UNIVERSE_FILE = path.join(__dirname, '..', 'data', 'fno_stocks_universe.json');
+const UNIVERSE_FILE = path.join(__dirname, '..', 'data', 'master_universe.json');
 const COMPANY_META_FILE = path.join(__dirname, '..', 'data', 'company_metadata.json');
 
 const MONGO_URI = process.env.MONGODB_URI || "mongodb+srv://koolparita_db_user:Kool1981@cluster0.pafqkvg.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0";
