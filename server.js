@@ -978,8 +978,11 @@ async function initDatabase() {
     await syncMongoInitialData();
 
   } catch (err) {
-    console.warn(`[MongoDB] ⚠️ Failed to connect to MongoDB Atlas: ${err.message}. Gracefully falling back to local JSON files.`);
+    console.warn(`[MongoDB] ⚠️ Failed to connect to MongoDB Atlas: ${err.message}. Gracefully falling back to local JSON files. Retrying in 15s...`);
     MONGO_CONFIG.isConnected = false;
+    setTimeout(() => {
+      if (!MONGO_CONFIG.isConnected) initDatabase();
+    }, 15000);
   }
 }
 
@@ -1109,21 +1112,32 @@ async function syncMongoInitialData() {
     // 4. Universe Stocks Collection (Self-Healing Persistent Quotes Store)
     const universeCol = db.collection('universe_stocks');
     const localUniverse = getUniverseStocks();
+    const existingDbUniverse = await universeCol.find({}).toArray();
+    const dbUniverseMap = new Map(existingDbUniverse.map(s => [String(s.symbol || '').toUpperCase(), s]));
 
     if (localUniverse && localUniverse.length > 0) {
-      console.log(`[MongoDB] 🔄 Synchronizing ${localUniverse.length} verified universe stocks to MongoDB Atlas...`);
-      const bulkOps = localUniverse.map(s => {
+      // Only push local stocks that are missing in MongoDB or have strictly newer lastPriceUpdated
+      const bulkOps = [];
+      for (const s of localUniverse) {
         const { _id, ...clean } = s;
-        return {
-          updateOne: {
-            filter: { symbol: clean.symbol },
-            update: { $set: clean },
-            upsert: true
-          }
-        };
-      });
-      for (let i = 0; i < bulkOps.length; i += 500) {
-        await universeCol.bulkWrite(bulkOps.slice(i, i + 500), { ordered: false });
+        const dbMatch = dbUniverseMap.get(String(clean.symbol || '').toUpperCase());
+        const localTs = clean.lastPriceUpdated ? new Date(clean.lastPriceUpdated).getTime() : 0;
+        const dbTs = dbMatch && dbMatch.lastPriceUpdated ? new Date(dbMatch.lastPriceUpdated).getTime() : 0;
+        if (!dbMatch || localTs > dbTs) {
+          bulkOps.push({
+            updateOne: {
+              filter: { symbol: clean.symbol },
+              update: { $set: clean },
+              upsert: true
+            }
+          });
+        }
+      }
+      if (bulkOps.length > 0) {
+        console.log(`[MongoDB] 🔄 Pushing ${bulkOps.length} newer/missing universe stocks to MongoDB Atlas...`);
+        for (let i = 0; i < bulkOps.length; i += 500) {
+          await universeCol.bulkWrite(bulkOps.slice(i, i + 500), { ordered: false });
+        }
       }
       const validSymbols = localUniverse.map(s => s.symbol);
       await universeCol.deleteMany({ symbol: { $nin: validSymbols } });
@@ -1136,6 +1150,10 @@ async function syncMongoInitialData() {
       return { ...rest };
     });
     localUniverseCache = memoryUniverse;
+    try {
+      fs.writeFileSync(FNO_DATA_FILE, JSON.stringify(memoryUniverse, null, 2), 'utf8');
+      fs.writeFileSync(MASTER_UNIVERSE_FILE, JSON.stringify(memoryUniverse, null, 2), 'utf8');
+    } catch (e) {}
     console.log(`[MongoDB] 📥 Loaded ${memoryUniverse.length} universe stocks with verified data from MongoDB Atlas.`);
 
     // 5. Company Metadata Collection (Permanent Factual Profiles Cache)
@@ -4443,6 +4461,7 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
       const weeklyClosePrices = weeklyCandles.map(c => c.close);
       const weeklyEma10 = calculateEMA(weeklyClosePrices, 10);
       const weeklyEma20 = calculateEMA(weeklyClosePrices, 20);
+      const weeklyRsi14 = calculateRSI(weeklyClosePrices, 14);
 
       // Instant Pivot Points calculation from in-memory weekly candles (<0.1ms)
       let pivotPoints = null;
@@ -4511,6 +4530,7 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
         latestEMA10Weekly: weeklyEma10[weeklyEma10.length - 1],
         latestEMA20Weekly: weeklyEma20[weeklyEma20.length - 1],
         latestRSI: rsi14[rsi14.length - 1],
+        latestWeeklyRSI: weeklyRsi14.length > 0 ? weeklyRsi14[weeklyRsi14.length - 1] : null,
         latestRsiSMA: rsiSma14[rsiSma14.length - 1],
         latestVWAP: vwap[vwap.length - 1],
         latestDarvasTop: darvasBox.latestTopBox,
@@ -4633,6 +4653,7 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
         const weeklyClosePrices = weeklyCandles.map(c => c.close);
         const weeklyEma10 = calculateEMA(weeklyClosePrices, 10);
         const weeklyEma20 = calculateEMA(weeklyClosePrices, 20);
+        const weeklyRsi14 = calculateRSI(weeklyClosePrices, 14);
         const pivotPoints = await fetchTraditionalAutoPivots(rawSymbol, interval);
 
         const latestCandle = candles[candles.length - 1];
@@ -4679,6 +4700,8 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
           latestEMA10Weekly: weeklyEma10[weeklyEma10.length - 1],
           latestEMA20Weekly: weeklyEma20[weeklyEma20.length - 1],
           latestRSI: rsi14[rsi14.length - 1],
+          latestWeeklyRSI: weeklyRsi14.length > 0 ? weeklyRsi14[weeklyRsi14.length - 1] : null,
+        latestWeeklyRSI: weeklyRsi14.length > 0 ? weeklyRsi14[weeklyRsi14.length - 1] : null,
           latestRsiSMA: rsiSma14[rsiSma14.length - 1],
           latestVWAP: vwap[vwap.length - 1],
           latestDarvasTop: darvasBox.latestTopBox,
@@ -4957,6 +4980,7 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
         const weeklyClosePrices = weeklyCandles.map(c => c.close);
         const weeklyEma10 = calculateEMA(weeklyClosePrices, 10);
         const weeklyEma20 = calculateEMA(weeklyClosePrices, 20);
+        const weeklyRsi14 = calculateRSI(weeklyClosePrices, 14);
         const pivotPoints = await fetchTraditionalAutoPivots(rawSymbol, interval);
 
         const latestCandle = candles[candles.length - 1];
@@ -5014,6 +5038,8 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
           latestEMA10Weekly: weeklyEma10[weeklyEma10.length - 1],
           latestEMA20Weekly: weeklyEma20[weeklyEma20.length - 1],
           latestRSI: rsi14[rsi14.length - 1],
+          latestWeeklyRSI: weeklyRsi14.length > 0 ? weeklyRsi14[weeklyRsi14.length - 1] : null,
+        latestWeeklyRSI: weeklyRsi14.length > 0 ? weeklyRsi14[weeklyRsi14.length - 1] : null,
           latestRsiSMA: rsiSma14[rsiSma14.length - 1],
           latestVWAP: vwap[vwap.length - 1],
           latestDarvasTop: darvasBox.latestTopBox,
@@ -11770,23 +11796,25 @@ async function runDailyEodBaselineSync() {
     const now = new Date();
     const istDate = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
     const istTime = now.toLocaleTimeString('en-US', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
+    const syncedTradingDate = getLastCompletedTradingDateIST();
 
     const statusPayload = {
       success: true,
       lastSyncTimestamp: now.toISOString(),
       lastSyncDateIST: istDate,
+      lastSyncedTradingDate: syncedTradingDate,
       lastSyncTimeIST: istTime,
       syncedStocksCount: syncedCount || universe.length,
       status: 'SYNCHRONIZED',
       source: 'Automated 4:30 PM EOD Scheduler',
-      message: `Daily EOD Baseline synchronized successfully for ${syncedCount || universe.length} stocks on ${istDate} at ${istTime} IST.`
+      message: `Daily EOD Baseline synchronized successfully for ${syncedCount || universe.length} stocks (trading day ${syncedTradingDate}) on ${istDate} at ${istTime} IST.`
     };
 
-    latestVerifiedDbDate = istDate;
+    latestVerifiedDbDate = syncedTradingDate;
     saveEodSyncStatus(statusPayload);
     cachedExploreData = null; // Invalidate explore data cache
-    await recordDailyMarketBreadthSnapshot(istDate);
-    console.log(`[EOD-SYNC] Completed! Synchronized ${statusPayload.syncedStocksCount} stocks at ${istTime} IST.`);
+    await recordDailyMarketBreadthSnapshot(syncedTradingDate);
+    console.log(`[EOD-SYNC] Completed! Synchronized ${statusPayload.syncedStocksCount} stocks for ${syncedTradingDate} at ${istTime} IST.`);
   } catch (err) {
     console.error('[EOD-SYNC] Error during EOD sync execution:', err.message);
   } finally {
@@ -11795,7 +11823,7 @@ async function runDailyEodBaselineSync() {
 }
 
 async function verifyAndCatchUpLatestEOD() {
-  if (!MONGO_CONFIG.isConnected || !MONGO_CONFIG.db || isEodSyncRunning) return;
+  if (isEodSyncRunning) return;
 
   const lastCompletedDate = getLastCompletedTradingDateIST();
   if (!lastCompletedDate) return;
@@ -11809,18 +11837,32 @@ async function verifyAndCatchUpLatestEOD() {
   }
 
   try {
-    const col = MONGO_CONFIG.db.collection('daily_ohlcv');
-    // Strictly count FINALIZED EOD candles so mid-day snapshots (isFinalized: false) never skip the EOD sync
-    const countForLatest = await col.countDocuments({ date: lastCompletedDate, isFinalized: true });
-    const universeCount = getUniverseStocks().length || 3000;
+    const universeList = getUniverseStocks();
+    const universeCount = universeList.length || 3000;
+    const minExpectedCutoffIso = `${lastCompletedDate}T10:00:00.000Z`; // 15:30 IST = 10:00 UTC
+    const freshUniverseCount = universeList.filter(s => s && s.lastPriceUpdated && s.lastPriceUpdated >= minExpectedCutoffIso).length;
 
-    // Check if database is missing finalized EOD candles for the latest completed trading day
-    if (countForLatest < Math.min(universeCount * 0.7, 2000)) {
-      console.log(`[EOD-VERIFY] ⚠️ Market completed for ${lastCompletedDate}, but database has only ${countForLatest}/${universeCount} finalized EOD candles. Triggering automated EOD catch-up sync...`);
-      runDailyEodBaselineSync();
+    if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
+      const col = MONGO_CONFIG.db.collection('daily_ohlcv');
+      // Strictly count FINALIZED EOD candles AND verify universe_stocks/master_universe itself is updated for lastCompletedDate
+      const countForLatest = await col.countDocuments({ date: lastCompletedDate, isFinalized: true });
+      const minRequired = Math.min(universeCount * 0.7, 2000);
+
+      if (countForLatest < minRequired || freshUniverseCount < minRequired) {
+        console.log(`[EOD-VERIFY] ⚠️ Catch-up needed for ${lastCompletedDate}: daily_ohlcv=${countForLatest}/${universeCount}, universeFresh=${freshUniverseCount}/${universeCount}. Triggering automated EOD catch-up sync...`);
+        runDailyEodBaselineSync();
+      } else {
+        latestVerifiedDbDate = lastCompletedDate;
+        console.log(`[EOD-VERIFY] ✅ Database & Universe verified: ${countForLatest} finalized EOD candles and ${freshUniverseCount} fresh universe stocks for ${lastCompletedDate}.`);
+      }
     } else {
-      latestVerifiedDbDate = lastCompletedDate;
-      console.log(`[EOD-VERIFY] ✅ Database verified: ${countForLatest} finalized EOD candles present for latest completed day (${lastCompletedDate}).`);
+      // Local fallback check if MongoDB is temporarily disconnected
+      const eodStatus = readEodSyncStatus();
+      const syncedTradingDate = eodStatus?.lastSyncedTradingDate || '';
+      if (syncedTradingDate !== lastCompletedDate || freshUniverseCount < Math.min(universeCount * 0.7, 2000)) {
+        console.log(`[EOD-VERIFY] ⚠️ Local universe is out of sync for ${lastCompletedDate} (fresh=${freshUniverseCount}/${universeCount}). Triggering automated EOD catch-up sync...`);
+        runDailyEodBaselineSync();
+      }
     }
   } catch (err) {
     console.warn('[EOD-VERIFY] Verification check notice:', err.message);

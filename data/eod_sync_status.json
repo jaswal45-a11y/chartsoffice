@@ -1,10 +1,11 @@
 {
   "success": true,
-  "lastSyncTimestamp": "2026-11-26T18:49:21.817Z",
-  "lastSyncDateIST": "2026-11-27",
-  "lastSyncTimeIST": "12:19 AM",
-  "syncedStocksCount": 3053,
+  "lastSyncTimestamp": "2026-11-28T18:06:39.645Z",
+  "lastSyncDateIST": "2026-11-28",
+  "lastSyncTimeIST": "11:36 PM",
+  "syncedStocksCount": 3035,
   "status": "SYNCHRONIZED",
-  "source": "Automated 4:30 PM EOD Scheduler",
-  "message": "Daily EOD Baseline synchronized successfully for 3053 stocks on 2026-11-27 at 12:19 AM IST."
+  "source": "MongoDB EOD Fast Sync",
+  "message": "Daily EOD Baseline synchronized successfully for 3035 stocks (trading day 2026-11-27) on 2026-11-28 at 11:36 PM IST.",
+  "lastSyncedTradingDate": "2026-11-27"
 }

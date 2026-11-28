@@ -296,6 +296,30 @@ const state = {
     bsMarkerColor: '#a855f7'
   },
 
+  // Customizable Y-Axis Value Labels per Indicator
+  axisLabels: {
+    ema10: true,
+    ema20: true,
+    ema50: true,
+    ema150: true,
+    ema200: true,
+    vwap: true,
+    darvasTop: true,
+    darvasBottom: true,
+    rsi: true,
+    rsiSma: true
+  },
+
+  // Customizable RSI Reference Bands & Y-Axis Scale Range
+  rsiSettings: {
+    upper: 70,
+    mid: 50,
+    lower: 30,
+    showRefLabels: false,
+    scaleMin: null,
+    scaleMax: null
+  },
+
   // Authentication State
   user: null, // { userId, username, role }
   token: localStorage.getItem('authToken') || localStorage.getItem('adminToken') || null,
@@ -677,6 +701,7 @@ const el = {
   tvRsiChart: document.getElementById('tv_rsi_chart'),
   rsiLiveBadge: document.getElementById('rsi-live-badge'),
   rsiSmaLiveBadge: document.getElementById('rsi-sma-live-badge'),
+  rsiWeeklyLiveBadge: document.getElementById('rsi-weekly-live-badge'),
   
   viPpBadge: document.getElementById('vi-pp-badge'),
   viBsBadge: document.getElementById('vi-bs-badge'),
@@ -1797,6 +1822,33 @@ function openLineSettingsModal() {
     if (sel && state.lineWidths[key] !== undefined) sel.value = String(state.lineWidths[key]);
   });
 
+  // Sync Y-axis label visibility checkboxes
+  const axisLabelMap = {
+    ema10: 'setting-axis-ema10',
+    ema20: 'setting-axis-ema20',
+    ema50: 'setting-axis-ema50',
+    ema150: 'setting-axis-ema150',
+    ema200: 'setting-axis-ema200',
+    vwap: 'setting-axis-vwap',
+    darvasTop: 'setting-axis-darvas-top',
+    darvasBottom: 'setting-axis-darvas-bottom',
+    rsi: 'setting-axis-rsi',
+    rsiSma: 'setting-axis-rsi-sma'
+  };
+  Object.entries(axisLabelMap).forEach(([key, id]) => {
+    const chk = document.getElementById(id);
+    if (chk) chk.checked = state.axisLabels?.[key] !== false;
+  });
+
+  // Sync RSI Range & Reference Band settings
+  const rs = state.rsiSettings || {};
+  setElVal('setting-rsi-upper', rs.upper ?? 70);
+  setElVal('setting-rsi-mid', rs.mid ?? 50);
+  setElVal('setting-rsi-lower', rs.lower ?? 30);
+  setElVal('setting-rsi-ref-labels', Boolean(rs.showRefLabels));
+  setElVal('setting-rsi-scale-min', rs.scaleMin !== null && rs.scaleMin !== undefined ? rs.scaleMin : '');
+  setElVal('setting-rsi-scale-max', rs.scaleMax !== null && rs.scaleMax !== undefined ? rs.scaleMax : '');
+
   // Sync theme dropdown & custom pickers
   const modalTheme = document.getElementById('modal-select-chart-theme');
   if (modalTheme) modalTheme.value = state.chartTheme || 'dark';
@@ -1895,6 +1947,13 @@ function resetLineStylesToDefaults() {
     candleUp: '#10b981',
     candleDown: '#ef4444'
   };
+  state.axisLabels = {
+    ema10: true, ema20: true, ema50: true, ema150: true, ema200: true,
+    vwap: true, darvasTop: true, darvasBottom: true, rsi: true, rsiSma: true
+  };
+  state.rsiSettings = {
+    upper: 70, mid: 50, lower: 30, showRefLabels: false, scaleMin: null, scaleMax: null
+  };
 
   openLineSettingsModal();
   applyLoadedIndicatorPreferences({
@@ -1904,7 +1963,9 @@ function resetLineStylesToDefaults() {
     volIntelSettings: state.volIntelSettings,
     chartTheme: state.chartTheme,
     customThemeColors: state.customThemeColors,
-    pivotType: state.pivotType
+    pivotType: state.pivotType,
+    axisLabels: state.axisLabels,
+    rsiSettings: state.rsiSettings
   });
   renderVolumeIntelligence();
   saveIndicatorPreferences();
@@ -1926,7 +1987,9 @@ function saveIndicatorPreferences() {
     chartTheme: state.chartTheme || 'dark',
     customThemeColors: { ...state.customThemeColors },
     lineWidths: { ...state.lineWidths },
-    volIntelSettings: { ...state.volIntelSettings }
+    volIntelSettings: { ...state.volIntelSettings },
+    axisLabels: { ...state.axisLabels },
+    rsiSettings: { ...state.rsiSettings }
   };
 
   try {
@@ -1988,6 +2051,12 @@ function applyLoadedIndicatorPreferences(prefs) {
   if (prefs.volIntelSettings) {
     state.volIntelSettings = { ...state.volIntelSettings, ...prefs.volIntelSettings };
   }
+  if (prefs.axisLabels) {
+    state.axisLabels = { ...state.axisLabels, ...prefs.axisLabels };
+  }
+  if (prefs.rsiSettings) {
+    state.rsiSettings = { ...state.rsiSettings, ...prefs.rsiSettings };
+  }
 
   try {
     localStorage.setItem('user_indicator_prefs', JSON.stringify({
@@ -1998,13 +2067,17 @@ function applyLoadedIndicatorPreferences(prefs) {
       pivotType: state.pivotType,
       chartTheme: state.chartTheme,
       customThemeColors: state.customThemeColors,
-      volIntelSettings: state.volIntelSettings
+      volIntelSettings: state.volIntelSettings,
+      axisLabels: state.axisLabels,
+      rsiSettings: state.rsiSettings
     }));
   } catch (e) {}
 
-  // Apply theme & line widths
+  // Apply theme, line widths, Y-axis labels & RSI range
   applyChartTheme(state.chartTheme);
   applyLineWidths(state.lineWidths);
+  applyAllAxisLabelVisibilities();
+  applyRsiReferenceLines();
 
   // Update Color Input DOM states in toolbar
   if (el.colorEma10 && state.colors.ema10) el.colorEma10.value = state.colors.ema10;
@@ -4915,7 +4988,7 @@ function initNativeCharts() {
     lineWidth: Number(state.lineWidths?.ema10 || 1.5),
     title: '',
     priceLineVisible: false,
-    lastValueVisible: true,
+    lastValueVisible: state.axisLabels?.ema10 !== false,
     crosshairMarkerVisible: false
   });
 
@@ -4924,7 +4997,7 @@ function initNativeCharts() {
     lineWidth: Number(state.lineWidths?.ema20 || 1.5),
     title: '',
     priceLineVisible: false,
-    lastValueVisible: true,
+    lastValueVisible: state.axisLabels?.ema20 !== false,
     crosshairMarkerVisible: false
   });
 
@@ -4933,7 +5006,7 @@ function initNativeCharts() {
     lineWidth: Number(state.lineWidths?.ema50 || 1.5),
     title: '',
     priceLineVisible: false,
-    lastValueVisible: true,
+    lastValueVisible: state.axisLabels?.ema50 !== false,
     crosshairMarkerVisible: false
   });
 
@@ -4942,7 +5015,7 @@ function initNativeCharts() {
     lineWidth: Number(state.lineWidths?.ema150 || 2),
     title: '',
     priceLineVisible: false,
-    lastValueVisible: true,
+    lastValueVisible: state.axisLabels?.ema150 !== false,
     crosshairMarkerVisible: false
   });
 
@@ -4951,7 +5024,7 @@ function initNativeCharts() {
     lineWidth: Number(state.lineWidths?.ema200 || 2),
     title: '',
     priceLineVisible: false,
-    lastValueVisible: true,
+    lastValueVisible: state.axisLabels?.ema200 !== false,
     crosshairMarkerVisible: false
   });
 
@@ -4961,7 +5034,7 @@ function initNativeCharts() {
     lineWidth: Number(state.lineWidths?.vwap || 1.8),
     title: '',
     priceLineVisible: false,
-    lastValueVisible: true,
+    lastValueVisible: state.axisLabels?.vwap !== false,
     crosshairMarkerVisible: false
   });
 
@@ -4971,7 +5044,7 @@ function initNativeCharts() {
     lineWidth: Number(state.lineWidths?.darvasTop || 2.5),
     title: '',
     priceLineVisible: false,
-    lastValueVisible: true,
+    lastValueVisible: state.axisLabels?.darvasTop !== false,
     crosshairMarkerVisible: false
   });
 
@@ -4981,7 +5054,7 @@ function initNativeCharts() {
     lineWidth: Number(state.lineWidths?.darvasBottom || 2.5),
     title: '',
     priceLineVisible: false,
-    lastValueVisible: true,
+    lastValueVisible: state.axisLabels?.darvasBottom !== false,
     crosshairMarkerVisible: false
   });
 
@@ -5022,8 +5095,21 @@ function initNativeCharts() {
       type: 'custom',
       formatter: price => Number(price).toFixed(1)
     },
+    autoscaleInfoProvider: (original) => {
+      const res = original();
+      const sMin = state.rsiSettings?.scaleMin;
+      const sMax = state.rsiSettings?.scaleMax;
+      if (sMin !== null && sMin !== undefined && !isNaN(sMin) && sMax !== null && sMax !== undefined && !isNaN(sMax) && Number(sMax) > Number(sMin)) {
+        return { priceRange: { minValue: Number(sMin), maxValue: Number(sMax) } };
+      }
+      if (res && res.priceRange) {
+        if (sMin !== null && sMin !== undefined && !isNaN(sMin)) res.priceRange.minValue = Number(sMin);
+        if (sMax !== null && sMax !== undefined && !isNaN(sMax)) res.priceRange.maxValue = Number(sMax);
+      }
+      return res;
+    },
     priceLineVisible: false,
-    lastValueVisible: false,
+    lastValueVisible: state.axisLabels?.rsi !== false,
     crosshairMarkerVisible: false
   });
 
@@ -5036,37 +5122,12 @@ function initNativeCharts() {
       formatter: price => Number(price).toFixed(1)
     },
     priceLineVisible: false,
-    lastValueVisible: false,
+    lastValueVisible: state.axisLabels?.rsiSma !== false,
     crosshairMarkerVisible: false
   });
 
-  // Built-in Reference Lines at 70, 50, and 30 for RSI
-  rsiSeries.createPriceLine({
-    price: 70,
-    color: 'rgba(239, 68, 68, 0.75)',
-    lineWidth: 1,
-    lineStyle: 2,
-    axisLabelVisible: false,
-    title: '70'
-  });
-
-  rsiSeries.createPriceLine({
-    price: 50,
-    color: 'rgba(148, 163, 184, 0.4)',
-    lineWidth: 1,
-    lineStyle: 2,
-    axisLabelVisible: false,
-    title: '50'
-  });
-
-  rsiSeries.createPriceLine({
-    price: 30,
-    color: 'rgba(16, 185, 129, 0.75)',
-    lineWidth: 1,
-    lineStyle: 2,
-    axisLabelVisible: false,
-    title: '30'
-  });
+  // Dynamic RSI Reference Lines (Upper / Mid / Lower)
+  state.charts.rsiRefLines = [];
 
   // ==========================================
   // Synchronize TimeScales between Main and RSI charts
@@ -5252,6 +5313,7 @@ function initNativeCharts() {
   };
 
   updateTimeScalesVisibility();
+  applyRsiReferenceLines();
   syncChartIndicatorsWithPermissions();
   handleResize();
   initMeasureTool();
@@ -7698,6 +7760,9 @@ function applyChartPayload(data, cleanSymbol) {
     if (el.rsiSmaLiveBadge) {
       el.rsiSmaLiveBadge.textContent = data.latestRsiSMA || '--';
     }
+  }
+  if (el.rsiWeeklyLiveBadge) {
+    el.rsiWeeklyLiveBadge.textContent = (data.latestWeeklyRSI !== null && data.latestWeeklyRSI !== undefined) ? data.latestWeeklyRSI : '--';
   }
 
   // 4. POPULATE PANE 4: Dedicated Volume Intelligence (50-SMA, PP, BS, RVol, Dry Vol, HV/LV, Paint Bars)
@@ -13264,3 +13329,99 @@ window.runSsRvolScan = runSsRvolScan;
 window.runVcpScan = runVcpScan;
 window.runDarvaswScan = runDarvaswScan;
 window.handleCopyDarvaswStocks = handleCopyDarvaswStocks;
+
+// Y-Axis Label Visibility & RSI Range Settings
+function applyAllAxisLabelVisibilities() {
+  const s = state.charts?.series;
+  if (!s) return;
+  const keys = ['ema10', 'ema20', 'ema50', 'ema150', 'ema200', 'vwap', 'darvasTop', 'darvasBottom', 'rsi', 'rsiSma'];
+  keys.forEach(k => {
+    if (s[k]) {
+      s[k].applyOptions({ lastValueVisible: state.axisLabels?.[k] !== false });
+    }
+  });
+}
+
+function updateAxisLabelVisibility(key, visible) {
+  if (!state.axisLabels) state.axisLabels = {};
+  state.axisLabels[key] = Boolean(visible);
+  const series = state.charts?.series?.[key];
+  if (series) {
+    series.applyOptions({ lastValueVisible: Boolean(visible) });
+  }
+  saveIndicatorPreferences();
+}
+
+function applyRsiReferenceLines() {
+  const rsiSeries = state.charts?.series?.rsi;
+  if (!rsiSeries) return;
+
+  if (Array.isArray(state.charts.rsiRefLines)) {
+    state.charts.rsiRefLines.forEach(line => {
+      try { rsiSeries.removePriceLine(line); } catch (_) {}
+    });
+  }
+  state.charts.rsiRefLines = [];
+
+  const rs = state.rsiSettings || {};
+  const upper = Number(rs.upper ?? 70);
+  const mid = Number(rs.mid ?? 50);
+  const lower = Number(rs.lower ?? 30);
+  const showLabels = Boolean(rs.showRefLabels);
+
+  const defs = [
+    { price: upper, color: 'rgba(239, 68, 68, 0.75)', title: String(upper) },
+    { price: mid, color: 'rgba(148, 163, 184, 0.45)', title: String(mid) },
+    { price: lower, color: 'rgba(16, 185, 129, 0.75)', title: String(lower) }
+  ];
+
+  defs.forEach(d => {
+    if (!isNaN(d.price) && d.price > 0 && d.price <= 100) {
+      const line = rsiSeries.createPriceLine({
+        price: d.price,
+        color: d.color,
+        lineWidth: 1,
+        lineStyle: 2,
+        axisLabelVisible: showLabels,
+        title: d.title
+      });
+      state.charts.rsiRefLines.push(line);
+    }
+  });
+
+  try {
+    if (state.charts?.rsi) {
+      state.charts.rsi.priceScale('right').applyOptions({ autoScale: true });
+    }
+  } catch (_) {}
+}
+
+function updateRsiRangeSettings() {
+  const upperEl = document.getElementById('setting-rsi-upper');
+  const midEl = document.getElementById('setting-rsi-mid');
+  const lowerEl = document.getElementById('setting-rsi-lower');
+  const refLabelsEl = document.getElementById('setting-rsi-ref-labels');
+  const minEl = document.getElementById('setting-rsi-scale-min');
+  const maxEl = document.getElementById('setting-rsi-scale-max');
+
+  const parseNum = (elInput, fallback = null) => {
+    if (!elInput || elInput.value === '' || elInput.value === null) return fallback;
+    const n = Number(elInput.value);
+    return isNaN(n) ? fallback : n;
+  };
+
+  state.rsiSettings = {
+    upper: parseNum(upperEl, 70),
+    mid: parseNum(midEl, 50),
+    lower: parseNum(lowerEl, 30),
+    showRefLabels: Boolean(refLabelsEl?.checked),
+    scaleMin: parseNum(minEl, null),
+    scaleMax: parseNum(maxEl, null)
+  };
+
+  applyRsiReferenceLines();
+  saveIndicatorPreferences();
+}
+
+window.updateAxisLabelVisibility = updateAxisLabelVisibility;
+window.updateRsiRangeSettings = updateRsiRangeSettings;

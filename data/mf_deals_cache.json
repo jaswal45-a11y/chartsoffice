@@ -1,9 +1,29 @@
 {
   "success": true,
   "count": 20,
-  "lastUpdated": "2026-11-26T19:18:11.897Z",
-  "latestDealId": "87f067f62fe2",
+  "lastUpdated": "2026-11-28T18:33:09.341Z",
+  "latestDealId": "f49afb7ec3ab",
   "deals": [
+    {
+      "id": "f49afb7ec3ab",
+      "exchange": "NSE",
+      "date": "27-Nov-26",
+      "clientName": "OLD BRIDGE MUTUAL FUND",
+      "companyName": "International Gemolo",
+      "dealType": "BUY",
+      "volume": "2400000",
+      "dealPrice": "417"
+    },
+    {
+      "id": "d5ba2a440a9f",
+      "exchange": "NSE",
+      "date": "26-Nov-26",
+      "clientName": "ADITYA BIRLA SUN LIFE MUTUAL FUND",
+      "companyName": "Amagi Media Labs",
+      "dealType": "BUY",
+      "volume": "3327204",
+      "dealPrice": "554"
+    },
     {
       "id": "87f067f62fe2",
       "exchange": "NSE",
@@ -23,16 +43,6 @@
       "dealType": "SELL",
       "volume": "2793669",
       "dealPrice": "975"
-    },
-    {
-      "id": "d5ba2a440a9f",
-      "exchange": "NSE",
-      "date": "26-Nov-26",
-      "clientName": "ADITYA BIRLA SUN LIFE MUTUAL FUND",
-      "companyName": "Amagi Media Labs",
-      "dealType": "BUY",
-      "volume": "3327204",
-      "dealPrice": "554"
     },
     {
       "id": "7c5eae2a5eb8",
@@ -193,16 +203,6 @@
       "dealType": "BUY",
       "volume": "690120",
       "dealPrice": "225.13"
-    },
-    {
-      "id": "1be8cd746968",
-      "exchange": "NSE",
-      "date": "02-Nov-26",
-      "clientName": "HDFC MUTUAL FUND",
-      "companyName": "EAAA India Alternat.",
-      "dealType": "BUY",
-      "volume": "806167",
-      "dealPrice": "1679.75"
     }
   ]
 }

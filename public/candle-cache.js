@@ -390,6 +390,31 @@
       const rsiSma14 = calcSMA(rsi14, 14);
       const darvasBox = calcDarvasBox(candles, 5);
 
+      // Compute Weekly RSI(14) by grouping daily bars into Monday-based weeks
+      let latestWeeklyRSI = null;
+      if (candles.length >= 20) {
+        const weeklyCloses = [];
+        let lastWeekKey = null;
+        for (const c of candles) {
+          const dStr = String(c.time || '').slice(0, 10);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(dStr)) continue;
+          const dt = new Date(dStr + 'T00:00:00Z');
+          const day = dt.getUTCDay();
+          const diff = dt.getUTCDate() - day + (day === 0 ? -6 : 1);
+          const monday = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), diff)).toISOString().slice(0, 10);
+          if (monday !== lastWeekKey) {
+            weeklyCloses.push(c.close);
+            lastWeekKey = monday;
+          } else {
+            weeklyCloses[weeklyCloses.length - 1] = c.close;
+          }
+        }
+        if (weeklyCloses.length >= 15) {
+          const wRsi = calcRSI(weeklyCloses, 14);
+          latestWeeklyRSI = wRsi[wRsi.length - 1];
+        }
+      }
+
       const volumeSeries = candles.map(c => ({
         time: c.time,
         value: c.volume || 0,
@@ -414,6 +439,7 @@
         latestEMA200: ema200[ema200.length - 1],
         latestRSI: rsi14[rsi14.length - 1],
         latestRsiSMA: rsiSma14[rsiSma14.length - 1],
+        latestWeeklyRSI,
         latestDarvasTop: darvasBox.latestTopBox,
         latestDarvasBottom: darvasBox.latestBottomBox
       };
