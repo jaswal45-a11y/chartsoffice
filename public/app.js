@@ -215,6 +215,8 @@ const state = {
   ssrvolFilterMc1000: false,
   ssrvolFilterMc2000: false,
   ssrvolFilterSsOnly: false,
+  ssrvolFilter: 'all',
+  ssrvolEmasAligned: false,
   ssrvolLookback: 20,
   // DarvasW Scanner State (Multi-Timeframe Weekly Breakout + Daily 10 EMA Pullback)
   darvaswResults: [],
@@ -222,6 +224,8 @@ const state = {
   darvaswSortAscending: false,
   darvaswFilterMc1000: false,
   darvaswFilterMc2000: false,
+  darvaswFilter: 'all',
+  darvaswEmasAligned: false,
   // Legacy VCP Scanner Aliases
   vcpscanResults: [],
   vcpscanSortField: 'tightnessPercent',
@@ -9096,6 +9100,22 @@ async function runSsRvolScan() {
   }
 }
 
+function setSsrvolFilter(filterKey) {
+  state.ssrvolFilter = filterKey || 'all';
+  state.ssrvolEmasAligned = (state.ssrvolFilter === 'emas-aligned');
+
+  document.querySelectorAll('#ssrvol-filter-pills-bar .rec-pill').forEach(btn => {
+    if (btn.dataset.srfilter === state.ssrvolFilter) {
+      btn.classList.add('active');
+    } else {
+      btn.classList.remove('active');
+    }
+  });
+
+  renderSsrvolTable();
+}
+window.setSsrvolFilter = setSsrvolFilter;
+
 function renderSsrvolTable() {
   const tbody = el.ssrvolTbody;
   if (!tbody) return;
@@ -9113,6 +9133,9 @@ function renderSsrvolTable() {
       return false;
     }
     if (state.ssrvolFilterMc1000 && stock.mcOver1000Cr !== true && stock.mcOver2000Cr !== true) {
+      return false;
+    }
+    if (state.ssrvolEmasAligned && !isStockEmaAligned(stock)) {
       return false;
     }
     return true;
@@ -9424,6 +9447,22 @@ async function runVcpScan() {
   return runDarvaswScan();
 }
 
+function setDarvaswFilter(filterKey) {
+  state.darvaswFilter = filterKey || 'all';
+  state.darvaswEmasAligned = (state.darvaswFilter === 'emas-aligned');
+
+  document.querySelectorAll('#darvasw-filter-pills-bar .rec-pill').forEach(btn => {
+    if (btn.dataset.dwfilter === state.darvaswFilter) {
+      btn.classList.add('active');
+    } else {
+      btn.classList.remove('active');
+    }
+  });
+
+  renderDarvaswTable();
+}
+window.setDarvaswFilter = setDarvaswFilter;
+
 function renderDarvaswTable() {
   const tbody = el.darvaswTbody || el.vcpscanTbody || document.getElementById('darvasw-tbody');
   if (!tbody) return;
@@ -9455,6 +9494,7 @@ function renderDarvaswTable() {
     }
     if (state.darvaswFilterMc2000 && stock.mcOver2000Cr !== true) return false;
     if (state.darvaswFilterMc1000 && stock.mcOver1000Cr !== true && stock.mcOver2000Cr !== true) return false;
+    if (state.darvaswEmasAligned && !isStockEmaAligned(stock)) return false;
     if (stageFilter === 'ready' || stageFilter === 'stage3') {
       if (stock.stage !== 3) return false;
     } else if (stageFilter === 'ready_tested' || stageFilter === 'stage3_tested') {
@@ -9636,6 +9676,7 @@ function handleCopyDarvaswStocks() {
     }
     if (state.darvaswFilterMc2000 && stock.mcOver2000Cr !== true) return false;
     if (state.darvaswFilterMc1000 && stock.mcOver1000Cr !== true && stock.mcOver2000Cr !== true) return false;
+    if (state.darvaswEmasAligned && !isStockEmaAligned(stock)) return false;
     if (stageFilter === 'ready' || stageFilter === 'stage3') {
       if (stock.stage !== 3) return false;
     } else if (stageFilter === 'ready_tested' || stageFilter === 'stage3_tested') {

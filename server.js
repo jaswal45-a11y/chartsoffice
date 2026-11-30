@@ -6674,6 +6674,8 @@ async function scanDarvasW(stageFilter = 'all', scope = 'universe', stockList = 
       tested10: Boolean(tested10),
       ema10: Number(ema10.toFixed(2)),
       ema20: Number(ema20.toFixed(2)),
+      ema50: typeof u.ema50 === 'number' ? Number(u.ema50.toFixed(2)) : null,
+      ema150: typeof u.ema150 === 'number' ? Number(u.ema150.toFixed(2)) : null,
       dist10Pct,
       weeklyTop: Number(weeklyTop.toFixed(2)),
       weeklyBottom: !isNaN(weeklyBottom) && weeklyBottom > 0 ? Number(weeklyBottom.toFixed(2)) : null,
@@ -6852,6 +6854,10 @@ async function scanSsRvol(scope = 'current', stockList = [], lookback = 20, inte
             ssFlag: isStrongStart,
             timeframe: scanInterval,
             lookback: lookbackNum,
+            ema10: typeof hist.latestEMA10 === 'number' ? Number(hist.latestEMA10.toFixed(2)) : null,
+            ema20: typeof hist.latestEMA20 === 'number' ? Number(hist.latestEMA20.toFixed(2)) : null,
+            ema50: typeof hist.latestEMA50 === 'number' ? Number(hist.latestEMA50.toFixed(2)) : null,
+            ema150: typeof hist.latestEMA150 === 'number' ? Number(hist.latestEMA150.toFixed(2)) : null,
             mcOver1000Cr: Boolean(isOver1000),
             mcOver2000Cr: Boolean(isOver2000)
           });

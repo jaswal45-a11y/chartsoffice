@@ -796,6 +796,12 @@
               </label>
             </div>
 
+            <!-- Quick Filter Pills: All Stocks & EMAs Aligned -->
+            <div class="rec-filter-strip shrink-0" id="ssrvol-filter-pills-bar">
+              <button type="button" data-srfilter="all" class="rec-pill active" onclick="setSsrvolFilter('all')">All Stocks</button>
+              <button type="button" data-srfilter="emas-aligned" class="rec-pill" onclick="setSsrvolFilter('emas-aligned')" title="Price > 10 > 20 > 50 > 150 EMA">EMAs Aligned</button>
+            </div>
+
             <!-- Right: Run Button, Copy Button & Count Badge -->
             <div class="flex items-center gap-1.5 shrink-0">
               <button id="btn-run-ssrvol" onclick="runSsRvolScan()" class="px-3 py-1 text-xs font-bold bg-amber-500 hover:bg-amber-400 active:scale-95 text-black rounded-lg shadow-md transition-all flex items-center gap-1 cursor-pointer font-sans">
@@ -899,6 +905,12 @@
                 <input type="checkbox" id="chk-darvasw-mc2000" class="rounded border-slate-700 text-emerald-500 focus:ring-0 bg-dark-card w-3.5 h-3.5 cursor-pointer">
                 <span class="text-slate-400 group-hover:text-slate-200 text-xs font-mono font-medium transition-colors">2k</span>
               </label>
+            </div>
+
+            <!-- Quick Filter Pills: All Stocks & EMAs Aligned -->
+            <div class="rec-filter-strip shrink-0" id="darvasw-filter-pills-bar">
+              <button type="button" data-dwfilter="all" class="rec-pill active" onclick="setDarvaswFilter('all')">All Stocks</button>
+              <button type="button" data-dwfilter="emas-aligned" class="rec-pill" onclick="setDarvaswFilter('emas-aligned')" title="Price > 10 > 20 > 50 > 150 EMA">EMAs Aligned</button>
             </div>
 
             <!-- Right: Search Filter, Run Button, Copy Button & Count Badge -->
