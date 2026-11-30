@@ -1,9 +1,39 @@
 {
   "success": true,
   "count": 20,
-  "lastUpdated": "2026-11-28T18:50:31.435Z",
-  "latestDealId": "f49afb7ec3ab",
+  "lastUpdated": "2026-11-30T19:17:49.073Z",
+  "latestDealId": "88c7ad91d61f",
   "deals": [
+    {
+      "id": "88c7ad91d61f",
+      "exchange": "NSE",
+      "date": "30-Nov-26",
+      "clientName": "FRANKLIN TEMPLETON MUTUAL FUND",
+      "companyName": "ITC Hotels",
+      "dealType": "BUY",
+      "volume": "22099447",
+      "dealPrice": "181"
+    },
+    {
+      "id": "86ac64c19d81",
+      "exchange": "NSE",
+      "date": "30-Nov-26",
+      "clientName": "MOTILAL OSWAL MUTUAL FUND",
+      "companyName": "ITC Hotels",
+      "dealType": "BUY",
+      "volume": "20718232",
+      "dealPrice": "181"
+    },
+    {
+      "id": "94277978d850",
+      "exchange": "NSE",
+      "date": "30-Nov-26",
+      "clientName": "SBI MUTUAL FUND",
+      "companyName": "ITC Hotels",
+      "dealType": "BUY",
+      "volume": "12661141",
+      "dealPrice": "181"
+    },
     {
       "id": "f49afb7ec3ab",
       "exchange": "NSE",
@@ -173,36 +203,6 @@
       "dealType": "SELL",
       "volume": "1183828",
       "dealPrice": "100.01"
-    },
-    {
-      "id": "72dc8e0f7f19",
-      "exchange": "NSE",
-      "date": "03-Nov-26",
-      "clientName": "ABAKKUS INVESTMENT MANAGERS PRIVATE LIMITED",
-      "companyName": "SFC Environmental",
-      "dealType": "BUY",
-      "volume": "1315000",
-      "dealPrice": "379"
-    },
-    {
-      "id": "c9dc5aed7d92",
-      "exchange": "NSE",
-      "date": "03-Nov-26",
-      "clientName": "TRUST MUTUAL FUND",
-      "companyName": "SFC Environmental",
-      "dealType": "BUY",
-      "volume": "602572",
-      "dealPrice": "426.1"
-    },
-    {
-      "id": "087095b7aafd",
-      "exchange": "NSE",
-      "date": "02-Nov-26",
-      "clientName": "BANK OF INDIA MUTUAL FUND",
-      "companyName": "One Mobikwik Systems",
-      "dealType": "BUY",
-      "volume": "690120",
-      "dealPrice": "225.13"
     }
   ]
 }

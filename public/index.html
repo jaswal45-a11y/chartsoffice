@@ -132,7 +132,7 @@
             <i data-lucide="chevron-down" class="w-3 h-3 transition-transform duration-200" id="user-dropdown-arrow"></i>
           </button>
 
-          <!-- User Menu Dropdown: Journal & Update CKTs Inside -->
+          <!-- User Menu Dropdown: Journal, Update CKTs, Change Password & Logout Inside -->
           <div id="user-profile-dropdown" class="hidden absolute right-0 top-full mt-1.5 w-52 dropdown-menu-card z-50 p-2 shadow-xl border rounded-xl flex flex-col gap-1">
             <div class="px-2 py-1.5 border-b border-dark-border/40 text-xs">
               <div class="font-bold text-slate-200" id="dropdown-user-name">User</div>
@@ -153,15 +153,22 @@
               <i data-lucide="shield-alert" class="w-3.5 h-3.5" style="color: #F43F5E;"></i>
               <span>Update CKTs</span>
             </button>
+
+            <!-- Change Password Button -->
+            <button id="btn-open-change-password-modal" onclick="openChangePasswordModal(); closeUserProfileDropdown();" class="w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-500/15 flex items-center gap-2 transition-colors cursor-pointer text-left" title="Change Password">
+              <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span>Change Password</span>
+            </button>
+
+            <div class="my-0.5 border-t border-dark-border/40"></div>
+
+            <!-- Logout / Exit Button -->
+            <button id="btn-logout" onclick="closeUserProfileDropdown();" class="w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-500/15 flex items-center gap-2 transition-colors cursor-pointer text-left" title="Logout">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              <span>Logout</span>
+            </button>
           </div>
         </div>
-
-        <button id="btn-open-change-password-modal" onclick="openChangePasswordModal()" class="sb-action-btn" title="Password">
-          <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
-        </button>
-        <button id="btn-logout" onclick="handleLogout()" class="sb-action-btn" title="Logout">
-          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-        </button>
       </div>
 
       <!-- Theme / Palette Selector Dropdown (Right to Logout Icon) -->
@@ -205,43 +212,75 @@
     <div class="index-group">
       <div id="idx-nifty50" class="idx-item">
         <span class="idx-name">NIFTY 50</span>
-        <strong class="idx-val index-ltp">22,231.80</strong>
-        <span class="chg-pill chg-down index-chg">-1.64%</span>
+        <strong class="idx-val index-ltp">--</strong>
+        <span class="chg-pill index-chg">--%</span>
       </div>
       <div id="idx-niftybank" class="idx-item">
         <span class="idx-name">BANK NIFTY</span>
-        <strong class="idx-val index-ltp">54,515.05</strong>
-        <span class="chg-pill chg-down index-chg">-0.98%</span>
+        <strong class="idx-val index-ltp">--</strong>
+        <span class="chg-pill index-chg">--%</span>
       </div>
       <div id="idx-midcap150" class="idx-item">
         <span class="idx-name">MIDCAP 150</span>
-        <strong class="idx-val index-ltp">21,311.50</strong>
-        <span class="chg-pill chg-down index-chg">-2.41%</span>
+        <strong class="idx-val index-ltp">--</strong>
+        <span class="chg-pill index-chg">--%</span>
       </div>
       <div id="idx-smallcap250" class="idx-item">
         <span class="idx-name">SMALLCAP 250</span>
-        <strong class="idx-val index-ltp">17,488.30</strong>
-        <span class="chg-pill chg-down index-chg">-2.40%</span>
+        <strong class="idx-val index-ltp">--</strong>
+        <span class="chg-pill index-chg">--%</span>
       </div>
       <div id="idx-indiavix" class="idx-item">
         <span class="idx-name">INDIA VIX</span>
-        <strong class="idx-val index-ltp">15.31</strong>
-        <span class="chg-pill chg-up index-chg">+10.26%</span>
+        <strong class="idx-val index-ltp">--</strong>
+        <span class="chg-pill index-chg">--%</span>
       </div>
     </div>
+    <script>
+      (function hydrateCachedIndicesInstant() {
+        try {
+          var raw = localStorage.getItem('sangam_last_market_indices');
+          if (!raw) return;
+          var idx = JSON.parse(raw);
+          var map = {
+            'idx-nifty50': idx.nifty50,
+            'idx-niftybank': idx.niftybank,
+            'idx-midcap150': idx.midcap150,
+            'idx-smallcap250': idx.smallcap250,
+            'idx-indiavix': idx.indiavix
+          };
+          Object.keys(map).forEach(function(id) {
+            var info = map[id];
+            if (!info) return;
+            var el = document.getElementById(id);
+            if (!el) return;
+            var ltpEl = el.querySelector('.index-ltp');
+            var chgEl = el.querySelector('.index-chg');
+            if (ltpEl && info.price != null) {
+              ltpEl.textContent = typeof info.price === 'number' ? info.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : info.price;
+            }
+            if (chgEl && info.changePercent != null) {
+              var chg = typeof info.changePercent === 'number' ? info.changePercent : parseFloat(info.changePercent || '0');
+              chgEl.textContent = (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%';
+              chgEl.className = 'chg-pill ' + (chg >= 0 ? 'chg-up' : 'chg-down') + ' index-chg';
+            }
+          });
+        } catch (_) {}
+      })();
+    </script>
     <div style="display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-secondary);">
       <button id="btn-refresh-indices" onclick="refreshMarketIndices(event)" class="indices-refresh-btn" title="Refresh Live Market Indices">
         <i data-lucide="refresh-cw" class="w-3.5 h-3.5" id="icon-refresh-indices"></i>
         <span>Refresh</span>
       </button>
       <span style="opacity: 0.3;">|</span>
-      <span id="market-status-dot" class="feed-dot"></span>
-      <span id="market-status-text">NSE LIVE</span>
+      <span id="market-status-dot" class="feed-dot bg-slate-500"></span>
+      <span id="market-status-text">NSE CLOSED</span>
       <span style="opacity: 0.3;">|</span>
-      <button id="eod-sync-badge-container" onclick="triggerManualEodSync(event)" class="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 active:scale-95 text-emerald-400 border border-emerald-500/30 text-[10.5px] font-semibold cursor-pointer transition-all duration-150 shadow-sm group select-none" title="Click to manually synchronize universe stock data, prices & technical baselines (EOD)">
-        <i data-lucide="refresh-cw" id="eod-sync-icon" class="w-3 h-3 text-emerald-400 group-hover:rotate-180 transition-transform duration-300"></i>
-        <span id="eod-sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span id="eod-sync-text">EOD Synced: Checking...</span>
+      <button id="eod-sync-badge-container" onclick="openDataHealthModal(event)" class="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 active:scale-95 text-emerald-400 border border-emerald-500/30 text-[10.5px] font-semibold cursor-pointer transition-all duration-150 shadow-sm group select-none" title="Click to view detailed data freshness & verification report">
+        <i data-lucide="shield-check" id="eod-sync-icon" class="w-3.5 h-3.5 text-emerald-400"></i>
+        <span id="eod-sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        <span id="eod-sync-text">Data Fresh: Checking...</span>
       </button>
     </div>
   </div>
@@ -344,11 +383,28 @@
         <div id="sidebar-screeners-view" class="flex flex-col flex-1 min-h-0" style="overflow: hidden;">
           <!-- Controls Box (Option 1 Control Header Box) -->
           <div class="control-header-box">
+            <!-- Screener Guard Warning Banner (Shown during sync or if data is stale) -->
+            <div id="screener-guard-banner" class="hidden mb-2 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] flex items-center justify-between gap-2 shadow-sm animate-pulse">
+              <div class="flex items-center gap-1.5">
+                <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
+                <span id="screener-guard-text">Notice: Data is currently updating. Screening is paused to prevent false results.</span>
+              </div>
+              <button onclick="triggerManualEodSync(event)" class="px-2 py-0.5 rounded bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 text-[10px] font-bold shrink-0 cursor-pointer">
+                Sync Now
+              </button>
+            </div>
+
             <div class="sb-top-meta">
               <div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
                   <span id="active-screener-badge" class="active-sc-badge">EMA 10/20/50 Aligned</span>
-                  <span id="last-updated-time" style="font-size: 10.5px; color: var(--text-muted);" class="font-mono"></span>
+                  <!-- Interactive Screener Readiness Pill -->
+                  <button id="screener-readiness-pill" onclick="openDataHealthModal(event)" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10.5px] font-semibold cursor-pointer border select-none bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20 transition-all" title="Click to view detailed data freshness & verification report">
+                    <span id="screener-readiness-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    <span id="screener-readiness-text">Data Fresh: Checking...</span>
+                    <i data-lucide="info" class="w-2.5 h-2.5 opacity-60"></i>
+                  </button>
+                  <span id="last-updated-time" style="display:none;" class="font-mono"></span>
                 </div>
                 <h3 id="active-screener-title" style="font-size: 13.5px; font-weight: 700; margin-top: 3px; color: var(--text-main);">
                   EMA 10/20/50/150 Bullish Matrix
@@ -2158,12 +2214,16 @@
                 </select>
               </div>
 
-              <!-- Ingestion Source Filter -->
+              <!-- Ingestion Source & Sync Health Filter -->
               <div>
                 <select id="admin-universe-source-filter" onchange="handleAdminUniverseFilterChange()" 
-                  title="Filter by Ingestion Origin: Discovered via live scanners, manually added by Admin, or Base seed"
+                  title="Filter by Sync Health (Stale/Stalling vs Fresh) or Ingestion Origin"
                   class="w-full px-3 py-1.5 bg-dark-card border border-dark-border rounded-lg text-slate-200 text-xs focus:outline-none focus:border-blue-500 cursor-pointer">
-                  <option value="ALL">All Sources</option>
+                  <option value="ALL">All Sources &amp; Health</option>
+                  <option value="STALE_ALL">⚠️ Stale / Stalling (All)</option>
+                  <option value="STALE_EQUITIES">⚠️ Stale Equities / SME / ETFs</option>
+                  <option value="STALE_INDICES">⚠️ Stale Indices Only</option>
+                  <option value="FRESH_ONLY">✅ Fresh / Synced Only</option>
                   <option value="AUTO">Auto-Ingested from Scanners</option>
                   <option value="ADMIN">Admin Added</option>
                   <option value="BASE">Base Universe</option>
@@ -2172,12 +2232,40 @@
             </div>
           </div>
 
+          <!-- Bulk Selection & Stale Cleanup Toolbar -->
+          <div id="admin-universe-bulk-bar" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-dark-bg/70 border border-dark-border text-xs flex-wrap">
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" onclick="quickFilterStaleAdminUniverse()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-semibold flex items-center gap-1.5 cursor-pointer transition-colors" title="Show only symbols that failed/stalled during the latest EOD sync">
+                <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+                <span>Show Stalling (<span id="admin-universe-stale-count">0</span>)</span>
+              </button>
+              <span class="text-slate-600">|</span>
+              <span class="text-slate-300 font-mono">
+                <strong id="admin-universe-selected-count" class="text-blue-400">0</strong> selected
+              </span>
+              <button type="button" onclick="selectAllFilteredAdminUniverse()" class="px-2 py-1 rounded bg-dark-card hover:bg-dark-accent border border-dark-border text-slate-300 hover:text-white text-[11px] font-medium cursor-pointer transition-colors">
+                Tick All Filtered
+              </button>
+              <button type="button" onclick="clearAdminUniverseSelection()" class="px-2 py-1 rounded bg-dark-card hover:bg-dark-accent border border-dark-border text-slate-400 hover:text-white text-[11px] cursor-pointer transition-colors">
+                Untick All
+              </button>
+            </div>
+
+            <button type="button" id="btn-admin-universe-bulk-delete" onclick="handleAdminBulkDeleteStocks()" disabled class="px-3 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-[11px] flex items-center gap-1.5 cursor-pointer transition-all shadow-sm">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Remove Selected (<span id="admin-universe-delete-btn-count">0</span>)</span>
+            </button>
+          </div>
+
           <!-- Universe Table Container -->
           <div class="flex flex-col gap-2">
             <div class="rounded-xl border border-dark-border overflow-x-auto bg-dark-bg/40">
-              <table class="w-full text-left text-xs border-collapse min-w-[950px]">
+              <table class="w-full text-left text-xs border-collapse min-w-[980px]">
                 <thead class="bg-dark-bg text-slate-400 font-semibold border-b border-dark-border uppercase text-[10px]">
                   <tr>
+                    <th class="py-2.5 px-2.5 w-9 text-center" title="Tick / Untick all visible rows on this page">
+                      <input type="checkbox" id="admin-universe-select-all" onchange="toggleAdminUniverseSelectAll(this.checked)" class="rounded border-slate-600 bg-dark-card text-blue-500 cursor-pointer w-3.5 h-3.5">
+                    </th>
                     <th class="py-2.5 px-3 w-12 text-center" title="Row Index">#</th>
                     <th class="py-2.5 px-3" title="NSE/BSE Listed Stock Trading Symbol">Symbol</th>
                     <th class="py-2.5 px-3" title="Registered Legal Entity Name">Company Name</th>
@@ -3675,6 +3763,105 @@
   </div>
   
 
+  <!-- Data Health & Freshness Verification Modal -->
+  <div id="modal-data-health" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm hidden p-3">
+    <div class="bg-dark-card border border-dark-border rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
+      <div class="p-4 border-b border-dark-border flex items-center justify-between bg-dark-bg/80">
+        <div class="flex items-center gap-2">
+          <div class="p-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white">Data Freshness &amp; Health Report</h3>
+            <p class="text-[10px] text-slate-400">Market Baseline &amp; Screener Integrity Verification</p>
+          </div>
+        </div>
+        <button onclick="closeDataHealthModal()" class="p-1.5 rounded-lg bg-dark-bg text-slate-400 hover:text-white transition-colors cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-4 space-y-3.5 text-xs">
+        <!-- Live Verdict Banner -->
+        <div id="data-health-verdict-box" class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-2.5">
+          <i data-lucide="check-circle" id="data-health-verdict-icon" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i>
+          <div>
+            <div id="data-health-verdict-title" class="font-bold text-emerald-400 text-xs">All Data Fresh &amp; Verified</div>
+            <div id="data-health-verdict-desc" class="text-slate-300 text-[11px] mt-0.5 leading-relaxed">
+              100% safe to run screeners. Technical baselines and closing prices are fully synchronized without stale prices.
+            </div>
+          </div>
+        </div>
+
+        <!-- Metrics Grid -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="p-2.5 rounded-xl bg-dark-bg/60 border border-dark-border/60">
+            <span class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block">Market Session</span>
+            <span id="data-health-market-session" class="text-xs font-bold text-white mt-0.5 flex items-center gap-1.5">
+              <span id="data-health-market-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+              <span id="data-health-market-text">Closed</span>
+            </span>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-dark-bg/60 border border-dark-border/60">
+            <span class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block">Prices Updated Till</span>
+            <span id="data-health-data-date" class="text-xs font-bold text-amber-300 font-mono mt-0.5 block">
+              Loading...
+            </span>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-dark-bg/60 border border-dark-border/60">
+            <span class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block">Universe Coverage</span>
+            <span id="data-health-stock-count" class="text-xs font-bold text-slate-100 font-mono mt-0.5 block">
+              3,035+ Stocks
+            </span>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-dark-bg/60 border border-dark-border/60">
+            <span class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block">Technical Indicators</span>
+            <span id="data-health-indicators-status" class="text-xs font-bold text-emerald-400 mt-0.5 flex items-center gap-1">
+              <i data-lucide="check" class="w-3 h-3"></i> Weekly &amp; Daily RSI, EMAs
+            </span>
+          </div>
+        </div>
+
+        <!-- Detailed checklist -->
+        <div class="p-2.5 rounded-xl bg-dark-bg/40 border border-dark-border/40 text-[11px] text-slate-300 space-y-1.5">
+          <div class="flex items-center justify-between text-slate-400 text-[10px] uppercase font-bold tracking-wider">
+            <span>Indicator / Metric</span>
+            <span>Status</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="flex items-center gap-1.5"><i data-lucide="check" class="w-3 h-3 text-emerald-400"></i> Daily OHLCV Candles</span>
+            <span class="text-emerald-400 font-mono font-semibold" id="chk-ohlcv-status">Synchronized</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="flex items-center gap-1.5"><i data-lucide="check" class="w-3 h-3 text-emerald-400"></i> Weekly RSI &amp; Daily RSI (14)</span>
+            <span class="text-emerald-400 font-mono font-semibold" id="chk-rsi-status">Calculated</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="flex items-center gap-1.5"><i data-lucide="check" class="w-3 h-3 text-emerald-400"></i> EMA 10, 20, 50, 150 Matrix</span>
+            <span class="text-emerald-400 font-mono font-semibold" id="chk-ema-status">Aligned</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="flex items-center gap-1.5"><i data-lucide="check" class="w-3 h-3 text-emerald-400"></i> Darvas Box &amp; Pivot High/Lows</span>
+            <span class="text-emerald-400 font-mono font-semibold" id="chk-darvas-status">Active</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 border-t border-dark-border bg-dark-bg/60 flex items-center justify-between gap-2">
+        <button id="btn-health-sync-now" onclick="triggerManualEodSync(event)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>Check &amp; Sync Now</span>
+        </button>
+        <button onclick="closeDataHealthModal()" class="px-3 py-1.5 rounded-lg bg-dark-card border border-dark-border text-slate-300 hover:text-white text-xs font-medium cursor-pointer transition-colors">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Compatibility hidden elements for app.js -->
   <div id="app-compatibility-hidden" style="display:none;">
     <span id="floating-avwap-label"></span>
@@ -3717,8 +3904,10 @@
     <div id="chart-day-slider-thumb"></div>
     <span id="admin-kpi-uptime"></span>
     <span id="admin-kpi-sessions"></span>
-    <div id="global-app-tooltip"></div>
   </div>
+
+  <!-- Global High-Performance Rich Tooltip (must NOT be inside display:none container) -->
+  <div id="global-app-tooltip"></div>
 
 </body>
 </html>

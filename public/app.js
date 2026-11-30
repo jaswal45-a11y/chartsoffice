@@ -10422,7 +10422,7 @@ function initMarketIndicesStrip() {
   marketIndicesTimer = setInterval(fetchMarketIndices, 12000);
 }
 
-function formatEodSyncDate(dateStr) {
+function formatEodSyncDate(dateStr, includeWeekday = true) {
   if (!dateStr || dateStr === 'NEVER') return '';
   try {
     const parts = String(dateStr).split('-');
@@ -10431,11 +10431,17 @@ function formatEodSyncDate(dateStr) {
       const month = parseInt(parts[1], 10) - 1;
       const day = parseInt(parts[2], 10);
       const d = new Date(year, month, day);
-      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      const opts = includeWeekday
+        ? { weekday: 'short', day: '2-digit', month: 'short' }
+        : { day: '2-digit', month: 'short', year: 'numeric' };
+      return d.toLocaleDateString('en-IN', opts);
     }
     const d = new Date(dateStr);
     if (!isNaN(d.getTime())) {
-      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      const opts = includeWeekday
+        ? { weekday: 'short', day: '2-digit', month: 'short' }
+        : { day: '2-digit', month: 'short', year: 'numeric' };
+      return d.toLocaleDateString('en-IN', opts);
     }
   } catch (_) {}
   return dateStr;
@@ -10443,28 +10449,86 @@ function formatEodSyncDate(dateStr) {
 
 let eodSyncPollingInterval = null;
 
+function openDataHealthModal(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const m = document.getElementById('modal-data-health');
+  if (m) {
+    m.classList.remove('hidden');
+    if (window.lucide) {
+      try { lucide.createIcons(); } catch (_) {}
+    }
+  }
+  fetchAndRenderEodSyncStatus();
+}
+window.openDataHealthModal = openDataHealthModal;
+
+function closeDataHealthModal() {
+  const m = document.getElementById('modal-data-health');
+  if (m) m.classList.add('hidden');
+}
+window.closeDataHealthModal = closeDataHealthModal;
+
 function renderEodBadgeSyncingState(progress) {
   const elBtn = document.getElementById('eod-sync-badge-container');
   const elText = document.getElementById('eod-sync-text');
   const elIcon = document.getElementById('eod-sync-icon');
   const elDot = document.getElementById('eod-sync-dot');
 
+  const count = progress?.syncedCount || 0;
+  const total = progress?.totalCount || 3429;
+  const syncMsg = count > 0 ? `Syncing (${count}/${total})...` : 'Syncing EOD Baseline...';
+
+  // 1. Top status pill
   if (elBtn) {
     elBtn.disabled = true;
     elBtn.classList.remove('bg-emerald-500/10', 'text-emerald-400', 'border-emerald-500/30', 'hover:bg-emerald-500/20');
     elBtn.classList.add('bg-amber-500/10', 'text-amber-400', 'border-amber-500/30', 'cursor-wait');
-    elBtn.title = 'Manual EOD synchronization in progress... Please wait.';
+    elBtn.title = 'EOD synchronization in progress... Please wait 1-2 minutes before running screeners.';
   }
   if (elIcon) elIcon.classList.add('animate-spin');
   if (elDot) {
     elDot.classList.remove('bg-emerald-400');
-    elDot.classList.add('bg-amber-400');
+    elDot.classList.add('bg-amber-400', 'animate-pulse');
   }
   if (elText) {
-    const count = progress?.syncedCount || 0;
-    const total = progress?.totalCount || 3739;
-    elText.textContent = count > 0 ? `Syncing EOD (${count}/${total})...` : 'Syncing EOD Data...';
+    elText.textContent = syncMsg;
   }
+
+  // 2. Screener readiness pill
+  const elScPill = document.getElementById('screener-readiness-pill');
+  const elScText = document.getElementById('screener-readiness-text');
+  const elScDot = document.getElementById('screener-readiness-dot');
+  if (elScPill) {
+    elScPill.classList.remove('bg-emerald-500/10', 'text-emerald-400', 'border-emerald-500/30');
+    elScPill.classList.add('bg-amber-500/10', 'text-amber-400', 'border-amber-500/30');
+  }
+  if (elScDot) {
+    elScDot.classList.remove('bg-emerald-400');
+    elScDot.classList.add('bg-amber-400', 'animate-pulse');
+  }
+  if (elScText) {
+    elScText.textContent = syncMsg;
+  }
+
+  // 3. Screener Guard Warning Banner (Shown to prevent false screening results)
+  const elGuard = document.getElementById('screener-guard-banner');
+  const elGuardText = document.getElementById('screener-guard-text');
+  if (elGuard) {
+    elGuard.classList.remove('hidden');
+    if (elGuardText) {
+      elGuardText.textContent = `⚠️ Notice: EOD data is actively updating (${count > 0 ? `${count}/${total}` : 'in progress'}). Screening is paused to prevent false results.`;
+    }
+  }
+
+  // 4. Modal elements
+  const elModalVerdictTitle = document.getElementById('data-health-verdict-title');
+  const elModalVerdictDesc = document.getElementById('data-health-verdict-desc');
+  const elModalVerdictBox = document.getElementById('data-health-verdict-box');
+  if (elModalVerdictBox) {
+    elModalVerdictBox.className = 'p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5';
+  }
+  if (elModalVerdictTitle) elModalVerdictTitle.textContent = 'Synchronizing EOD Baseline Data...';
+  if (elModalVerdictDesc) elModalVerdictDesc.textContent = `Downloading latest candle closes & updating technical indicators for ${total} stocks (${count} completed). Please wait ~1-2 min before screening.`;
 }
 
 function renderEodBadgeCompletedState(data) {
@@ -10473,35 +10537,154 @@ function renderEodBadgeCompletedState(data) {
   const elIcon = document.getElementById('eod-sync-icon');
   const elDot = document.getElementById('eod-sync-dot');
 
-  if (elBtn) {
-    elBtn.disabled = false;
-    elBtn.classList.remove('bg-amber-500/10', 'text-amber-400', 'border-amber-500/30', 'cursor-wait');
-    elBtn.classList.add('bg-emerald-500/10', 'text-emerald-400', 'border-emerald-500/30', 'hover:bg-emerald-500/20');
-  }
-  if (elIcon) elIcon.classList.remove('animate-spin');
-  if (elDot) {
-    elDot.classList.remove('bg-amber-400');
-    elDot.classList.add('bg-emerald-400');
-  }
-  if (elText && data) {
-    const timeStr = data.lastSyncTimeIST || '4:30 PM';
-    const rawDate = data.dataUpdatedTill || data.lastSyncDateIST;
-    const dateStr = formatEodSyncDate(rawDate);
-    const label = dateStr ? `Data Updated: ${dateStr}` : `Data Updated: ${timeStr}`;
-    elText.textContent = label;
-    if (elBtn) {
-      elBtn.title = `Market Data synchronized & verified till ${dateStr || 'Latest'} (${timeStr} IST). Click to check for updates.`;
+  const elMktDot = document.getElementById('market-status-dot');
+  const elMktText = document.getElementById('market-status-text');
+
+  const isMarketOpen = Boolean(data && data.isMarketOpen);
+  const timeStr = data?.lastSyncTimeIST || '4:30 PM';
+  const rawDate = data?.dataUpdatedTill || data?.lastSyncedTradingDate || data?.lastSyncDateIST;
+  const dateStr = formatEodSyncDate(rawDate, true);
+  const lastCompDate = data?.lastCompletedDateIST || rawDate;
+  const lastCompDateStr = formatEodSyncDate(lastCompDate, true);
+
+  // Check if data is synchronized with the last completed trading session
+  const isFresh = Boolean(!data?.lastCompletedDateIST || (rawDate && String(rawDate) >= String(data.lastCompletedDateIST)));
+  const stockCount = data?.syncedStocksCount || 3035;
+
+  // 1. Update Market Open/Closed Dot & Text
+  if (elMktDot && elMktText) {
+    if (isMarketOpen) {
+      elMktDot.className = 'feed-dot bg-emerald-400 animate-pulse';
+      elMktText.textContent = 'NSE LIVE';
+      elMktText.className = 'font-bold text-emerald-400';
+    } else {
+      elMktDot.className = 'feed-dot bg-slate-500';
+      elMktText.textContent = 'NSE CLOSED';
+      elMktText.className = 'font-semibold text-slate-400';
     }
   }
 
-  // Acknowledge data updated date in screener header for all users
+  // 2. Update Top Header Pill
+  if (elBtn) {
+    elBtn.disabled = false;
+    elBtn.classList.remove('cursor-wait');
+    if (isFresh) {
+      elBtn.classList.remove('bg-amber-500/10', 'text-amber-400', 'border-amber-500/30');
+      elBtn.classList.add('bg-emerald-500/10', 'text-emerald-400', 'border-emerald-500/30', 'hover:bg-emerald-500/20');
+      elBtn.title = `Market Data verified & synchronized till ${dateStr} close (${timeStr} IST). Click for full health report.`;
+    } else {
+      elBtn.classList.remove('bg-emerald-500/10', 'text-emerald-400', 'border-emerald-500/30');
+      elBtn.classList.add('bg-amber-500/10', 'text-amber-400', 'border-amber-500/30', 'hover:bg-amber-500/20');
+      elBtn.title = `Baseline is ${dateStr}. Latest completed session was ${lastCompDateStr}. Click to sync now.`;
+    }
+  }
+  if (elIcon) elIcon.classList.remove('animate-spin');
+  if (elDot) {
+    elDot.className = isFresh ? 'w-1.5 h-1.5 rounded-full bg-emerald-400' : 'w-1.5 h-1.5 rounded-full bg-amber-400';
+  }
+  if (elText) {
+    if (isMarketOpen) {
+      elText.textContent = `Live Active • Prev Close: ${dateStr}`;
+    } else if (isFresh) {
+      elText.textContent = `Data Fresh: ${dateStr} • Ready to Screen`;
+    } else {
+      elText.textContent = `Baseline: ${dateStr} • Sync Available`;
+    }
+  }
+
+  // 3. Update Screener Header Pill
+  const elScPill = document.getElementById('screener-readiness-pill');
+  const elScText = document.getElementById('screener-readiness-text');
+  const elScDot = document.getElementById('screener-readiness-dot');
+  if (elScPill) {
+    if (isFresh) {
+      elScPill.classList.remove('bg-amber-500/10', 'text-amber-400', 'border-amber-500/30');
+      elScPill.classList.add('bg-emerald-500/10', 'text-emerald-400', 'border-emerald-500/30');
+    } else {
+      elScPill.classList.remove('bg-emerald-500/10', 'text-emerald-400', 'border-emerald-500/30');
+      elScPill.classList.add('bg-amber-500/10', 'text-amber-400', 'border-amber-500/30');
+    }
+  }
+  if (elScDot) {
+    elScDot.className = isFresh ? 'w-1.5 h-1.5 rounded-full bg-emerald-400' : 'w-1.5 h-1.5 rounded-full bg-amber-400';
+  }
+  if (elScText) {
+    if (isMarketOpen) {
+      elScText.textContent = `NSE Live • Baseline: ${dateStr}`;
+    } else if (isFresh) {
+      elScText.textContent = `✓ Data Fresh: ${dateStr} Close (Ready to Screen)`;
+    } else {
+      elScText.textContent = `⚠️ Baseline: ${dateStr} (Update Available)`;
+    }
+  }
+
+  // 4. Screener Guard Warning Banner
+  const elGuard = document.getElementById('screener-guard-banner');
+  const elGuardText = document.getElementById('screener-guard-text');
+  if (elGuard) {
+    if (!isFresh && !isMarketOpen) {
+      elGuard.classList.remove('hidden');
+      if (elGuardText) {
+        elGuardText.textContent = `Notice: Last completed trading session was ${lastCompDateStr}, but database baseline is ${dateStr}. Click Sync Now to update before screening.`;
+      }
+    } else {
+      elGuard.classList.add('hidden');
+    }
+  }
+
+  // 5. Update Health Modal Details
+  const elModalSession = document.getElementById('data-health-market-session');
+  const elModalDot = document.getElementById('data-health-market-dot');
+  const elModalMktText = document.getElementById('data-health-market-text');
+  const elModalDate = document.getElementById('data-health-data-date');
+  const elModalStocks = document.getElementById('data-health-stock-count');
+  const elModalVerdictTitle = document.getElementById('data-health-verdict-title');
+  const elModalVerdictDesc = document.getElementById('data-health-verdict-desc');
+  const elModalVerdictBox = document.getElementById('data-health-verdict-box');
+  const elModalVerdictIcon = document.getElementById('data-health-verdict-icon');
+
+  if (elModalDot && elModalMktText) {
+    if (isMarketOpen) {
+      elModalDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+      elModalMktText.textContent = 'Open (NSE Live Session)';
+      elModalMktText.className = 'text-emerald-400 font-bold';
+    } else {
+      elModalDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+      elModalMktText.textContent = 'Closed (Holiday / Weekend / After-Hours)';
+      elModalMktText.className = 'text-slate-300 font-semibold';
+    }
+  }
+
+  if (elModalDate) {
+    elModalDate.textContent = dateStr ? `${dateStr} (${timeStr} IST)` : 'Latest Synchronized';
+  }
+  if (elModalStocks) {
+    elModalStocks.textContent = `${stockCount} Stocks & Indices`;
+  }
+
+  if (elModalVerdictBox && elModalVerdictTitle && elModalVerdictDesc) {
+    if (isMarketOpen) {
+      elModalVerdictBox.className = 'p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-2.5';
+      elModalVerdictTitle.textContent = 'Live Market Session Active';
+      elModalVerdictDesc.textContent = `Live tick streaming active. Price changes and breakout calculations are measured against previous close (${dateStr}).`;
+      if (elModalVerdictIcon) elModalVerdictIcon.className = 'w-4 h-4 text-emerald-400 shrink-0 mt-0.5';
+    } else if (isFresh) {
+      elModalVerdictBox.className = 'p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-2.5';
+      elModalVerdictTitle.textContent = 'All Data Fresh & Verified (Ready to Screen)';
+      elModalVerdictDesc.textContent = `100% safe to run screeners. Technical baselines (EMAs, Weekly RSI 14, Daily RSI, Darvas Boxes) and closing prices for ${stockCount} stocks are locked to ${dateStr}. Zero stale price conflicts.`;
+      if (elModalVerdictIcon) elModalVerdictIcon.className = 'w-4 h-4 text-emerald-400 shrink-0 mt-0.5';
+    } else {
+      elModalVerdictBox.className = 'p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5';
+      elModalVerdictTitle.textContent = 'New Trading Session Detected (Sync Available)';
+      elModalVerdictDesc.textContent = `The market completed trading on ${lastCompDateStr}. Click "Check & Sync Now" to synchronize the latest closing prices and indicator baselines.`;
+      if (elModalVerdictIcon) elModalVerdictIcon.className = 'w-4 h-4 text-amber-400 shrink-0 mt-0.5';
+    }
+  }
+
+  // Compatibility element
   const elLastUpdated = document.getElementById('last-updated-time');
   if (elLastUpdated && data) {
-    const rawDate = data.dataUpdatedTill || data.lastSyncDateIST;
-    const dateStr = formatEodSyncDate(rawDate);
-    if (dateStr) {
-      elLastUpdated.textContent = `• Data updated till: ${dateStr}`;
-    }
+    elLastUpdated.textContent = `• Data updated till: ${dateStr}`;
   }
 }
 
@@ -10538,7 +10721,7 @@ function startEodStatusPolling() {
         eodSyncPollingInterval = null;
         renderEodBadgeCompletedState(statusData);
         const timeStr = statusData.lastSyncTimeIST || 'Just now';
-        const dateStr = formatEodSyncDate(statusData.lastSyncDateIST) || 'Today';
+        const dateStr = formatEodSyncDate(statusData.lastSyncDateIST, true) || 'Today';
         showToast(`✅ EOD Baseline successfully synced to latest data (${dateStr}, ${timeStr})`, 'success');
         if (typeof loadScreenerData === 'function' && state && state.activeScreenerId) {
           loadScreenerData(state.activeScreenerId, false);
@@ -10549,11 +10732,11 @@ function startEodStatusPolling() {
 }
 
 async function triggerManualEodSync(e) {
-  if (e) e.preventDefault();
+  if (e && e.preventDefault) e.preventDefault();
   const elBtn = document.getElementById('eod-sync-badge-container');
   if (elBtn && elBtn.disabled) return;
 
-  renderEodBadgeSyncingState({ syncedCount: 0, totalCount: 3739 });
+  renderEodBadgeSyncingState({ syncedCount: 0, totalCount: 3429 });
 
   try {
     const res = await fetch('/api/system/eod-sync/run', {
@@ -10646,6 +10829,10 @@ function updateMarketIndicesDisplay(indices, animate = false) {
   updateIdx('idx-midcap150', indices.midcap150);
   updateIdx('idx-smallcap250', indices.smallcap250);
   updateIdx('idx-indiavix', indices.indiavix);
+
+  try {
+    localStorage.setItem('sangam_last_market_indices', JSON.stringify(indices));
+  } catch (_) {}
 }
 
 function exportToCsv() {
@@ -11366,6 +11553,11 @@ async function loadAdminUniverse(forceRefresh = false) {
     adminUniverseState.sectorsCount = data.sectorsCount || 0;
     adminUniverseState.sectors = data.sectors || {};
     adminUniverseState.isLoaded = true;
+    if (!adminUniverseState.selectedSymbols) adminUniverseState.selectedSymbols = new Set();
+
+    const staleCount = adminUniverseState.stocks.filter(s => s && s.isStale).length;
+    const staleCountEl = document.getElementById('admin-universe-stale-count');
+    if (staleCountEl) staleCountEl.textContent = staleCount.toLocaleString();
 
     // Update KPI & Badges
     const kpiTotal = document.getElementById('admin-kpi-universe-total');
@@ -11468,7 +11660,11 @@ function applyAdminUniverseFilters() {
     if (fno === 'FNO_ONLY' && !stk.fno) return false;
     if (fno === 'NON_FNO' && stk.fno) return false;
 
-    // Source Filter
+    // Source & Sync Health Filter
+    if (source === 'STALE_ALL' && !stk.isStale) return false;
+    if (source === 'STALE_EQUITIES' && (!stk.isStale || stk.isIndex)) return false;
+    if (source === 'STALE_INDICES' && (!stk.isStale || !stk.isIndex)) return false;
+    if (source === 'FRESH_ONLY' && stk.isStale) return false;
     if (source === 'AUTO' && !stk.autoAdded) return false;
     if (source === 'ADMIN' && !stk.adminAdded) return false;
     if (source === 'BASE' && (stk.autoAdded || stk.adminAdded)) return false;
@@ -11509,11 +11705,14 @@ function renderAdminUniverseTable() {
   if (btnNext) btnNext.disabled = curPage >= totalPages;
 
   if (pageItems.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-500 font-sans">
+    tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-500 font-sans">
       No stocks matched the active universe filters. Try adjusting your search query or filters.
     </td></tr>`;
+    updateAdminUniverseSelectionUI(pageItems);
     return;
   }
+
+  if (!adminUniverseState.selectedSymbols) adminUniverseState.selectedSymbols = new Set();
 
   tbody.innerHTML = '';
   pageItems.forEach((stk, index) => {
@@ -11521,6 +11720,7 @@ function renderAdminUniverseTable() {
     tr.className = 'hover:bg-dark-accent/40 transition-colors';
 
     const rowNum = startIdx + index + 1;
+    const isChecked = adminUniverseState.selectedSymbols.has(stk.symbol);
     const isFno = Boolean(stk.fno);
     const mcapCr = stk.marketCap ? `₹${Number(stk.marketCap).toLocaleString('en-IN', { maximumFractionDigits: 0 })} Cr` : '₹5,000 Cr';
     const capCat = stk.capCategory || 'Small Cap';
@@ -11535,6 +11735,8 @@ function renderAdminUniverseTable() {
     const l52 = stk.low52w ? Number(stk.low52w).toFixed(1) : '--';
 
     const tags = [];
+    if (stk.isStale) tags.push(`<span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30" title="Stalling/Not updated on latest EOD (${stk.lastPriceUpdated ? stk.lastPriceUpdated.slice(0, 10) : 'Never'})">⚠️ Stale</span>`);
+    if (stk.isIndex) tags.push('<span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Index</span>');
     if (isFno) tags.push('<span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" title="Active in NSE Futures & Options Segment">F&O</span>');
     if (stk.autoAdded) tags.push('<span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30" title="Auto-Ingested: Added dynamically to universe from live scanner discovery">Auto-Ingested</span>');
     if (stk.adminAdded) tags.push('<span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30" title="Admin Added: Manually registered into persistent database by Administrator">Admin Added</span>');
@@ -11542,6 +11744,9 @@ function renderAdminUniverseTable() {
     if (stk.rvol && stk.rvol > 1) tags.push(`<span class="px-1.5 py-0.2 rounded text-[9px] bg-cyan-950 text-cyan-300 border border-cyan-800" title="Relative Volume: ${stk.rvol}x vs 20-day average baseline">RVOL ${stk.rvol}x</span>`);
 
     tr.innerHTML = `
+      <td class="py-2.5 px-2.5 text-center">
+        <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleAdminUniverseRow('${stk.symbol}', this.checked)" class="rounded border-slate-600 bg-dark-card text-blue-500 cursor-pointer w-3.5 h-3.5">
+      </td>
       <td class="py-2.5 px-3 text-center text-slate-500 font-mono text-[11px]" title="Row ${rowNum}">${rowNum}</td>
       <td class="py-2.5 px-3">
         <div class="flex items-center gap-1.5">
@@ -11593,8 +11798,122 @@ function renderAdminUniverseTable() {
     tbody.appendChild(tr);
   });
 
+  updateAdminUniverseSelectionUI(pageItems);
   if (window.lucide) lucide.createIcons();
 }
+
+function updateAdminUniverseSelectionUI(pageItems = null) {
+  if (!adminUniverseState.selectedSymbols) adminUniverseState.selectedSymbols = new Set();
+  const count = adminUniverseState.selectedSymbols.size;
+
+  const selCountEl = document.getElementById('admin-universe-selected-count');
+  const delBtnCountEl = document.getElementById('admin-universe-delete-btn-count');
+  const delBtn = document.getElementById('btn-admin-universe-bulk-delete');
+  const selectAllChk = document.getElementById('admin-universe-select-all');
+
+  if (selCountEl) selCountEl.textContent = count.toLocaleString();
+  if (delBtnCountEl) delBtnCountEl.textContent = count.toLocaleString();
+  if (delBtn) delBtn.disabled = count === 0;
+
+  if (selectAllChk) {
+    const pageSize = adminUniverseState.pageSize || 50;
+    const startIdx = (adminUniverseState.page - 1) * pageSize;
+    const items = pageItems || adminUniverseState.filtered.slice(startIdx, startIdx + pageSize);
+    selectAllChk.checked = items.length > 0 && items.every(s => adminUniverseState.selectedSymbols.has(s.symbol));
+  }
+}
+
+function toggleAdminUniverseRow(symbol, checked) {
+  if (!adminUniverseState.selectedSymbols) adminUniverseState.selectedSymbols = new Set();
+  if (checked) {
+    adminUniverseState.selectedSymbols.add(symbol);
+  } else {
+    adminUniverseState.selectedSymbols.delete(symbol);
+  }
+  updateAdminUniverseSelectionUI();
+}
+window.toggleAdminUniverseRow = toggleAdminUniverseRow;
+
+function toggleAdminUniverseSelectAll(checked) {
+  if (!adminUniverseState.selectedSymbols) adminUniverseState.selectedSymbols = new Set();
+  const pageSize = adminUniverseState.pageSize || 50;
+  const startIdx = (adminUniverseState.page - 1) * pageSize;
+  const pageItems = adminUniverseState.filtered.slice(startIdx, startIdx + pageSize);
+  pageItems.forEach(stk => {
+    if (checked) adminUniverseState.selectedSymbols.add(stk.symbol);
+    else adminUniverseState.selectedSymbols.delete(stk.symbol);
+  });
+  renderAdminUniverseTable();
+}
+window.toggleAdminUniverseSelectAll = toggleAdminUniverseSelectAll;
+
+function selectAllFilteredAdminUniverse() {
+  if (!adminUniverseState.selectedSymbols) adminUniverseState.selectedSymbols = new Set();
+  (adminUniverseState.filtered || []).forEach(stk => {
+    if (stk && stk.symbol) adminUniverseState.selectedSymbols.add(stk.symbol);
+  });
+  renderAdminUniverseTable();
+}
+window.selectAllFilteredAdminUniverse = selectAllFilteredAdminUniverse;
+
+function clearAdminUniverseSelection() {
+  adminUniverseState.selectedSymbols = new Set();
+  renderAdminUniverseTable();
+}
+window.clearAdminUniverseSelection = clearAdminUniverseSelection;
+
+function quickFilterStaleAdminUniverse() {
+  const sourceSelect = document.getElementById('admin-universe-source-filter');
+  if (sourceSelect) {
+    sourceSelect.value = sourceSelect.value === 'STALE_ALL' ? 'ALL' : 'STALE_ALL';
+  }
+  handleAdminUniverseFilterChange();
+}
+window.quickFilterStaleAdminUniverse = quickFilterStaleAdminUniverse;
+
+async function handleAdminBulkDeleteStocks() {
+  const selected = Array.from(adminUniverseState.selectedSymbols || []);
+  if (selected.length === 0) return;
+
+  if (!confirm(`Are you sure you want to permanently remove ${selected.length} selected symbol(s) from the Master Universe and MongoDB Atlas?\n\nSample: ${selected.slice(0, 10).join(', ')}${selected.length > 10 ? ' ...' : ''}`)) {
+    return;
+  }
+
+  const delBtn = document.getElementById('btn-admin-universe-bulk-delete');
+  if (delBtn) {
+    delBtn.disabled = true;
+    delBtn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Removing (${selected.length})...</span>`;
+    if (window.lucide) lucide.createIcons();
+  }
+
+  try {
+    const res = await fetch('/api/admin/universe/bulk-delete', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders()
+      },
+      body: JSON.stringify({ symbols: selected })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || 'Bulk delete failed');
+    }
+
+    adminUniverseState.selectedSymbols = new Set();
+    showToast(`✅ Removed ${data.removedCount} symbol(s) from universe. Remaining: ${data.totalCount}`, 'success');
+    await loadAdminUniverse(true);
+  } catch (err) {
+    showToast('Bulk delete error: ' + err.message, 'error');
+  } finally {
+    if (delBtn) {
+      delBtn.innerHTML = `<i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Remove Selected (<span id="admin-universe-delete-btn-count">0</span>)</span>`;
+      if (window.lucide) lucide.createIcons();
+      updateAdminUniverseSelectionUI();
+    }
+  }
+}
+window.handleAdminBulkDeleteStocks = handleAdminBulkDeleteStocks;
 
 function handleAdminUniversePageChange(delta) {
   adminUniverseState.page += delta;

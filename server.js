@@ -2089,6 +2089,58 @@ function deleteStockFromUniverse(symbol) {
   return { success: true, symbol: cleanSym, stock: removedStock };
 }
 
+async function deleteStocksFromUniverseBulk(symbols) {
+  if (!Array.isArray(symbols) || symbols.length === 0) {
+    return { success: false, error: 'symbols array is required' };
+  }
+  const targetSet = new Set(
+    symbols.map(s => String(s || '').toUpperCase().replace(/\.(NS|BO)$/, '').trim()).filter(Boolean)
+  );
+  if (targetSet.size === 0) {
+    return { success: false, error: 'No valid symbols provided' };
+  }
+
+  let universe = getUniverseStocks();
+  const beforeLen = universe.length;
+  const removedSymbols = [];
+  const kept = [];
+
+  for (const stk of universe) {
+    const sym = stk && stk.symbol ? String(stk.symbol).toUpperCase().trim() : '';
+    if (sym && targetSet.has(sym)) {
+      removedSymbols.push(sym);
+    } else {
+      kept.push(stk);
+    }
+  }
+
+  if (removedSymbols.length === 0) {
+    return { success: false, error: 'None of the selected symbols were found in the universe' };
+  }
+
+  memoryUniverse = kept;
+  localUniverseCache = kept;
+  universeSymbolSet = null;
+  getUniverseSymbolSet();
+  cachedExploreData = null;
+
+  try {
+    fs.writeFileSync(MASTER_UNIVERSE_FILE, JSON.stringify(kept, null, 2), 'utf8');
+  } catch (e) {
+    console.error('[UNIVERSE] Error saving universe file on bulk delete:', e.message);
+  }
+
+  if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
+    try {
+      await MONGO_CONFIG.db.collection('universe_stocks').deleteMany({ symbol: { $in: removedSymbols } });
+    } catch (err) {
+      console.error('[MongoDB] Error bulk-deleting stocks from universe:', err.message);
+    }
+  }
+
+  return { success: true, removedCount: removedSymbols.length, beforeCount: beforeLen, totalCount: kept.length, removedSymbols };
+}
+
 // -------------------------------------------------------------
 // Admin Stock Metadata Update Engine (Sector, Industry, Tags, etc.)
 // Synchronizes RAM + Disk JSON + MongoDB Atlas + Company Metadata
@@ -2966,6 +3018,7 @@ async function persistUniverseQuotes(quotesMap) {
       if (typeof q.darvasBottom_weekly === 'number') stk.darvasBottom_weekly = Number(q.darvasBottom_weekly.toFixed(2));
       if (typeof q.ema10_weekly === 'number') stk.ema10_weekly = Number(q.ema10_weekly.toFixed(2));
       if (typeof q.ema20_weekly === 'number') stk.ema20_weekly = Number(q.ema20_weekly.toFixed(2));
+      if (typeof q.rsi_weekly === 'number') stk.rsi_weekly = Number(q.rsi_weekly.toFixed(2));
       if (q.darvasCrossedDaysAgo !== undefined) stk.darvasCrossedDaysAgo = q.darvasCrossedDaysAgo;
       if (q.darvasCrossDate !== undefined) stk.darvasCrossDate = q.darvasCrossDate;
       if (q.darvasCrossedDaysAgo_weekly !== undefined) stk.darvasCrossedDaysAgo_weekly = q.darvasCrossedDaysAgo_weekly;
@@ -4577,6 +4630,7 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
           ema10_weekly: responsePayload.latestEMA10Weekly,
           ema20_weekly: responsePayload.latestEMA20Weekly,
           rsi: responsePayload.latestRSI,
+          rsi_weekly: responsePayload.latestWeeklyRSI,
           darvasGreen_daily: responsePayload.latestDarvasTop,
           darvasBottom_daily: responsePayload.latestDarvasBottom,
           darvasGreen_weekly: responsePayload.latestDarvasTopWeekly,
@@ -4748,6 +4802,7 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
             ema10_weekly: responsePayload.latestEMA10Weekly,
             ema20_weekly: responsePayload.latestEMA20Weekly,
             rsi: responsePayload.latestRSI,
+            rsi_weekly: responsePayload.latestWeeklyRSI,
             darvasGreen_daily: responsePayload.latestDarvasTop,
             darvasBottom_daily: responsePayload.latestDarvasBottom,
             darvasGreen_weekly: responsePayload.latestDarvasTopWeekly,
@@ -5086,6 +5141,7 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
             ema10_weekly: responsePayload.latestEMA10Weekly,
             ema20_weekly: responsePayload.latestEMA20Weekly,
             rsi: responsePayload.latestRSI,
+            rsi_weekly: responsePayload.latestWeeklyRSI,
             darvasGreen_daily: responsePayload.latestDarvasTop,
             darvasBottom_daily: responsePayload.latestDarvasBottom,
             darvasGreen_weekly: responsePayload.latestDarvasTopWeekly,
@@ -9337,6 +9393,7 @@ const server = http.createServer(async (req, res) => {
             ema200: typeof s.ema200 === 'number' ? Number(s.ema200.toFixed(2)) : null,
             ema10_weekly: typeof s.ema10_weekly === 'number' ? Number(s.ema10_weekly.toFixed(2)) : null,
             ema20_weekly: typeof s.ema20_weekly === 'number' ? Number(s.ema20_weekly.toFixed(2)) : null,
+            rsi_weekly: typeof s.rsi_weekly === 'number' ? Number(s.rsi_weekly.toFixed(2)) : null,
             darvasGreen_daily: typeof s.darvasGreen_daily === 'number' ? Number(s.darvasGreen_daily.toFixed(2)) : null,
             darvasBottom_daily: typeof s.darvasBottom_daily === 'number' ? Number(s.darvasBottom_daily.toFixed(2)) : null,
             darvasGreen_weekly: typeof s.darvasGreen_weekly === 'number' ? Number(s.darvasGreen_weekly.toFixed(2)) : null,
@@ -9344,7 +9401,9 @@ const server = http.createServer(async (req, res) => {
             allTimeHigh: typeof s.allTimeHigh === 'number' ? Number(s.allTimeHigh.toFixed(2)) : null,
             autoAdded: Boolean(s.autoAdded),
             adminAdded: Boolean(s.adminAdded),
-            lastPriceUpdated: s.lastPriceUpdated || new Date().toISOString()
+            isIndex: Boolean(s.is_index || isIndexSymbol(sym)),
+            isStale: !s.lastPriceUpdated || String(s.lastPriceUpdated) < `${getLastCompletedTradingDateIST()}T10:00:00.000Z`,
+            lastPriceUpdated: s.lastPriceUpdated || null
           };
         }).filter(Boolean);
 
@@ -9556,6 +9615,30 @@ const server = http.createServer(async (req, res) => {
           symbol: result.symbol,
           totalCount: getUniverseStocks().length
         });
+      }
+
+      // A9-A. POST /api/admin/universe/bulk-delete - Admin Bulk Remove Selected Stocks from Universe
+      if (pathname === '/api/admin/universe/bulk-delete' && method === 'POST') {
+        const authUser = getAuthenticatedUser(req);
+        if (!authUser || authUser.role !== 'admin') {
+          return sendJson(res, 403, { success: false, error: 'Unauthorized: Admin access required' });
+        }
+
+        try {
+          const body = await parseJsonBody(req);
+          const result = await deleteStocksFromUniverseBulk(body?.symbols);
+          if (!result.success) {
+            return sendJson(res, 400, { success: false, error: result.error });
+          }
+          return sendJson(res, 200, {
+            success: true,
+            message: `Removed ${result.removedCount} selected stocks from universe.`,
+            removedCount: result.removedCount,
+            totalCount: result.totalCount
+          });
+        } catch (err) {
+          return sendJson(res, 500, { success: false, error: err.message });
+        }
       }
 
       // A9-B. PUT / POST / PATCH /api/admin/universe/:symbol - Admin Modify Stock (Sector, Industry, Index/Tags)
@@ -11226,7 +11309,12 @@ const server = http.createServer(async (req, res) => {
       // 13c. GET /api/system/eod-status & GET /api/admin/eod-status - Automated Daily EOD Baseline Sync Status
       if ((pathname === '/api/system/eod-status' || pathname === '/api/admin/eod-status') && method === 'GET') {
         const eodStatus = readEodSyncStatus();
-        return sendJson(res, 200, { success: true, ...eodStatus });
+        return sendJson(res, 200, {
+          success: true,
+          ...eodStatus,
+          isSyncing: isEodSyncRunning,
+          progress: isEodSyncRunning ? eodSyncProgress : null
+        });
       }
 
       // 13d. POST/GET /api/system/eod-sync/run & POST/GET /api/admin/eod-sync/run - Manually Trigger EOD Baseline Sync
@@ -11564,6 +11652,7 @@ async function warmUpTopStocksTechnicalCache(limit = 250) {
                 ema10_weekly: hist.latestEMA10Weekly || null,
                 ema20_weekly: hist.latestEMA20Weekly || null,
                 rsi: hist.latestRSI,
+                rsi_weekly: hist.latestWeeklyRSI || null,
                 darvasGreen_daily: hist.latestDarvasTop || null,
                 darvasBottom_daily: hist.latestDarvasBottom || null,
                 darvasGreen_weekly: hist.latestDarvasTopWeekly || null,
@@ -11623,7 +11712,7 @@ function readEodSyncStatus() {
   }
 
   const lastCompletedDate = getLastCompletedTradingDateIST();
-  const dateReported = latestVerifiedDbDate || (base.lastSyncDateIST !== 'NEVER' ? base.lastSyncDateIST : lastCompletedDate);
+  const dateReported = latestVerifiedDbDate || base.lastSyncedTradingDate || (base.lastSyncDateIST !== 'NEVER' ? base.lastSyncDateIST : lastCompletedDate);
 
   return {
     ...base,
@@ -11649,6 +11738,8 @@ function saveEodSyncStatus(statusObj) {
   }
 }
 
+let eodSyncProgress = { syncedCount: 0, totalCount: 0 };
+
 async function runDailyEodBaselineSync() {
   if (isEodSyncRunning) return;
   isEodSyncRunning = true;
@@ -11657,6 +11748,7 @@ async function runDailyEodBaselineSync() {
   try {
     const universe = getUniverseStocks();
     if (!universe || universe.length === 0) return;
+    eodSyncProgress = { syncedCount: 0, totalCount: universe.length };
 
     // Prioritize F&O stocks first, then sorted by market cap
     const targets = [...universe].sort((a, b) => {
@@ -11750,9 +11842,11 @@ async function runDailyEodBaselineSync() {
               darvasCrossedDaysAgo_weekly: hist.darvasCrossedDaysAgo_weekly !== undefined ? hist.darvasCrossedDaysAgo_weekly : null,
               darvasCrossDate_weekly: hist.darvasCrossDate_weekly !== undefined ? hist.darvasCrossDate_weekly : null,
               ema10_weekly: hist.latestEMA10Weekly || null,
-              ema20_weekly: hist.latestEMA20Weekly || null
+              ema20_weekly: hist.latestEMA20Weekly || null,
+              rsi_weekly: hist.latestWeeklyRSI || null
             };
             syncedCount++;
+            eodSyncProgress.syncedCount = syncedCount;
           }
         } catch (_) {}
       }));
@@ -11838,13 +11932,36 @@ async function verifyAndCatchUpLatestEOD() {
 
     if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
       const col = MONGO_CONFIG.db.collection('daily_ohlcv');
-      // Strictly count FINALIZED EOD candles AND verify universe_stocks/master_universe itself is updated for lastCompletedDate
-      const countForLatest = await col.countDocuments({ date: lastCompletedDate, isFinalized: true });
+      const uniCol = MONGO_CONFIG.db.collection('universe_stocks');
+      // Strictly count FINALIZED EOD candles AND verify MongoDB universe_stocks is updated for lastCompletedDate
+      const [countForLatest, mongoFreshUniverseCount] = await Promise.all([
+        col.countDocuments({ date: lastCompletedDate, isFinalized: true }),
+        uniCol.countDocuments({ lastPriceUpdated: { $gte: minExpectedCutoffIso } })
+      ]);
       const minRequired = Math.min(universeCount * 0.7, 2000);
 
-      if (countForLatest < minRequired || freshUniverseCount < minRequired) {
-        console.log(`[EOD-VERIFY] ⚠️ Catch-up needed for ${lastCompletedDate}: daily_ohlcv=${countForLatest}/${universeCount}, universeFresh=${freshUniverseCount}/${universeCount}. Triggering automated EOD catch-up sync...`);
+      if (countForLatest < minRequired || mongoFreshUniverseCount < minRequired) {
+        console.log(`[EOD-VERIFY] ⚠️ Catch-up needed for ${lastCompletedDate}: daily_ohlcv=${countForLatest}/${universeCount}, mongoUniverseFresh=${mongoFreshUniverseCount}/${universeCount}. Triggering automated EOD catch-up sync...`);
         runDailyEodBaselineSync();
+      } else if (freshUniverseCount < minRequired) {
+        // MongoDB Atlas is already fresh, only local RAM / master_universe.json is behind — pull directly in ~1s!
+        const tStart = Date.now();
+        const mongoDocs = await uniCol.find({}, { projection: { _id: 0 } }).toArray();
+        if (mongoDocs && mongoDocs.length > 0) {
+          memoryUniverse = mongoDocs;
+          localUniverseCache = mongoDocs;
+          universeSymbolSet = null;
+          getUniverseSymbolSet();
+          try { fs.writeFileSync(MASTER_UNIVERSE_FILE, JSON.stringify(mongoDocs, null, 2)); } catch (_) {}
+          const mongoEodCfg = await MONGO_CONFIG.db.collection('config').findOne({ _id: 'eod_sync_status' });
+          if (mongoEodCfg && mongoEodCfg.status) {
+            const { _id, ...cleanStatus } = mongoEodCfg;
+            saveEodSyncStatus(cleanStatus);
+          }
+          latestVerifiedDbDate = lastCompletedDate;
+          cachedExploreData = null;
+          console.log(`[EOD-VERIFY] ⚡ Pulled ${mongoDocs.length} fresh stocks directly from MongoDB Atlas for ${lastCompletedDate} in ${Date.now() - tStart}ms (skipped redundant EOD sync).`);
+        }
       } else {
         latestVerifiedDbDate = lastCompletedDate;
         console.log(`[EOD-VERIFY] ✅ Database & Universe verified: ${countForLatest} finalized EOD candles and ${freshUniverseCount} fresh universe stocks for ${lastCompletedDate}.`);
