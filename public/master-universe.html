@@ -119,7 +119,25 @@
     </div>
 
     <!-- Right Actions -->
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 flex-wrap">
+      <!-- Add New Stock -->
+      <button onclick="openAddStockModal()" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1 cursor-pointer" title="Add a new stock directly to Master Universe">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+        <span>Add Stock</span>
+      </button>
+
+      <!-- Gatekeeper Review Queue -->
+      <button onclick="openGatekeeperModal()" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer" title="Review stocks Blocked or Auto-Added by the Pre-Ingestion Gatekeeper">
+        <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+        <span>Gatekeeper (<span id="gk-pending-badge">0</span>)</span>
+      </button>
+
+      <!-- Deduplicate -->
+      <button onclick="deduplicateUniverse()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs transition-all flex items-center gap-1 cursor-pointer" title="Scan and remove duplicate ticker entries">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-purple-400"></i>
+        <span>Deduplicate</span>
+      </button>
+
       <!-- Download CSV (Excel / Sheets format) -->
       <button onclick="downloadMasterUniverseCSV()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer" title="Download the entire Master Universe with all 30 metadata columns as Excel CSV">
         <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
@@ -221,6 +239,34 @@
         <option value="2">2% Band</option>
         <option value="NO_BAND">No Band (F&amp;O / Free)</option>
       </select>
+    </div>
+
+    <!-- Source & Sync Health Filter -->
+    <div>
+      <select id="filter-source" onchange="handleFilterChange()" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-sky-500 cursor-pointer" title="Filter by Sync Health (Stale vs Fresh) or Ingestion Source">
+        <option value="ALL">All Sources &amp; Health</option>
+        <option value="STALE_ALL">⚠️ Stale / Stalling (All)</option>
+        <option value="STALE_EQUITIES">⚠️ Stale Equities / SME / ETFs</option>
+        <option value="STALE_INDICES">⚠️ Stale Indices Only</option>
+        <option value="FRESH_ONLY">✅ Fresh / Synced Only</option>
+        <option value="AUTO">Auto-Ingested from Scanners</option>
+        <option value="ADMIN">Admin Added</option>
+        <option value="BASE">Base Universe</option>
+      </select>
+    </div>
+
+    <!-- 1-Click Show Stalling Button -->
+    <button type="button" onclick="quickFilterStale()" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors" title="Show only symbols that stalled/failed on the latest EOD sync">
+      <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+      <span>Stalling (<span id="stale-count-badge">0</span>)</span>
+    </button>
+
+    <!-- Price >= / < Filter -->
+    <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1" title="Click operator to toggle between Price ≥ and Price <">
+      <span class="text-[11px] font-mono text-slate-400">Price</span>
+      <button type="button" id="btn-price-op" onclick="togglePriceOperator()" class="px-1.5 py-0.2 rounded bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 border border-sky-500/30 font-mono font-bold text-[11px] cursor-pointer transition-colors" title="Click to toggle ≥ / <">≥</button>
+      <span class="text-[11px] font-mono text-slate-400">₹</span>
+      <input type="number" id="filter-min-price" min="0" step="any" oninput="handleFilterChange()" placeholder="0" class="w-16 bg-transparent text-xs font-mono text-white placeholder-slate-600 focus:outline-none">
     </div>
 
     <!-- Bulk Selection & Delete Controls -->
@@ -374,6 +420,10 @@
         state.totalCount = data.totalCount || state.stocks.length;
         state.sectors = data.sectors || {};
 
+        const staleCount = state.stocks.filter(s => s && s.isStale).length;
+        const staleBadge = document.getElementById('stale-count-badge');
+        if (staleBadge) staleBadge.textContent = staleCount.toLocaleString();
+
         // Update Badges
         document.getElementById('badge-total').textContent = `${state.totalCount.toLocaleString()} Stocks`;
         document.getElementById('badge-fno').textContent = `${(data.fnoCount || 0).toLocaleString()} F&O Active`;
@@ -411,8 +461,29 @@
       state.capFilter = document.getElementById('filter-cap')?.value || 'ALL';
       state.sectorFilter = document.getElementById('filter-sector')?.value || 'ALL';
       state.circuitFilter = document.getElementById('filter-circuit')?.value || 'ALL';
+      state.sourceFilter = document.getElementById('filter-source')?.value || 'ALL';
+      const minPVal = parseFloat(document.getElementById('filter-min-price')?.value || '');
+      state.minPrice = !isNaN(minPVal) && minPVal > 0 ? minPVal : null;
       state.page = 1;
       applyFilters();
+    }
+
+    function togglePriceOperator() {
+      state.priceOp = state.priceOp === '<' ? '>=' : '<';
+      const btn = document.getElementById('btn-price-op');
+      if (btn) {
+        btn.textContent = state.priceOp === '<' ? '<' : '≥';
+        btn.className = state.priceOp === '<'
+          ? 'px-1.5 py-0.2 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/30 font-mono font-bold text-[11px] cursor-pointer transition-colors'
+          : 'px-1.5 py-0.2 rounded bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 border border-sky-500/30 font-mono font-bold text-[11px] cursor-pointer transition-colors';
+      }
+      handleFilterChange();
+    }
+
+    function quickFilterStale() {
+      const sel = document.getElementById('filter-source');
+      if (sel) sel.value = sel.value === 'STALE_ALL' ? 'ALL' : 'STALE_ALL';
+      handleFilterChange();
     }
 
     function handlePageSizeChange(val) {
@@ -495,6 +566,26 @@
           const cb = String(s.circuitBand || '').toUpperCase();
           if (circuitFilter === 'NO_BAND' && !cb.includes('NO_BAND')) return false;
           if (circuitFilter !== 'NO_BAND' && !cb.includes(circuitFilter)) return false;
+        }
+
+        // Source & Sync Health
+        const srcF = state.sourceFilter || 'ALL';
+        if (srcF === 'STALE_ALL' && !s.isStale) return false;
+        if (srcF === 'STALE_EQUITIES' && (!s.isStale || s.isIndex)) return false;
+        if (srcF === 'STALE_INDICES' && (!s.isStale || !s.isIndex)) return false;
+        if (srcF === 'FRESH_ONLY' && s.isStale) return false;
+        if (srcF === 'AUTO' && !s.autoAdded) return false;
+        if (srcF === 'ADMIN' && !s.adminAdded) return false;
+        if (srcF === 'BASE' && (s.autoAdded || s.adminAdded)) return false;
+
+        // Price >= / < Filter
+        if (state.minPrice !== null && state.minPrice !== undefined) {
+          const p = typeof s.price === 'number' ? s.price : (typeof s.ltp === 'number' ? s.ltp : 0);
+          if (state.priceOp === '<') {
+            if (p >= state.minPrice) return false;
+          } else {
+            if (p < state.minPrice) return false;
+          }
         }
 
         return true;
@@ -641,8 +732,8 @@
             <td class="py-1.5 px-3 text-right text-rose-400">${s.darvasBottom_weekly ? '₹' + Number(s.darvasBottom_weekly).toFixed(1) : '--'}</td>
             <td class="py-1.5 px-3 text-right text-slate-300">${s.rsi ? Number(s.rsi).toFixed(1) : '--'}</td>
             <td class="py-1.5 px-3 text-right text-cyan-400" title="Relative Volume (RVOL): ${s.rvol ? Number(s.rvol).toFixed(2) + 'x vs 20-Day Average Volume' : '--'}">${s.rvol ? Number(s.rvol).toFixed(2) + 'x' : '--'}</td>
-            <td class="py-1.5 px-3">${s.autoAdded ? '<span class="text-purple-400 font-semibold">Auto</span>' : (s.adminAdded ? '<span class="text-amber-400 font-semibold">Admin</span>' : '<span class="text-slate-500">Base</span>')}</td>
-            <td class="py-1.5 px-3 text-slate-500 text-[10px]">${(s.lastPriceUpdated || '').split('T')[0]}</td>
+            <td class="py-1.5 px-3">${s.autoAdded ? '<span class="text-purple-400 font-semibold">Auto</span>' : (s.adminAdded ? '<span class="text-amber-400 font-semibold">Admin</span>' : '<span class="text-slate-500">Base</span>')}${s.isStale ? ' <span class="px-1 py-0.2 rounded text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Stale</span>' : ''}</td>
+            <td class="py-1.5 px-3 text-slate-500 text-[10px]">${(s.lastPriceUpdated || '').split('T')[0] || 'Never'}</td>
           </tr>
         `;
       }).join('');
@@ -1041,6 +1132,7 @@
     // Auto-run on mount
     document.addEventListener('DOMContentLoaded', () => {
       loadMasterUniverse();
+      loadGatekeeperQueue(true);
       fetchAndRenderEodSyncStatus();
     });
   </script>
@@ -1180,5 +1272,255 @@
       </form>
     </div>
   </div>
+
+  <!-- ====================================================================== -->
+  <!-- Add New Stock Modal                                                    -->
+  <!-- ====================================================================== -->
+  <div id="modal-add-stock" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-5 py-3.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-sky-400"></i>
+          <h3 class="text-sm font-bold text-white">Add New Stock to Master Universe</h3>
+        </div>
+        <button onclick="closeAddStockModal()" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="submitAddStock(event)" class="p-5 space-y-3 text-xs">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-300 uppercase mb-1">NSE Symbol *</label>
+          <input type="text" id="add-stock-symbol" required placeholder="e.g. RELIANCE" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white font-mono uppercase focus:outline-none focus:border-sky-500">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-300 uppercase mb-1">Company Name</label>
+          <input type="text" id="add-stock-name" placeholder="e.g. Reliance Industries Ltd" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-sky-500">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-300 uppercase mb-1">Sector</label>
+            <input type="text" id="add-stock-sector" placeholder="General" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:outline-none focus:border-sky-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-300 uppercase mb-1">Market Cap (₹ Cr)</label>
+            <input type="number" id="add-stock-mcap" placeholder="5000" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 font-mono focus:outline-none focus:border-sky-500">
+          </div>
+        </div>
+        <label class="flex items-center gap-2 cursor-pointer text-slate-300 pt-1">
+          <input type="checkbox" id="add-stock-fno" class="rounded bg-slate-950 border-slate-700 text-emerald-500">
+          <span>Active in F&amp;O Derivatives</span>
+        </label>
+        <div class="pt-3 border-t border-slate-800 flex justify-end gap-2">
+          <button type="button" onclick="closeAddStockModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold cursor-pointer">Cancel</button>
+          <button type="submit" id="add-stock-submit-btn" class="px-4 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold cursor-pointer">Add &amp; Sync</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- Gatekeeper Review Queue Modal                                          -->
+  <!-- ====================================================================== -->
+  <div id="modal-gatekeeper" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[85vh] shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-5 py-3.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i>
+          <h3 class="text-sm font-bold text-white">Pre-Ingestion Gatekeeper Review Queue</h3>
+          <span id="modal-gk-blocked-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">0 Blocked</span>
+          <span id="modal-gk-added-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">0 Auto-Added</span>
+        </div>
+        <button onclick="closeGatekeeperModal()" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="px-5 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-2 flex-wrap text-xs">
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-mgk="ALL" onclick="setGkFilter('ALL')" class="mgk-pill px-3 py-1 rounded-lg font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-pointer">All Pending</button>
+          <button type="button" data-mgk="BLOCKED" onclick="setGkFilter('BLOCKED')" class="mgk-pill px-3 py-1 rounded-lg font-semibold bg-slate-950 text-slate-400 border border-slate-800 hover:text-white cursor-pointer">🚫 Blocked</button>
+          <button type="button" data-mgk="ADDED" onclick="setGkFilter('ADDED')" class="mgk-pill px-3 py-1 rounded-lg font-semibold bg-slate-950 text-slate-400 border border-slate-800 hover:text-white cursor-pointer">✅ Auto-Added</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="text" id="modal-gk-search" oninput="renderGatekeeperModalTable()" placeholder="Search symbol, reason..." class="px-3 py-1 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs w-52 focus:outline-none focus:border-amber-500">
+          <button type="button" onclick="loadGatekeeperQueue(false)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold cursor-pointer">Refresh</button>
+        </div>
+      </div>
+      <div class="overflow-y-auto flex-1 bg-slate-950">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="bg-slate-900 sticky top-0 text-slate-400 font-bold uppercase text-[10px] border-b border-slate-800">
+            <tr>
+              <th class="py-2.5 px-3 w-10 text-center">#</th>
+              <th class="py-2.5 px-3">Symbol &amp; Name</th>
+              <th class="py-2.5 px-3 text-center">Status</th>
+              <th class="py-2.5 px-3">Reason</th>
+              <th class="py-2.5 px-3 text-right">LTP / Vol</th>
+              <th class="py-2.5 px-3 text-right">Admin Action</th>
+            </tr>
+          </thead>
+          <tbody id="modal-gk-tbody" class="divide-y divide-slate-900 font-mono"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const gkState = { items: [], filter: 'ALL' };
+
+    function openAddStockModal() {
+      const m = document.getElementById('modal-add-stock');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+      if (window.lucide) lucide.createIcons();
+    }
+    function closeAddStockModal() {
+      const m = document.getElementById('modal-add-stock');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+    async function submitAddStock(e) {
+      e.preventDefault();
+      const symbol = (document.getElementById('add-stock-symbol')?.value || '').trim().toUpperCase();
+      if (!symbol) return;
+      const btn = document.getElementById('add-stock-submit-btn');
+      if (btn) btn.disabled = true;
+      try {
+        const token = getAuthToken();
+        const res = await fetch('/api/admin/universe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': `Bearer ${token}` } : {}) },
+          body: JSON.stringify({
+            symbol,
+            name: (document.getElementById('add-stock-name')?.value || '').trim() || symbol,
+            sector: (document.getElementById('add-stock-sector')?.value || '').trim() || 'General',
+            marketCap: Number(document.getElementById('add-stock-mcap')?.value || 5000) || 5000,
+            fno: Boolean(document.getElementById('add-stock-fno')?.checked)
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Failed to add stock');
+        closeAddStockModal();
+        await loadMasterUniverse(true);
+        alert(`✅ Added ${symbol} to Master Universe!`);
+      } catch (err) {
+        alert('Add stock error: ' + err.message);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function deduplicateUniverse() {
+      if (!confirm('Scan Master Universe for duplicate ticker entries and merge/remove duplicates?')) return;
+      try {
+        const token = getAuthToken();
+        const res = await fetch('/api/admin/deduplicate-universe', {
+          method: 'POST',
+          headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Deduplication failed');
+        alert(`✅ Deduplication complete! Removed ${data.removedCount} duplicate(s). Remaining: ${data.totalRemaining}`);
+        await loadMasterUniverse(true);
+      } catch (err) {
+        alert('Deduplicate error: ' + err.message);
+      }
+    }
+
+    function openGatekeeperModal() {
+      const m = document.getElementById('modal-gatekeeper');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+      loadGatekeeperQueue(false);
+      if (window.lucide) lucide.createIcons();
+    }
+    function closeGatekeeperModal() {
+      const m = document.getElementById('modal-gatekeeper');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+    function setGkFilter(f) {
+      gkState.filter = f || 'ALL';
+      document.querySelectorAll('.mgk-pill').forEach(btn => {
+        btn.className = btn.dataset.mgk === gkState.filter
+          ? 'mgk-pill px-3 py-1 rounded-lg font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-pointer'
+          : 'mgk-pill px-3 py-1 rounded-lg font-semibold bg-slate-950 text-slate-400 border border-slate-800 hover:text-white cursor-pointer';
+      });
+      renderGatekeeperModalTable();
+    }
+    async function loadGatekeeperQueue(silent = false) {
+      const tbody = document.getElementById('modal-gk-tbody');
+      if (!silent && tbody) tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400 font-sans">Loading Gatekeeper queue...</td></tr>';
+      try {
+        const token = getAuthToken();
+        const res = await fetch('/api/admin/gatekeeper', { headers: token ? { 'Authorization': `Bearer ${token}` } : {} });
+        const data = await res.json();
+        if (!res.ok || !data.success) return;
+        gkState.items = data.items || [];
+        const b1 = document.getElementById('gk-pending-badge');
+        const b2 = document.getElementById('modal-gk-blocked-badge');
+        const b3 = document.getElementById('modal-gk-added-badge');
+        if (b1) b1.textContent = data.totalCount || 0;
+        if (b2) b2.textContent = `${data.blockedCount || 0} Blocked`;
+        if (b3) b3.textContent = `${data.addedCount || 0} Auto-Added`;
+        if (!silent) renderGatekeeperModalTable();
+      } catch (_) {}
+    }
+    function renderGatekeeperModalTable() {
+      const tbody = document.getElementById('modal-gk-tbody');
+      if (!tbody) return;
+      const q = (document.getElementById('modal-gk-search')?.value || '').trim().toLowerCase();
+      const filtered = (gkState.items || []).filter(it => {
+        if (gkState.filter !== 'ALL' && it.status !== gkState.filter) return false;
+        if (q && !`${it.symbol || ''} ${it.name || ''} ${it.reason || ''}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-500 font-sans">No pending Gatekeeper items match this filter.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered.map((it, idx) => {
+        const isBlocked = it.status === 'BLOCKED';
+        const badge = isBlocked
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">🚫 BLOCKED</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✅ AUTO-ADDED</span>';
+        const appLbl = isBlocked ? 'Add to Universe' : 'Verify & Keep';
+        const rejLbl = isBlocked ? 'Dismiss' : 'Remove';
+        return `<tr class="hover:bg-slate-900/70">
+          <td class="py-2 px-3 text-center text-slate-500">${idx + 1}</td>
+          <td class="py-2 px-3"><div class="font-bold text-white">${it.symbol}</div><div class="text-[10px] text-slate-400 font-sans">${it.name || it.symbol}</div></td>
+          <td class="py-2 px-3 text-center">${badge}</td>
+          <td class="py-2 px-3 text-slate-300 font-sans text-[11px]">${it.reason || '--'}</td>
+          <td class="py-2 px-3 text-right"><div class="text-white font-bold">${it.price > 0 ? '₹' + Number(it.price).toFixed(2) : '--'}</div><div class="text-[10px] text-slate-500">Vol: ${it.volume > 0 ? Number(it.volume).toLocaleString('en-IN') : '--'}</div></td>
+          <td class="py-2 px-3 text-right whitespace-nowrap">
+            <button onclick="gkApprove('${it.symbol}')" class="px-2 py-1 rounded bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold cursor-pointer mr-1">✓ ${appLbl}</button>
+            <button onclick="gkReject('${it.symbol}')" class="px-2 py-1 rounded bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 border border-rose-500/30 text-[10px] font-bold cursor-pointer">✕ ${rejLbl}</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+    async function gkApprove(symbol) {
+      try {
+        const token = getAuthToken();
+        const res = await fetch('/api/admin/gatekeeper/approve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': `Bearer ${token}` } : {}) },
+          body: JSON.stringify({ symbol })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Failed');
+        await loadGatekeeperQueue(false);
+        await loadMasterUniverse(true);
+      } catch (err) { alert('Approve error: ' + err.message); }
+    }
+    async function gkReject(symbol) {
+      try {
+        const token = getAuthToken();
+        const res = await fetch('/api/admin/gatekeeper/reject', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': `Bearer ${token}` } : {}) },
+          body: JSON.stringify({ symbol })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Failed');
+        await loadGatekeeperQueue(false);
+        await loadMasterUniverse(true);
+      } catch (err) { alert('Reject error: ' + err.message); }
+    }
+  </script>
 </body>
 </html>
