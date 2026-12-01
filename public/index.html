@@ -412,16 +412,16 @@
                 <p id="active-screener-desc" class="hidden"></p>
               </div>
 
-              <!-- Actions: Columns, Copy Symbols & Export CSV -->
+              <!-- Actions: Refresh, Columns & Copy Symbols -->
               <div class="sb-actions-cluster">
+                <button id="btn-refresh-screener" onclick="refreshScreenerResults(event)" class="sb-action-btn flex items-center justify-center" title="Refresh Screener Results, Live Prices, EMAs & RSI">
+                  <i data-lucide="refresh-cw" id="icon-refresh-screener" class="w-3.5 h-3.5"></i>
+                </button>
                 <button id="btn-columns-customizer" onclick="openColumnsCustomizerModal()" class="sb-action-btn" title="Customize Columns">
                   ☷ Columns
                 </button>
                 <button id="btn-copy-stocks" title="Copy Stock Symbols" class="sb-action-btn">
                   📋 Copy
-                </button>
-                <button id="btn-export-csv" title="Export Results to CSV" class="sb-action-btn">
-                  📥 CSV
                 </button>
               </div>
             </div>
@@ -503,13 +503,10 @@
                 </select>
               </div>
 
-              <!-- Action buttons: Copy Symbols, Export CSV, Rename, Create new (up to 5), Delete -->
+              <!-- Action buttons: Copy Symbols, Rename, Create new (up to 5), Delete -->
               <div class="flex items-center gap-1 shrink-0">
                 <button id="btn-copy-wl-stocks" title="Copy Watchlist Symbols (Ready for TradingView / Dhan / Chartink)" class="p-1.5 text-slate-400 hover:text-amber-400 bg-dark-bg hover:bg-dark-accent border border-dark-border rounded-lg transition-colors cursor-pointer">
                   <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                </button>
-                <button id="btn-export-wl-csv" title="Export Watchlist to CSV" class="p-1.5 text-slate-400 hover:text-white bg-dark-bg hover:bg-dark-accent border border-dark-border rounded-lg transition-colors cursor-pointer">
-                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
                 </button>
                 <button id="btn-rename-watchlist" title="Rename Watchlist" class="p-1.5 text-slate-400 hover:text-white bg-dark-bg hover:bg-dark-accent border border-dark-border rounded-lg transition-colors cursor-pointer">
                   <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
@@ -3711,7 +3708,7 @@
   <!-- Client-Side Progressive Candle IndexedDB Cache -->
   <script src="candle-cache.js?v=1.0.2"></script>
   <!-- Application Script -->
-  <script src="app.js?v=3.4.7"></script>
+  <script src="app.js?v=3.4.9"></script>
   <!-- Sticky Synchronized Notes Script -->
   <script src="notes.js?v=3.1.0"></script>
   <!-- Mutual Fund Deals Script -->

@@ -1,9 +1,29 @@
 {
   "success": true,
   "count": 20,
-  "lastUpdated": "2026-11-30T19:35:05.220Z",
-  "latestDealId": "88c7ad91d61f",
+  "lastUpdated": "2026-12-01T17:52:03.032Z",
+  "latestDealId": "0a689c24ea8f",
   "deals": [
+    {
+      "id": "0a689c24ea8f",
+      "exchange": "NSE",
+      "date": "01-Dec-26",
+      "clientName": "AXIS MUTUAL FUND",
+      "companyName": "CORONA Remedies",
+      "dealType": "BUY",
+      "volume": "1220043",
+      "dealPrice": "2216.47"
+    },
+    {
+      "id": "1287423a3330",
+      "exchange": "NSE",
+      "date": "01-Dec-26",
+      "clientName": "INVESCO MUTUAL FUND",
+      "companyName": "CORONA Remedies",
+      "dealType": "BUY",
+      "volume": "451161",
+      "dealPrice": "2216.47"
+    },
     {
       "id": "88c7ad91d61f",
       "exchange": "NSE",
@@ -183,26 +203,6 @@
       "dealType": "BUY",
       "volume": "842977",
       "dealPrice": "4140"
-    },
-    {
-      "id": "57abc444e6da",
-      "exchange": "NSE",
-      "date": "06-Nov-26",
-      "clientName": "BANDHAN MUTUAL FUND",
-      "companyName": "Alivus Life Sciences",
-      "dealType": "BUY",
-      "volume": "855971",
-      "dealPrice": "1370"
-    },
-    {
-      "id": "530036fe06f5",
-      "exchange": "NSE",
-      "date": "05-Nov-26",
-      "clientName": "WHITEOAK CAPITAL MULTI ASSET ALLOCATION FUND",
-      "companyName": "Anantam Highways",
-      "dealType": "SELL",
-      "volume": "1183828",
-      "dealPrice": "100.01"
     }
   ]
 }

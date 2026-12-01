@@ -5871,8 +5871,10 @@ function setupPredictiveSearch() {
   let activeIndex = -1;
   let currentSuggestions = [];
   let debounceTimer = null;
+  let searchSeqId = 0;
 
   const closeDropdown = () => {
+    searchSeqId++;
     dropdown.classList.add('hidden');
     dropdown.innerHTML = '';
     activeIndex = -1;
@@ -5908,6 +5910,7 @@ function setupPredictiveSearch() {
 
     dropdown.querySelectorAll('.stock-suggestion-item').forEach(itemEl => {
       itemEl.addEventListener('mousedown', (e) => {
+        if (e.target.closest('button')) return;
         e.preventDefault();
         const idx = parseInt(itemEl.dataset.index, 10);
         const chosen = currentSuggestions[idx];
@@ -5938,6 +5941,7 @@ function setupPredictiveSearch() {
       closeDropdown();
       return;
     }
+    const mySeq = ++searchSeqId;
 
     // 1. Instant local matching from loaded screener stocks in memory
     const localMatches = (state.currentStocks || [])
@@ -5945,7 +5949,7 @@ function setupPredictiveSearch() {
       .slice(0, 6)
       .map(s => ({ symbol: s.symbol, name: s.name, exchange: 'NSE' }));
 
-    if (localMatches.length > 0) {
+    if (localMatches.length > 0 && mySeq === searchSeqId) {
       renderDropdown(localMatches);
     }
 
@@ -5953,6 +5957,7 @@ function setupPredictiveSearch() {
     try {
       const res = await fetch(`/api/stocks/search?q=${encodeURIComponent(query.trim())}`);
       const data = await res.json();
+      if (mySeq !== searchSeqId) return;
       if (data.success && Array.isArray(data.results) && data.results.length > 0) {
         const combined = [...data.results];
         localMatches.forEach(lm => {
@@ -6063,8 +6068,10 @@ function setupWatchlistPredictiveSearch() {
   let activeIndex = -1;
   let currentSuggestions = [];
   let debounceTimer = null;
+  let searchSeqId = 0;
 
   const closeDropdown = () => {
+    searchSeqId++;
     dropdown.classList.add('hidden');
     dropdown.innerHTML = '';
     activeIndex = -1;
@@ -7631,11 +7638,15 @@ let chartAbortController = null;
 
 function applyChartPayload(data, cleanSymbol) {
   if (Array.isArray(data.candles)) {
-    data.candles = data.candles.filter(c => {
-      if (!c) return false;
-      if ((!state.activeInterval || state.activeInterval === '1d') && isNSEHolidayDate(c.time)) return false;
-      return !(c.volume === 0 && (c.high === c.low || Math.abs(c.high - c.low) < 0.001));
-    });
+    const dedupMap = new Map();
+    for (const c of data.candles) {
+      if (!c || !c.time) continue;
+      if (c.open == null || c.high == null || c.low == null || c.close == null || isNaN(c.close)) continue;
+      if ((!state.activeInterval || state.activeInterval === '1d') && isNSEHolidayDate(c.time)) continue;
+      if (c.volume === 0 && (c.high === c.low || Math.abs(c.high - c.low) < 0.001)) continue;
+      dedupMap.set(String(c.time), c);
+    }
+    data.candles = Array.from(dedupMap.values()).sort((a, b) => String(a.time).localeCompare(String(b.time)));
   }
 
   state.currentStockData = data;
@@ -7711,7 +7722,7 @@ function applyChartPayload(data, cleanSymbol) {
 
   // 1. POPULATE PANE 1: Candlesticks & Overlays (Protected with isolated error guards)
   try {
-    if (state.charts.series.candles && Array.isArray(data.candles)) {
+    if (state.charts.series.candles && Array.isArray(data.candles) && data.candles.length > 0) {
       state.charts.series.candles.setData(data.candles);
     }
   } catch (err) {
@@ -7744,29 +7755,53 @@ function applyChartPayload(data, cleanSymbol) {
   updatePivotLines();
 
   // 2. POPULATE PANE 2: Dedicated Volume & 9-Period AVG Volume SMA
-  if (state.charts.series.volume && data.volumeSeries) {
-    state.charts.series.volume.setData(data.volumeSeries);
+  try {
+    if (state.charts.series.volume && Array.isArray(data.volumeSeries)) {
+      state.charts.series.volume.setData(data.volumeSeries);
+    }
+    if (state.charts.series.volAvg && Array.isArray(data.volAvg9)) {
+      state.charts.series.volAvg.setData(data.volAvg9);
+    }
+    updateEarningsVolumeMarkers();
+  } catch (err) {
+    console.warn('[Chart] Volume setData warning:', err.message);
   }
-  if (state.charts.series.volAvg && data.volAvg9) {
-    state.charts.series.volAvg.setData(data.volAvg9);
-  }
-  updateEarningsVolumeMarkers();
 
   // 3. POPULATE PANE 3: Dedicated RSI (14) + RSI SMA (14)
-  if (state.charts.series.rsi && data.rsi14) {
-    state.charts.series.rsi.setData(data.rsi14);
-    if (el.rsiLiveBadge) {
-      el.rsiLiveBadge.textContent = data.latestRSI || '--';
+  try {
+    if (state.charts.series.rsi && Array.isArray(data.rsi14)) {
+      state.charts.series.rsi.setData(data.rsi14);
+      if (el.rsiLiveBadge) {
+        el.rsiLiveBadge.textContent = data.latestRSI || '--';
+      }
     }
-  }
-  if (state.charts.series.rsiSma && data.rsiSma14) {
-    state.charts.series.rsiSma.setData(data.rsiSma14);
-    if (el.rsiSmaLiveBadge) {
-      el.rsiSmaLiveBadge.textContent = data.latestRsiSMA || '--';
+    if (state.charts.series.rsiSma && Array.isArray(data.rsiSma14)) {
+      state.charts.series.rsiSma.setData(data.rsiSma14);
+      if (el.rsiSmaLiveBadge) {
+        el.rsiSmaLiveBadge.textContent = data.latestRsiSMA || '--';
+      }
     }
+  } catch (err) {
+    console.warn('[Chart] RSI setData warning:', err.message);
   }
   if (el.rsiWeeklyLiveBadge) {
     el.rsiWeeklyLiveBadge.textContent = (data.latestWeeklyRSI !== null && data.latestWeeklyRSI !== undefined) ? data.latestWeeklyRSI : '--';
+  }
+
+  // Keep matching row in Screener table synced with exact Chart RSI & EMAs
+  if (state.currentStocks && state.currentStocks.length > 0 && typeof data.latestRSI === 'number') {
+    const matchInList = state.currentStocks.find(s => (s.symbol || '').toUpperCase() === cleanSymbol);
+    if (matchInList) {
+      const exactRsi = Number(data.latestRSI.toFixed(1));
+      if (matchInList.rsi !== exactRsi) {
+        matchInList.rsi = exactRsi;
+        if (typeof data.latestEMA10 === 'number') matchInList.ema10 = Number(data.latestEMA10.toFixed(2));
+        if (typeof data.latestEMA20 === 'number') matchInList.ema20 = Number(data.latestEMA20.toFixed(2));
+        if (typeof data.latestEMA50 === 'number') matchInList.ema50 = Number(data.latestEMA50.toFixed(2));
+        if (typeof data.latestEMA150 === 'number') matchInList.ema150 = Number(data.latestEMA150.toFixed(2));
+        renderStocksTable();
+      }
+    }
   }
 
   // 4. POPULATE PANE 4: Dedicated Volume Intelligence (50-SMA, PP, BS, RVol, Dry Vol, HV/LV, Paint Bars)
@@ -7861,7 +7896,7 @@ async function triggerBackgroundHistoryLoading(cleanSymbol, currentData, signal)
     // Capture user's viewport state: check if they manually scrolled back into history
     const timeScale = state.charts.main ? state.charts.main.timeScale() : (state.charts.chart ? state.charts.chart.timeScale() : null);
     const visibleRange = timeScale ? timeScale.getVisibleLogicalRange() : null;
-    const isAtRightEdge = !visibleRange || (visibleRange.to >= (currentData.candles ? currentData.candles.length - 8 : 0));
+    const isAtRightEdge = !visibleRange || visibleRange.from < 0 || (visibleRange.to >= (currentData.candles ? currentData.candles.length - 15 : 0));
 
     // Seamlessly apply complete 3-year data payload: updates series, volume intelligence, markers, and preserves viewport
     applyChartPayload(fullData, cleanSymbol);
@@ -7962,6 +7997,12 @@ async function loadStockChart(rawSymbol) {
       return;
     }
 
+    // Never blank out an already-rendered cached chart if the server returned 0 candles
+    if (!Array.isArray(data.candles) || data.candles.length === 0) {
+      if (renderedFromCache) return;
+      throw new Error('Historical candles not available for this stock');
+    }
+
     let fullPayload = data;
     // If we already rendered from cache with more historical bars (e.g. 2y history), merge with fresh server data
     // so we keep the older historical depth while seamlessly adding the latest trading days!
@@ -8024,6 +8065,8 @@ async function pollActiveStockLiveQuote() {
     const cleanSym = sym.toUpperCase().replace(/\.(NS|BO)$/, '');
     const res = await fetch(`/api/fno/live-quotes?symbols=${encodeURIComponent(cleanSym)}`);
     const data = await res.json();
+    const activeAfterFetch = (state.selectedStock?.symbol || '').toUpperCase().replace(/\.(NS|BO)$/, '');
+    if (activeAfterFetch !== cleanSym) return;
     const q = data.quotes?.[cleanSym];
     if (!q || !q.price) return;
 
@@ -8161,6 +8204,29 @@ async function syncScreenedStocksLivePrices() {
       }
     }
   } catch (err) {}
+
+  // Also synchronize exact Chart-matching RSI & EMAs for screened stocks
+  try {
+    const techRes = await fetch(`/api/analytics/ensure-technicals?symbols=${encodeURIComponent(symbols.slice(0, 60).join(','))}`);
+    const techData = await techRes.json();
+    if (techData.success && techData.technicals) {
+      let techUpdated = false;
+      state.currentStocks.forEach(s => {
+        const t = techData.technicals[(s.symbol || '').toUpperCase()];
+        if (t) {
+          if (typeof t.rsi === 'number' && s.rsi !== t.rsi) { s.rsi = t.rsi; techUpdated = true; }
+          if (typeof t.ema10 === 'number') s.ema10 = t.ema10;
+          if (typeof t.ema20 === 'number') s.ema20 = t.ema20;
+          if (typeof t.ema50 === 'number') s.ema50 = t.ema50;
+          if (typeof t.ema150 === 'number') s.ema150 = t.ema150;
+          if (typeof t.ltp === 'number' && t.ltp > 0) { s.price = t.ltp; s.close = t.ltp; }
+        }
+      });
+      if (techUpdated) {
+        renderStocksTable();
+      }
+    }
+  } catch (_) {}
 }
 
 // Select a stock from the table or manual search
@@ -9995,6 +10061,35 @@ async function runScreener(id) {
     renderScreeners();
   }
 }
+
+async function refreshScreenerResults(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const btn = document.getElementById('btn-refresh-screener');
+  const icon = document.getElementById('icon-refresh-screener');
+
+  if (btn && btn.disabled) return;
+  if (btn) btn.disabled = true;
+  if (icon) icon.classList.add('animate-spin');
+
+  try {
+    if (typeof fetchAndRenderEodSyncStatus === 'function') {
+      fetchAndRenderEodSyncStatus();
+    }
+    if (state.isAggregatedMode) {
+      await runAllScreeners();
+    } else if (state.activeScreenerId) {
+      await runScreener(state.activeScreenerId);
+    } else if (state.screeners && state.screeners.length > 0) {
+      await runScreener(state.screeners[0].id);
+    } else {
+      await syncScreenedStocksLivePrices();
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+    if (icon) icon.classList.remove('animate-spin');
+  }
+}
+window.refreshScreenerResults = refreshScreenerResults;
 
 async function runAllScreeners() {
   if (state.isRunAllInProgress) return;

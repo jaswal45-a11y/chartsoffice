@@ -1,5 +1,23 @@
 [
   {
+    "date": "2026-12-01",
+    "advances": 1849,
+    "day": "Tue",
+    "declines": 1174,
+    "down4pct": 134,
+    "ms400_pctAbove10": 65.2,
+    "ms400_pctAbove150": 47.1,
+    "ms400_pctAbove20": 65.7,
+    "ms400_pctAbove200": 47.4,
+    "ms400_pctAbove50": 56.7,
+    "universe_pctAbove10": 56.2,
+    "universe_pctAbove150": 41,
+    "universe_pctAbove20": 50.9,
+    "universe_pctAbove200": 41,
+    "universe_pctAbove50": 43.2,
+    "up4pct": 447
+  },
+  {
     "date": "2026-11-30",
     "advances": 1722,
     "day": "Mon",

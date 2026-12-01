@@ -3443,8 +3443,13 @@ async function executeChartinkScreener(targetUrlOrSlug, customClause = null) {
           st.ema20Distance = Number((((curPrice - st.ema20) / st.ema20) * 100).toFixed(1));
         }
 
-        // O(1) Live Wilder's RSI calculation using yesterday's smoothed gain/loss state
-        if (u && typeof u.rsi_avgGain === 'number' && typeof u.rsi_avgLoss === 'number' && typeof u.prevClose === 'number' && u.prevClose > 0 && curPrice > 0) {
+        // Use exact cached chart RSI when available; otherwise keep EOD u.rsi when price matches EOD ltp,
+        // and only apply incremental Wilder delta when live price has moved away from u.ltp
+        if (typeof cachedHist?.latestRSI === 'number') {
+          st.rsi = Number(cachedHist.latestRSI.toFixed(1));
+        } else if (u && typeof u.rsi === 'number' && typeof u.ltp === 'number' && Math.abs(curPrice - u.ltp) < 0.05) {
+          st.rsi = Number(u.rsi.toFixed(1));
+        } else if (u && typeof u.rsi_avgGain === 'number' && typeof u.rsi_avgLoss === 'number' && typeof u.prevClose === 'number' && u.prevClose > 0 && curPrice > 0) {
           const delta = curPrice - u.prevClose;
           const gain = Math.max(0, delta);
           const loss = Math.max(0, -delta);
