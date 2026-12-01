@@ -62,6 +62,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const NSE_HOLIDAYS_FILE = path.join(__dirname, 'data', 'nse_holidays.json');
 const EOD_SYNC_FILE = path.join(__dirname, 'data', 'eod_sync_status.json');
 const MARKET_BREADTH_FILE = path.join(__dirname, 'data', 'market_breadth_history.json');
+const GATEKEEPER_QUEUE_FILE = path.join(__dirname, 'data', 'gatekeeper_queue.json');
 
 // Official NSE / BSE Trading Holidays (2026 Official Calendar + Prior Years)
 const NSE_TRADING_HOLIDAYS = {
@@ -194,7 +195,11 @@ const KNOWN_ETF_SYMBOLS = new Set([
   'SILVERETF', 'GOLDIETF', 'SILVERIETF', 'TATAGOLD', 'TATSILV', 'UNIONGOLD',
   'TWCGOLDETF', 'QGOLDHALF', 'SBIGOLD', 'SBISILVER', 'MOGOLD', 'MOSILVER',
   'HDFCGOLD', 'HDFCSILVER', 'ICICIGOLD', 'ICICISILV', 'KOTAKGOLD', 'KOTAKSILV',
-  'AXISGOLD', 'AXISSILVER', 'DSPGOLD', 'DSPSILVER', 'BSLGOLDETF'
+  'AXISGOLD', 'AXISSILVER', 'DSPGOLD', 'DSPSILVER', 'BSLGOLDETF',
+  'NIFTY1', 'BANKNIFTY1', 'NIFTYAXIS', 'AONENIFTY', 'ENIFTY', 'GROWWNIFTY',
+  'SETFNN50', 'SMALLCAP', 'MIDBANKADD', 'SBI10YGILT',
+  'BHARATBOND-APR30', 'BHARATBOND-APR32', 'BHARATBOND-APR33',
+  'DEFENCE', 'ENERGYAXIS'
 ]);
 
 const KNOWN_INDEX_SYMBOLS = new Set([
@@ -236,12 +241,13 @@ function isInstrumentETF(symbol, name = '') {
   // 2. Explicit known ETF symbols list (e.g. NIFTYBEES, BANKBEES, CPSEETF)
   if (KNOWN_ETF_SYMBOLS.has(sym)) return true;
 
-  // 3. Structural ETF ticker rules (BEES, ETF suffixes, INAV, etc.)
+  // 3. Structural ETF ticker rules (BEES, ETF suffixes, INAV, Rights Entitlements, Test, etc.)
   if (sym.endsWith('BEES') || sym.endsWith('ETF') || sym.endsWith('IETF') || 
       sym.endsWith('BETF') || sym.endsWith('GETF') || sym.endsWith('INAV') || 
       sym.startsWith('SETF') || /_ETF\b/.test(sym) || /-ETF\b/.test(sym) ||
       sym.includes('BHARATBOND') || sym.endsWith('LIQUID') || sym.endsWith('GILT') ||
-      sym === 'DEFENCE' || sym === 'ENERGYAXIS') {
+      sym.endsWith('ADD') || /-RE\d*$/i.test(sym) || /^TEST/i.test(sym) ||
+      sym === 'DEFENCE' || sym === 'ENERGYAXIS' || sym === 'SMALLCAP') {
     return true;
   }
 
@@ -1108,6 +1114,18 @@ async function syncMongoInitialData() {
       }
     }
 
+    const gatekeeperDoc = await configCol.findOne({ _id: 'gatekeeper_queue' });
+    if (gatekeeperDoc && Array.isArray(gatekeeperDoc.items)) {
+      const qObj = {
+        items: gatekeeperDoc.items,
+        dismissed: Array.isArray(gatekeeperDoc.dismissed) ? gatekeeperDoc.dismissed : []
+      };
+      memoryGatekeeperQueue = qObj;
+      qObj.dismissed.forEach(s => rejectedGatekeeperSymbols.add(String(s).toUpperCase().trim()));
+      try { fs.writeFileSync(GATEKEEPER_QUEUE_FILE, JSON.stringify(qObj, null, 2), 'utf8'); } catch (e) {}
+      console.log(`[MongoDB] 🛡️ Loaded ${qObj.items.length} Gatekeeper review item(s) from MongoDB Atlas.`);
+    }
+
     // 4. Universe Stocks Collection (Self-Healing Persistent Quotes Store)
     const universeCol = db.collection('universe_stocks');
     const localUniverse = getUniverseStocks();
@@ -1893,81 +1911,391 @@ function scheduleUniverseFlush(universe, specificNewStocks = null) {
   }, 1200);
 }
 
-// Centralized High-Performance Auto-Ingestion Engine (No Duplicates, 0 Lag)
+// Centralized Pre-Ingestion Gatekeeper (Blocks ETFs, Indices, REs, InvITs/REITs, Bonds, Test & Unverified Tickers)
+const pendingGatekeeperSymbols = new Set();
+const rejectedGatekeeperSymbols = new Set();
+let memoryGatekeeperQueue = null;
+
+function readGatekeeperQueue() {
+  if (memoryGatekeeperQueue) return memoryGatekeeperQueue;
+  try {
+    if (fs.existsSync(GATEKEEPER_QUEUE_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(GATEKEEPER_QUEUE_FILE, 'utf8'));
+      if (parsed && Array.isArray(parsed.items)) {
+        memoryGatekeeperQueue = {
+          items: parsed.items,
+          dismissed: Array.isArray(parsed.dismissed) ? parsed.dismissed : []
+        };
+        memoryGatekeeperQueue.dismissed.forEach(s => rejectedGatekeeperSymbols.add(String(s).toUpperCase().trim()));
+        return memoryGatekeeperQueue;
+      }
+    }
+  } catch (_) {}
+  memoryGatekeeperQueue = { items: [], dismissed: [] };
+  return memoryGatekeeperQueue;
+}
+
+function saveGatekeeperQueue(qObj) {
+  memoryGatekeeperQueue = qObj;
+  try {
+    fs.writeFileSync(GATEKEEPER_QUEUE_FILE, JSON.stringify(qObj, null, 2), 'utf8');
+  } catch (err) {
+    console.warn('[GATEKEEPER] Failed writing queue file:', err.message);
+  }
+  if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
+    MONGO_CONFIG.db.collection('config').updateOne(
+      { _id: 'gatekeeper_queue' },
+      { $set: { _id: 'gatekeeper_queue', items: qObj.items, dismissed: qObj.dismissed, updatedAt: new Date() } },
+      { upsert: true }
+    ).catch(() => {});
+  }
+}
+
+function recordGatekeeperEvent({ symbol, name = '', status = 'BLOCKED', reason = '', price = 0, volume = 0, sector = 'General', industry = 'Diversified', source = 'Screener Scan' }) {
+  if (!symbol) return;
+  const cleanSym = String(symbol).toUpperCase().replace(/\.(NS|BO)$/, '').trim();
+  if (!cleanSym) return;
+
+  const q = readGatekeeperQueue();
+  // If admin previously dismissed/rejected this symbol permanently, do not re-add to review queue
+  if (status === 'BLOCKED' && q.dismissed.includes(cleanSym)) return;
+
+  const nowIso = new Date().toISOString();
+  const existingIdx = q.items.findIndex(it => it && it.symbol === cleanSym);
+  if (existingIdx !== -1) {
+    const existing = q.items[existingIdx];
+    q.items[existingIdx] = {
+      ...existing,
+      name: (name && name !== cleanSym) ? name : (existing.name || cleanSym),
+      status,
+      reason: reason || existing.reason,
+      price: price > 0 ? Number(Number(price).toFixed(2)) : (existing.price || 0),
+      volume: volume > 0 ? Math.round(volume) : (existing.volume || 0),
+      sector: (sector && sector !== 'General') ? sector : (existing.sector || 'General'),
+      industry: (industry && industry !== 'Diversified') ? industry : (existing.industry || 'Diversified'),
+      source: source || existing.source || 'Screener Scan',
+      lastSeenAt: nowIso,
+      seenCount: (existing.seenCount || 1) + 1
+    };
+  } else {
+    q.items.unshift({
+      symbol: cleanSym,
+      name: (name && name !== cleanSym) ? String(name).trim() : cleanSym,
+      status,
+      reason: reason || (status === 'BLOCKED' ? 'Blocked by Gatekeeper' : 'Verified Equity + Live Quote'),
+      price: price > 0 ? Number(Number(price).toFixed(2)) : 0,
+      volume: volume > 0 ? Math.round(volume) : 0,
+      sector: sector || 'General',
+      industry: industry || 'Diversified',
+      source: source || 'Screener Scan',
+      firstSeenAt: nowIso,
+      lastSeenAt: nowIso,
+      seenCount: 1
+    });
+  }
+  saveGatekeeperQueue(q);
+}
+
+async function approveGatekeeperSymbols(symbols) {
+  if (!Array.isArray(symbols) || symbols.length === 0) return { success: false, error: 'symbols array required' };
+  const targetSet = new Set(symbols.map(s => String(s || '').toUpperCase().replace(/\.(NS|BO)$/, '').trim()).filter(Boolean));
+  const q = readGatekeeperQueue();
+  const universe = getUniverseStocks();
+  const symSet = getUniverseSymbolSet();
+  const addedList = [];
+  const verifiedList = [];
+  const nowIso = new Date().toISOString();
+
+  for (const sym of targetSet) {
+    rejectedGatekeeperSymbols.delete(sym);
+    q.dismissed = q.dismissed.filter(d => d !== sym);
+    const queued = q.items.find(it => it.symbol === sym);
+
+    if (!symSet.has(sym)) {
+      let liveQ = null;
+      let meta = null;
+      try {
+        const qMap = await getOrFetchLiveQuotes([sym]);
+        liveQ = qMap ? qMap[sym] : null;
+      } catch (_) {}
+      try {
+        meta = await getCompanyMetadata(sym);
+      } catch (_) {}
+
+      const price = Number(liveQ?.price || queued?.price || 0);
+      const newStockObj = {
+        symbol: sym,
+        name: (meta?.name && meta.name !== sym) ? meta.name : (queued?.name || sym),
+        exchange: 'NSE',
+        marketCap: 5000,
+        sector: (meta?.sector && meta.sector !== 'General') ? meta.sector : (queued?.sector || 'General'),
+        industry: (meta?.industry && meta.industry !== 'Diversified') ? meta.industry : (queued?.industry || 'Diversified'),
+        price: Number(price.toFixed(2)),
+        ltp: Number(price.toFixed(2)),
+        changePercent: typeof liveQ?.changePercent === 'number' ? Number(liveQ.changePercent.toFixed(2)) : 0,
+        rsi: null,
+        rvol: 1.0,
+        ema20Distance: 0,
+        fno: false,
+        high52w: liveQ?.fiftyTwoWeekHigh || price,
+        low52w: liveQ?.fiftyTwoWeekLow || price,
+        dayHigh: liveQ?.dayHigh || price,
+        dayLow: liveQ?.dayLow || price,
+        volume: Number(liveQ?.volume || queued?.volume || 0),
+        fiftyTwoWeekHigh: liveQ?.fiftyTwoWeekHigh || price,
+        fiftyTwoWeekLow: liveQ?.fiftyTwoWeekLow || price,
+        lastPriceUpdated: nowIso,
+        adminApproved: true,
+        adminAdded: true
+      };
+      universe.push(newStockObj);
+      symSet.add(sym);
+      addedList.push(newStockObj);
+    } else {
+      verifiedList.push(sym);
+    }
+  }
+
+  if (addedList.length > 0) {
+    memoryUniverse = universe;
+    localUniverseCache = universe;
+    cachedExploreData = null;
+    scheduleUniverseFlush(universe, addedList);
+  }
+
+  q.items = q.items.filter(it => !targetSet.has(it.symbol));
+  saveGatekeeperQueue(q);
+
+  return {
+    success: true,
+    addedCount: addedList.length,
+    verifiedCount: verifiedList.length,
+    totalCount: universe.length
+  };
+}
+
+async function rejectGatekeeperSymbols(symbols) {
+  if (!Array.isArray(symbols) || symbols.length === 0) return { success: false, error: 'symbols array required' };
+  const targetSet = new Set(symbols.map(s => String(s || '').toUpperCase().replace(/\.(NS|BO)$/, '').trim()).filter(Boolean));
+  const q = readGatekeeperQueue();
+
+  // Remove from universe if present (e.g. an AUTO-ADDED item the admin wants to discard)
+  await deleteStocksFromUniverseBulk(Array.from(targetSet));
+
+  for (const sym of targetSet) {
+    rejectedGatekeeperSymbols.add(sym);
+    if (!q.dismissed.includes(sym)) q.dismissed.push(sym);
+  }
+  q.items = q.items.filter(it => !targetSet.has(it.symbol));
+  saveGatekeeperQueue(q);
+
+  return {
+    success: true,
+    rejectedCount: targetSet.size,
+    totalCount: getUniverseStocks().length
+  };
+}
+
+function isCleanEquityCandidate(symbol, name = '') {
+  if (!symbol) return false;
+  const sym = String(symbol).toUpperCase().replace(/\.(NS|BO)$/, '').trim();
+  if (!sym || sym.length > 20 || !/^[A-Z0-9&\-]+$/.test(sym)) return false;
+  if (sym.startsWith('^') || /^\d{5,}$/.test(sym) || sym.startsWith('0P')) return false;
+  if (isIndexSymbol(sym) || isInstrumentETF(sym, name)) return false;
+
+  // Block Rights Entitlements, Partly Paid, InvITs, REITs, Test & Bond/G-Sec patterns
+  if (/-RE\d*$/i.test(sym) || /-PP$/i.test(sym) || sym === 'PARTYPP' || /^TEST/i.test(sym)) return false;
+  if (/INVIT$|REIT$/i.test(sym)) return false;
+  if (/^\d+(GS|SDL|NCD)/i.test(sym)) return false;
+
+  if (name) {
+    const n = String(name).toUpperCase();
+    if (/\b(ETF|EXCHANGE\s+TRADED|MUTUAL\s+FUND|INDEX\s+FUND|BHARAT\s+BOND|INVIT|REIT|INFRASTRUCTURE\s+TRUST|INFRA\s+TRUST|SOVEREIGN\s+GOLD|DEBENTURE|G-SEC|TEST\s+.*STOCK)\b/i.test(n)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+async function verifyAndCommitUniverseCandidates(candidates) {
+  for (const cand of candidates) {
+    const cleanSym = cand.symbol;
+    try {
+      const symSet = getUniverseSymbolSet();
+      if (symSet.has(cleanSym) || rejectedGatekeeperSymbols.has(cleanSym)) continue;
+
+      // 1. Verify live exchange quote (must resolve to real traded price > 0)
+      let liveQ = null;
+      try {
+        const qMap = await getOrFetchLiveQuotes([cleanSym]);
+        liveQ = qMap ? qMap[cleanSym] : null;
+      } catch (_) {}
+
+      const verifiedPrice = Number(liveQ?.price || cand.price || 0);
+      const verifiedVol = Number(liveQ?.volume || cand.volume || 0);
+      if (!(verifiedPrice > 0) || (verifiedVol <= 0 && !liveQ?.price)) {
+        rejectedGatekeeperSymbols.add(cleanSym);
+        recordGatekeeperEvent({
+          symbol: cleanSym,
+          name: cand.name,
+          status: 'BLOCKED',
+          reason: 'No verified exchange quote (price/volume missing)',
+          price: verifiedPrice,
+          volume: verifiedVol,
+          sector: cand.sector,
+          industry: cand.industry
+        });
+        console.log(`[UNIVERSE-GATEKEEPER] 🚫 Rejected "${cleanSym}": No verified exchange quote (price=${verifiedPrice}, vol=${verifiedVol}).`);
+        continue;
+      }
+
+      // 2. Verify authentic company metadata & name is not an ETF / Fund / InvIT / REIT / Bond
+      let meta = null;
+      try {
+        meta = await getCompanyMetadata(cleanSym);
+      } catch (_) {}
+
+      const resolvedName = (meta?.name && meta.name !== cleanSym) ? meta.name : (cand.name || cleanSym);
+      if (!isCleanEquityCandidate(cleanSym, resolvedName)) {
+        rejectedGatekeeperSymbols.add(cleanSym);
+        recordGatekeeperEvent({
+          symbol: cleanSym,
+          name: resolvedName,
+          status: 'BLOCKED',
+          reason: 'Matched ETF / Fund / InvIT / REIT / Bond / Non-Equity rule',
+          price: verifiedPrice,
+          volume: verifiedVol,
+          sector: meta?.sector || cand.sector,
+          industry: meta?.industry || cand.industry
+        });
+        console.log(`[UNIVERSE-GATEKEEPER] 🚫 Rejected "${cleanSym}" (${resolvedName}): Failed equity classification check.`);
+        continue;
+      }
+
+      // Re-check set after async awaits
+      if (symSet.has(cleanSym)) continue;
+      symSet.add(cleanSym);
+
+      const nowIso = new Date().toISOString();
+      const universe = getUniverseStocks();
+      const chg = typeof (liveQ?.changePercent ?? cand.changePercent) === 'number' && !isNaN(liveQ?.changePercent ?? cand.changePercent)
+        ? Number((liveQ?.changePercent ?? cand.changePercent).toFixed(2))
+        : 0;
+
+      const newStockObj = {
+        symbol: cleanSym,
+        name: String(resolvedName).trim(),
+        exchange: cand.exchange || 'NSE',
+        marketCap: cand.marketCap || (cand.mcOver2000Cr ? 25000 : (cand.mcOver1000Cr ? 15000 : 5000)),
+        sector: (meta?.sector && meta.sector !== 'General') ? meta.sector : (cand.sector || 'General'),
+        industry: (meta?.industry && meta.industry !== 'Diversified') ? meta.industry : (cand.industry || 'Diversified'),
+        price: Number(verifiedPrice.toFixed(2)),
+        ltp: Number(verifiedPrice.toFixed(2)),
+        changePercent: chg,
+        rsi: typeof cand.latestRSI === 'number' ? Number(cand.latestRSI.toFixed(1)) : (typeof cand.rsi === 'number' && cand.rsi !== 50 ? Number(cand.rsi.toFixed(1)) : null),
+        rvol: typeof cand.rvol === 'number' ? Number(cand.rvol.toFixed(2)) : 1.0,
+        ema20Distance: typeof cand.ema20Distance === 'number' ? Number(cand.ema20Distance.toFixed(1)) : 0,
+        fno: Boolean(cand.fno),
+        high52w: liveQ?.fiftyTwoWeekHigh || cand.high52w || verifiedPrice,
+        low52w: liveQ?.fiftyTwoWeekLow || cand.low52w || verifiedPrice,
+        dayHigh: liveQ?.dayHigh || cand.dayHigh || verifiedPrice,
+        dayLow: liveQ?.dayLow || cand.dayLow || verifiedPrice,
+        volume: verifiedVol,
+        fiftyTwoWeekHigh: liveQ?.fiftyTwoWeekHigh || cand.fiftyTwoWeekHigh || verifiedPrice,
+        fiftyTwoWeekLow: liveQ?.fiftyTwoWeekLow || cand.fiftyTwoWeekLow || verifiedPrice,
+        lastPriceUpdated: nowIso,
+        autoAdded: true,
+        autoAddedAt: nowIso
+      };
+
+      universe.push(newStockObj);
+      memoryUniverse = universe;
+      localUniverseCache = universe;
+      cachedExploreData = null;
+      scheduleUniverseFlush(universe, [newStockObj]);
+      recordGatekeeperEvent({
+        symbol: cleanSym,
+        name: newStockObj.name,
+        status: 'ADDED',
+        reason: 'Verified Equity + Live Quote',
+        price: newStockObj.price,
+        volume: newStockObj.volume,
+        sector: newStockObj.sector,
+        industry: newStockObj.industry
+      });
+      console.log(`[UNIVERSE-GATEKEEPER] ✅ Verified & Auto-Ingested "${cleanSym}" (${newStockObj.name}) -> Total: ${universe.length}`);
+    } catch (err) {
+      console.warn(`[UNIVERSE-GATEKEEPER] Verification error for ${cleanSym}:`, err.message);
+    } finally {
+      pendingGatekeeperSymbols.delete(cleanSym);
+    }
+  }
+}
+
+// Centralized High-Performance Auto-Ingestion Engine (With Pre-Ingestion Gatekeeper)
 function autoIngestStocksToUniverse(stockCandidates = []) {
   if (!stockCandidates) return 0;
   const list = Array.isArray(stockCandidates) ? stockCandidates : [stockCandidates];
   if (list.length === 0) return 0;
 
-  const universe = getUniverseStocks();
   const symSet = getUniverseSymbolSet();
-  const newStocks = [];
-  const nowIso = new Date().toISOString();
+  const toVerify = [];
 
   for (const s of list) {
     if (!s || !s.symbol) continue;
     let cleanSym = String(s.symbol).toUpperCase().replace(/\.(NS|BO)$/, '').trim();
     cleanSym = resolveCanonicalSymbol(cleanSym);
-    if (!cleanSym || symSet.has(cleanSym) || cleanSym.startsWith('^') || /^\d{5,}$/.test(cleanSym) || cleanSym.startsWith('0P') || isInstrumentETF(cleanSym, s.name || '')) {
-      continue; // Duplicate or invalid symbol -> skip in ~15 nanoseconds
+    if (!cleanSym || symSet.has(cleanSym) || pendingGatekeeperSymbols.has(cleanSym) || rejectedGatekeeperSymbols.has(cleanSym)) {
+      continue;
+    }
+    if (!isCleanEquityCandidate(cleanSym, s.name || '')) {
+      rejectedGatekeeperSymbols.add(cleanSym);
+      recordGatekeeperEvent({
+        symbol: cleanSym,
+        name: s.name || cleanSym,
+        status: 'BLOCKED',
+        reason: 'Blocked structurally (ETF / RE / InvIT / Index / Test rule)',
+        price: Number(s.price || s.close || s.ltp || 0),
+        volume: Number(s.volume || 0),
+        sector: s.sector || 'General'
+      });
+      continue;
     }
 
-    symSet.add(cleanSym); // Add to RAM set immediately to avoid duplicate in current loop
-
-    const price = typeof s.price === 'number' && s.price > 0 
-      ? Number(s.price.toFixed(2)) 
-      : (typeof s.close === 'number' && s.close > 0 
-        ? Number(s.close.toFixed(2)) 
-        : (typeof s.ltp === 'number' && s.ltp > 0 ? Number(s.ltp.toFixed(2)) : 0));
-    const chg = typeof s.changePercent === 'number' && !isNaN(s.changePercent) ? Number(s.changePercent.toFixed(2)) : 0;
-    const vol = typeof s.volume === 'number' ? s.volume : 0;
-
-    const newStockObj = {
+    pendingGatekeeperSymbols.add(cleanSym);
+    toVerify.push({
       symbol: cleanSym,
       name: s.name && s.name !== cleanSym ? String(s.name).trim() : cleanSym,
       exchange: s.exchange || (s.bsecode && !s.nsecode ? 'BSE' : 'NSE'),
-      marketCap: s.marketCap || (s.mcOver2000Cr ? 25000 : (s.mcOver1000Cr ? 15000 : 5000)),
-      sector: s.sector || 'General',
-      industry: s.industry || 'Diversified',
-      price: price,
-      ltp: price,
-      changePercent: chg,
-      rsi: typeof s.latestRSI === 'number' ? Number(s.latestRSI.toFixed(1)) : (typeof s.rsi === 'number' && s.rsi !== 50 && s.rsi !== 50.0 ? Number(s.rsi.toFixed(1)) : null),
-      rvol: typeof s.rvol === 'number' ? Number(s.rvol.toFixed(2)) : 1.0,
-      ema20Distance: typeof s.ema20Distance === 'number' ? Number(s.ema20Distance.toFixed(1)) : 0,
-      fno: Boolean(s.fno),
-      high52w: s.high52w || s.fiftyTwoWeekHigh || price,
-      low52w: s.low52w || s.fiftyTwoWeekLow || price,
-      dayHigh: s.dayHigh || price,
-      dayLow: s.dayLow || price,
-      volume: vol,
-      fiftyTwoWeekHigh: s.fiftyTwoWeekHigh || s.high52w || price,
-      fiftyTwoWeekLow: s.fiftyTwoWeekLow || s.low52w || price,
-      lastPriceUpdated: nowIso,
-      autoAdded: true
-    };
-
-    newStocks.push(newStockObj);
-  }
-
-  if (newStocks.length > 0) {
-    universe.push(...newStocks);
-    memoryUniverse = universe;
-    localUniverseCache = universe;
-    cachedExploreData = null; // Clear explore cache so it immediately includes new stocks
-
-    scheduleUniverseFlush(universe, newStocks);
-    console.log(`[UNIVERSE] 🚀 Auto-ingested ${newStocks.length} new stock(s) to universe (Total: ${universe.length}): ${newStocks.map(s => s.symbol).join(', ')}`);
-
-    // Asynchronously fetch & permanently save company metadata in Mongo & disk for newly discovered stocks
-    newStocks.forEach(stk => {
-      if (stk && stk.symbol) {
-        getCompanyMetadata(stk.symbol).catch(() => {});
-      }
+      marketCap: s.marketCap,
+      mcOver1000Cr: s.mcOver1000Cr,
+      mcOver2000Cr: s.mcOver2000Cr,
+      sector: s.sector,
+      industry: s.industry,
+      price: typeof s.price === 'number' && s.price > 0 ? s.price : (typeof s.close === 'number' && s.close > 0 ? s.close : (typeof s.ltp === 'number' && s.ltp > 0 ? s.ltp : 0)),
+      changePercent: s.changePercent,
+      volume: typeof s.volume === 'number' ? s.volume : 0,
+      latestRSI: s.latestRSI,
+      rsi: s.rsi,
+      rvol: s.rvol,
+      ema20Distance: s.ema20Distance,
+      fno: s.fno,
+      high52w: s.high52w,
+      low52w: s.low52w,
+      dayHigh: s.dayHigh,
+      dayLow: s.dayLow,
+      fiftyTwoWeekHigh: s.fiftyTwoWeekHigh,
+      fiftyTwoWeekLow: s.fiftyTwoWeekLow
     });
   }
 
-  return newStocks.length;
+  if (toVerify.length > 0) {
+    setImmediate(() => {
+      verifyAndCommitUniverseCandidates(toVerify).catch(() => {});
+    });
+  }
+
+  return toVerify.length;
 }
 
 function addStockToUniverse(stockData) {
@@ -9647,6 +9975,59 @@ const server = http.createServer(async (req, res) => {
             removedCount: result.removedCount,
             totalCount: result.totalCount
           });
+        } catch (err) {
+          return sendJson(res, 500, { success: false, error: err.message });
+        }
+      }
+
+      // A9-A2. GET /api/admin/gatekeeper - List Pending Gatekeeper Review Items (Blocked & Auto-Added)
+      if (pathname === '/api/admin/gatekeeper' && method === 'GET') {
+        const authUser = getAuthenticatedUser(req);
+        if (!authUser || authUser.role !== 'admin') {
+          return sendJson(res, 403, { success: false, error: 'Unauthorized: Admin access required' });
+        }
+        const q = readGatekeeperQueue();
+        const items = [...(q.items || [])].sort((a, b) => String(b.lastSeenAt || '').localeCompare(String(a.lastSeenAt || '')));
+        const blockedCount = items.filter(it => it.status === 'BLOCKED').length;
+        const addedCount = items.filter(it => it.status === 'ADDED').length;
+        return sendJson(res, 200, {
+          success: true,
+          items,
+          blockedCount,
+          addedCount,
+          totalCount: items.length
+        });
+      }
+
+      // A9-A3. POST /api/admin/gatekeeper/approve - Admin Approves Blocked Stock or Verifies Auto-Added Stock
+      if (pathname === '/api/admin/gatekeeper/approve' && method === 'POST') {
+        const authUser = getAuthenticatedUser(req);
+        if (!authUser || authUser.role !== 'admin') {
+          return sendJson(res, 403, { success: false, error: 'Unauthorized: Admin access required' });
+        }
+        try {
+          const body = await parseJsonBody(req);
+          const symbols = Array.isArray(body?.symbols) ? body.symbols : (body?.symbol ? [body.symbol] : []);
+          const result = await approveGatekeeperSymbols(symbols);
+          if (!result.success) return sendJson(res, 400, result);
+          return sendJson(res, 200, result);
+        } catch (err) {
+          return sendJson(res, 500, { success: false, error: err.message });
+        }
+      }
+
+      // A9-A4. POST /api/admin/gatekeeper/reject - Admin Rejects/Dismisses Blocked Stock or Removes Auto-Added Stock
+      if (pathname === '/api/admin/gatekeeper/reject' && method === 'POST') {
+        const authUser = getAuthenticatedUser(req);
+        if (!authUser || authUser.role !== 'admin') {
+          return sendJson(res, 403, { success: false, error: 'Unauthorized: Admin access required' });
+        }
+        try {
+          const body = await parseJsonBody(req);
+          const symbols = Array.isArray(body?.symbols) ? body.symbols : (body?.symbol ? [body.symbol] : []);
+          const result = await rejectGatekeeperSymbols(symbols);
+          if (!result.success) return sendJson(res, 400, result);
+          return sendJson(res, 200, result);
         } catch (err) {
           return sendJson(res, 500, { success: false, error: err.message });
         }

@@ -1609,6 +1609,11 @@
             <span>Master Universe</span>
             <span id="admin-tab-badge-universe-count" class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-blue-500/20 text-blue-300 border border-blue-500/30">...</span>
           </button>
+          <button id="admin-tab-btn-gatekeeper" onclick="switchAdminConsoleTab('gatekeeper')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all flex items-center gap-1.5 hover:bg-dark-accent cursor-pointer" title="Review stocks Blocked or Auto-Added by the Pre-Ingestion Gatekeeper">
+            <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-amber-400"></i>
+            <span>Gatekeeper</span>
+            <span id="admin-tab-badge-gatekeeper-count" class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30">0</span>
+          </button>
           <button id="admin-tab-btn-docs" onclick="switchAdminConsoleTab('docs')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all flex items-center gap-1.5 hover:bg-dark-accent cursor-pointer">
             <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
             <span>Architecture & Cheatsheets</span>
@@ -1630,6 +1635,7 @@
         <button onclick="switchAdminConsoleTab('users')" id="admin-mobile-tab-users" class="px-2 py-1 rounded-lg font-bold text-amber-300 bg-amber-500/20">Users</button>
         <button onclick="switchAdminConsoleTab('guest')" id="admin-mobile-tab-guest" class="px-2 py-1 rounded-lg text-slate-400">Guest Access</button>
         <button onclick="switchAdminConsoleTab('universe')" id="admin-mobile-tab-universe" class="px-2 py-1 rounded-lg text-slate-400">Universe</button>
+        <button onclick="switchAdminConsoleTab('gatekeeper')" id="admin-mobile-tab-gatekeeper" class="px-2 py-1 rounded-lg text-slate-400">Gatekeeper</button>
         <button onclick="switchAdminConsoleTab('docs')" id="admin-mobile-tab-docs" class="px-2 py-1 rounded-lg text-slate-400">Docs</button>
       </div>
 
@@ -2323,6 +2329,62 @@
             </div>
           </div>
 
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- TAB 2B: GATEKEEPER REVIEW QUEUE (ADMIN DOUBLE-CHECK)           -->
+        <!-- ============================================================== -->
+        <div id="admin-tab-content-gatekeeper" class="hidden flex-col gap-4">
+          <div class="p-4 rounded-2xl bg-dark-bg/80 border border-dark-border flex flex-col gap-3 shadow-lg">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                    <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i>
+                    <span>Pre-Ingestion Gatekeeper Review Queue</span>
+                  </h3>
+                  <span id="admin-gk-blocked-badge" class="px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">0 Blocked</span>
+                  <span id="admin-gk-added-badge" class="px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">0 Auto-Added</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">
+                  Every symbol blocked or auto-added by the Gatekeeper stays here permanently until you manually <strong class="text-emerald-300">Add / Verify</strong> or <strong class="text-rose-300">Remove / Dismiss</strong> it.
+                </p>
+              </div>
+              <button type="button" onclick="loadAdminGatekeeperQueue()" class="px-3 py-1.5 rounded-lg bg-dark-card hover:bg-dark-accent border border-dark-border text-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer self-start">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span>Refresh Queue</span>
+              </button>
+            </div>
+
+            <!-- Filter Pills & Search -->
+            <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-gkfilter="ALL" onclick="setAdminGatekeeperFilter('ALL')" class="gk-filter-pill px-3 py-1 rounded-lg text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-pointer">All Pending</button>
+                <button type="button" data-gkfilter="BLOCKED" onclick="setAdminGatekeeperFilter('BLOCKED')" class="gk-filter-pill px-3 py-1 rounded-lg text-xs font-semibold bg-dark-card text-slate-400 border border-dark-border hover:text-white cursor-pointer">🚫 Blocked</button>
+                <button type="button" data-gkfilter="ADDED" onclick="setAdminGatekeeperFilter('ADDED')" class="gk-filter-pill px-3 py-1 rounded-lg text-xs font-semibold bg-dark-card text-slate-400 border border-dark-border hover:text-white cursor-pointer">✅ Auto-Added</button>
+              </div>
+              <input type="text" id="admin-gk-search" oninput="renderAdminGatekeeperTable()" placeholder="Search symbol, name, reason..." class="px-3 py-1.5 bg-dark-card border border-dark-border rounded-lg text-slate-100 text-xs focus:outline-none focus:border-amber-500 w-60">
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-dark-border overflow-x-auto bg-dark-bg/40">
+            <table class="w-full text-left text-xs border-collapse min-w-[850px]">
+              <thead class="bg-dark-bg text-slate-400 font-semibold border-b border-dark-border uppercase text-[10px]">
+                <tr>
+                  <th class="py-2.5 px-3 w-10 text-center">#</th>
+                  <th class="py-2.5 px-3">Symbol &amp; Company</th>
+                  <th class="py-2.5 px-3 text-center">Gatekeeper Status</th>
+                  <th class="py-2.5 px-3">Reason</th>
+                  <th class="py-2.5 px-3 text-right">LTP / Vol</th>
+                  <th class="py-2.5 px-3 text-center">Last Seen</th>
+                  <th class="py-2.5 px-3 text-right">Manual Admin Decision</th>
+                </tr>
+              </thead>
+              <tbody id="admin-gk-tbody" class="divide-y divide-dark-border/40 font-mono">
+                <tr><td colspan="7" class="py-8 text-center text-slate-500 font-sans">Open this tab or click Refresh Queue to inspect pending items.</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <!-- ============================================================== -->
@@ -3708,7 +3770,7 @@
   <!-- Client-Side Progressive Candle IndexedDB Cache -->
   <script src="candle-cache.js?v=1.0.2"></script>
   <!-- Application Script -->
-  <script src="app.js?v=3.4.9"></script>
+  <script src="app.js?v=3.5.0"></script>
   <!-- Sticky Synchronized Notes Script -->
   <script src="notes.js?v=3.1.0"></script>
   <!-- Mutual Fund Deals Script -->

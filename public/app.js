@@ -11388,18 +11388,21 @@ function switchAdminConsoleTab(tab) {
   const btnUsers = document.getElementById('admin-tab-btn-users');
   const btnGuest = document.getElementById('admin-tab-btn-guest');
   const btnUniverse = document.getElementById('admin-tab-btn-universe');
+  const btnGatekeeper = document.getElementById('admin-tab-btn-gatekeeper');
   const btnDocs = document.getElementById('admin-tab-btn-docs');
 
   // Mobile buttons
   const mBtnUsers = document.getElementById('admin-mobile-tab-users');
   const mBtnGuest = document.getElementById('admin-mobile-tab-guest');
   const mBtnUniverse = document.getElementById('admin-mobile-tab-universe');
+  const mBtnGatekeeper = document.getElementById('admin-mobile-tab-gatekeeper');
   const mBtnDocs = document.getElementById('admin-mobile-tab-docs');
 
   // Content panels
   const contentUsers = document.getElementById('admin-tab-content-users');
   const contentGuest = document.getElementById('admin-tab-content-guest');
   const contentUniverse = document.getElementById('admin-tab-content-universe');
+  const contentGatekeeper = document.getElementById('admin-tab-content-gatekeeper');
   const contentDocs = document.getElementById('admin-tab-content-docs');
 
   const activeClass = 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm font-bold';
@@ -11408,11 +11411,13 @@ function switchAdminConsoleTab(tab) {
   if (btnUsers) btnUsers.className = `px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1.5 cursor-pointer ${adminCurrentTab === 'users' ? activeClass : inactiveClass}`;
   if (btnGuest) btnGuest.className = `px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1.5 cursor-pointer ${adminCurrentTab === 'guest' ? activeClass : inactiveClass}`;
   if (btnUniverse) btnUniverse.className = `px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1.5 cursor-pointer ${adminCurrentTab === 'universe' ? activeClass : inactiveClass}`;
+  if (btnGatekeeper) btnGatekeeper.className = `px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1.5 cursor-pointer ${adminCurrentTab === 'gatekeeper' ? activeClass : inactiveClass}`;
   if (btnDocs) btnDocs.className = `px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1.5 cursor-pointer ${adminCurrentTab === 'docs' ? activeClass : inactiveClass}`;
 
   if (mBtnUsers) mBtnUsers.className = `px-2.5 py-1 rounded-lg ${adminCurrentTab === 'users' ? 'font-bold text-amber-300 bg-amber-500/20' : 'text-slate-400'}`;
   if (mBtnGuest) mBtnGuest.className = `px-2.5 py-1 rounded-lg ${adminCurrentTab === 'guest' ? 'font-bold text-amber-300 bg-amber-500/20' : 'text-slate-400'}`;
   if (mBtnUniverse) mBtnUniverse.className = `px-2.5 py-1 rounded-lg ${adminCurrentTab === 'universe' ? 'font-bold text-amber-300 bg-amber-500/20' : 'text-slate-400'}`;
+  if (mBtnGatekeeper) mBtnGatekeeper.className = `px-2.5 py-1 rounded-lg ${adminCurrentTab === 'gatekeeper' ? 'font-bold text-amber-300 bg-amber-500/20' : 'text-slate-400'}`;
   if (mBtnDocs) mBtnDocs.className = `px-2.5 py-1 rounded-lg ${adminCurrentTab === 'docs' ? 'font-bold text-amber-300 bg-amber-500/20' : 'text-slate-400'}`;
 
   if (contentUsers) {
@@ -11447,6 +11452,17 @@ function switchAdminConsoleTab(tab) {
     }
   }
 
+  if (contentGatekeeper) {
+    if (adminCurrentTab === 'gatekeeper') {
+      contentGatekeeper.classList.remove('hidden');
+      contentGatekeeper.classList.add('flex');
+      loadAdminGatekeeperQueue();
+    } else {
+      contentGatekeeper.classList.add('hidden');
+      contentGatekeeper.classList.remove('flex');
+    }
+  }
+
   if (contentDocs) {
     if (adminCurrentTab === 'docs') {
       contentDocs.classList.remove('hidden');
@@ -11459,6 +11475,159 @@ function switchAdminConsoleTab(tab) {
   }
 
   if (window.lucide) lucide.createIcons();
+}
+
+// =============================================================
+// Admin Pre-Ingestion Gatekeeper Review Queue Controller
+// =============================================================
+const adminGatekeeperState = {
+  items: [],
+  filter: 'ALL'
+};
+
+async function loadAdminGatekeeperQueue() {
+  const tbody = document.getElementById('admin-gk-tbody');
+  if (tbody) {
+    tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 font-sans">Loading Gatekeeper review queue...</td></tr>`;
+  }
+  try {
+    const res = await fetch('/api/admin/gatekeeper', {
+      headers: { ...getAuthHeaders() }
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.error || 'Failed to load Gatekeeper queue');
+
+    adminGatekeeperState.items = data.items || [];
+    const tabBadge = document.getElementById('admin-tab-badge-gatekeeper-count');
+    const blockedBadge = document.getElementById('admin-gk-blocked-badge');
+    const addedBadge = document.getElementById('admin-gk-added-badge');
+    if (tabBadge) tabBadge.textContent = data.totalCount || 0;
+    if (blockedBadge) blockedBadge.textContent = `${data.blockedCount || 0} Blocked`;
+    if (addedBadge) addedBadge.textContent = `${data.addedCount || 0} Auto-Added`;
+
+    renderAdminGatekeeperTable();
+  } catch (err) {
+    if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-rose-400 font-sans">${err.message}</td></tr>`;
+  }
+}
+window.loadAdminGatekeeperQueue = loadAdminGatekeeperQueue;
+
+function setAdminGatekeeperFilter(filterKey) {
+  adminGatekeeperState.filter = filterKey || 'ALL';
+  document.querySelectorAll('.gk-filter-pill').forEach(btn => {
+    if (btn.dataset.gkfilter === adminGatekeeperState.filter) {
+      btn.className = 'gk-filter-pill px-3 py-1 rounded-lg text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-pointer';
+    } else {
+      btn.className = 'gk-filter-pill px-3 py-1 rounded-lg text-xs font-semibold bg-dark-card text-slate-400 border border-dark-border hover:text-white cursor-pointer';
+    }
+  });
+  renderAdminGatekeeperTable();
+}
+window.setAdminGatekeeperFilter = setAdminGatekeeperFilter;
+
+function renderAdminGatekeeperTable() {
+  const tbody = document.getElementById('admin-gk-tbody');
+  if (!tbody) return;
+
+  const q = (document.getElementById('admin-gk-search')?.value || '').trim().toLowerCase();
+  const filtered = (adminGatekeeperState.items || []).filter(it => {
+    if (adminGatekeeperState.filter !== 'ALL' && it.status !== adminGatekeeperState.filter) return false;
+    if (q) {
+      const hay = `${it.symbol || ''} ${it.name || ''} ${it.reason || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500 font-sans">No pending Gatekeeper items match this filter. All caught up!</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = '';
+  filtered.forEach((it, idx) => {
+    const tr = document.createElement('tr');
+    tr.className = 'hover:bg-dark-accent/40 transition-colors';
+    const isBlocked = it.status === 'BLOCKED';
+    const statusBadge = isBlocked
+      ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">🚫 BLOCKED</span>`
+      : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✅ AUTO-ADDED</span>`;
+    const approveLabel = isBlocked ? 'Add to Universe' : 'Verify & Keep';
+    const rejectLabel = isBlocked ? 'Dismiss' : 'Remove';
+    const ltpStr = it.price > 0 ? `₹${Number(it.price).toFixed(2)}` : '--';
+    const volStr = it.volume > 0 ? Number(it.volume).toLocaleString('en-IN') : '--';
+    const seenStr = it.lastSeenAt ? new Date(it.lastSeenAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '--';
+
+    tr.innerHTML = `
+      <td class="py-2.5 px-3 text-center text-slate-500 text-[11px]">${idx + 1}</td>
+      <td class="py-2.5 px-3">
+        <div class="font-bold text-white text-xs">${it.symbol}</div>
+        <div class="text-[10px] text-slate-400 font-sans truncate max-w-[200px]" title="${it.name || it.symbol}">${it.name || it.symbol}</div>
+      </td>
+      <td class="py-2.5 px-3 text-center">${statusBadge}</td>
+      <td class="py-2.5 px-3 text-slate-300 font-sans text-[11px] max-w-[240px]">${it.reason || '--'}</td>
+      <td class="py-2.5 px-3 text-right">
+        <div class="text-white font-bold">${ltpStr}</div>
+        <div class="text-[10px] text-slate-500">Vol: ${volStr}</div>
+      </td>
+      <td class="py-2.5 px-3 text-center text-[10px] text-slate-400">${seenStr}${it.seenCount > 1 ? ` (${it.seenCount}x)` : ''}</td>
+      <td class="py-2.5 px-3 text-right whitespace-nowrap">
+        <button onclick="handleGatekeeperApprove('${it.symbol}')" class="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold cursor-pointer mr-1" title="${approveLabel}">
+          ✓ ${approveLabel}
+        </button>
+        <button onclick="handleGatekeeperReject('${it.symbol}')" class="px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 border border-rose-500/30 text-[11px] font-bold cursor-pointer" title="${rejectLabel}">
+          ✕ ${rejectLabel}
+        </button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+window.renderAdminGatekeeperTable = renderAdminGatekeeperTable;
+
+async function handleGatekeeperApprove(symbol) {
+  try {
+    const res = await fetch('/api/admin/gatekeeper/approve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ symbol })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.error || 'Approve failed');
+    showToast(`✅ "${symbol}" approved & verified in universe (Total: ${data.totalCount})`, 'success');
+    await loadAdminGatekeeperQueue();
+  } catch (err) {
+    showToast('Gatekeeper approve error: ' + err.message, 'error');
+  }
+}
+window.handleGatekeeperApprove = handleGatekeeperApprove;
+
+async function handleGatekeeperReject(symbol) {
+  try {
+    const res = await fetch('/api/admin/gatekeeper/reject', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ symbol })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.error || 'Reject failed');
+    showToast(`🗑️ "${symbol}" dismissed/removed (Universe Total: ${data.totalCount})`, 'info');
+    await loadAdminGatekeeperQueue();
+  } catch (err) {
+    showToast('Gatekeeper reject error: ' + err.message, 'error');
+  }
+}
+window.handleGatekeeperReject = handleGatekeeperReject;
+
+if (typeof BroadcastChannel !== 'undefined') {
+  try {
+    const universeSyncCh = new BroadcastChannel('sangam_universe_sync');
+    universeSyncCh.onmessage = (ev) => {
+      if (ev?.data?.type === 'UNIVERSE_DELETED' && typeof loadAdminUniverse === 'function') {
+        if (adminUniverseState.isLoaded) loadAdminUniverse(true);
+      }
+    };
+  } catch (_) {}
 }
 
 async function loadAdminGuestPermissions() {
