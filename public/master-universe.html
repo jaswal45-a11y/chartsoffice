@@ -347,7 +347,7 @@
 
     function getAuthToken() {
       const q = new URLSearchParams(window.location.search);
-      return q.get('token') || localStorage.getItem('sangam_auth_token') || '';
+      return q.get('token') || localStorage.getItem('authToken') || localStorage.getItem('adminToken') || localStorage.getItem('sangam_auth_token') || '';
     }
 
     async function loadMasterUniverse(forceRefresh = false) {
