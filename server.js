@@ -1204,6 +1204,8 @@ async function syncMongoInitialData() {
     const filteredDbUniverse = dbUniverse.filter(s => {
       if (!s || !s.symbol) return false;
       if (isIndexSymbol(s.symbol)) return true;
+      if (s.series && ['SM', 'ST', 'SZ'].includes(String(s.series).toUpperCase().trim())) return false;
+      if (/-SM$/i.test(String(s.symbol).trim())) return false;
       return !(typeof s.marketCap === 'number' && s.marketCap < 500);
     });
     memoryUniverse = filteredDbUniverse.map(s => {
@@ -2146,21 +2148,22 @@ async function rejectGatekeeperSymbols(symbols) {
   };
 }
 
-function isCleanEquityCandidate(symbol, name = '') {
+function isCleanEquityCandidate(symbol, name = '', series = '') {
   if (!symbol) return false;
   const sym = String(symbol).toUpperCase().replace(/\.(NS|BO)$/, '').trim();
   if (!sym || sym.length > 20 || !/^[A-Z0-9&\-]+$/.test(sym)) return false;
   if (sym.startsWith('^') || /^\d{5,}$/.test(sym) || sym.startsWith('0P')) return false;
   if (isIndexSymbol(sym) || isInstrumentETF(sym, name)) return false;
 
-  // Block Rights Entitlements, Partly Paid, InvITs, REITs, Test & Bond/G-Sec patterns
-  if (/-RE\d*$/i.test(sym) || /-PP$/i.test(sym) || sym === 'PARTYPP' || /^TEST/i.test(sym)) return false;
+  // Block SME, Rights Entitlements, Partly Paid, InvITs, REITs, Test & Bond/G-Sec patterns
+  if (/-RE\d*$/i.test(sym) || /-PP$/i.test(sym) || /-SM$/i.test(sym) || sym === 'PARTYPP' || /^TEST/i.test(sym)) return false;
   if (/INVIT$|REIT$/i.test(sym)) return false;
   if (/^\d+(GS|SDL|NCD)/i.test(sym)) return false;
+  if (series && ['SM', 'ST', 'SZ'].includes(String(series).toUpperCase().trim())) return false;
 
   if (name) {
     const n = String(name).toUpperCase();
-    if (/\b(ETF|EXCHANGE\s+TRADED|MUTUAL\s+FUND|INDEX\s+FUND|BHARAT\s+BOND|INVIT|REIT|INFRASTRUCTURE\s+TRUST|INFRA\s+TRUST|SOVEREIGN\s+GOLD|DEBENTURE|G-SEC|TEST\s+.*STOCK)\b/i.test(n)) {
+    if (/\b(ETF|EXCHANGE\s+TRADED|MUTUAL\s+FUND|INDEX\s+FUND|BHARAT\s+BOND|INVIT|REIT|INFRASTRUCTURE\s+TRUST|INFRA\s+TRUST|SOVEREIGN\s+GOLD|DEBENTURE|G-SEC|TEST\s+.*STOCK|SME|EMERGE)\b/i.test(n)) {
       return false;
     }
   }
@@ -2329,7 +2332,7 @@ function autoIngestStocksToUniverse(stockCandidates = []) {
     if (!cleanSym || symSet.has(cleanSym) || pendingGatekeeperSymbols.has(cleanSym) || rejectedGatekeeperSymbols.has(cleanSym)) {
       continue;
     }
-    if (!isCleanEquityCandidate(cleanSym, s.name || '')) {
+    if (!isCleanEquityCandidate(cleanSym, s.name || '', s.series || '')) {
       rejectedGatekeeperSymbols.add(cleanSym);
       recordGatekeeperEvent({
         symbol: cleanSym,
@@ -3457,6 +3460,9 @@ async function persistUniverseQuotes(quotesMap) {
       if (typeof q.rsi_avgGain === 'number') stk.rsi_avgGain = q.rsi_avgGain;
       if (typeof q.rsi_avgLoss === 'number') stk.rsi_avgLoss = q.rsi_avgLoss;
       if (typeof q.avgVolume20 === 'number') stk.avgVolume20 = q.avgVolume20;
+      if (typeof q.marketCap === 'number' && !isNaN(q.marketCap) && q.marketCap > 0) {
+        stk.marketCap = Number(q.marketCap.toFixed(2));
+      }
       if (typeof q.rvol === 'number' && !isNaN(q.rvol) && q.rvol > 0) {
         stk.rvol = Number(q.rvol.toFixed(2));
       } else if (typeof stk.volume === 'number' && stk.volume > 0 && typeof stk.avgVolume20 === 'number' && stk.avgVolume20 > 0) {
@@ -4959,6 +4965,26 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
         }
       }
 
+      // Deduplicate & sort candles strictly ascending by time and sanitize OHLCV values
+      const candleDedupMap = new Map();
+      for (const c of allCandles) {
+        if (!c || c.time == null) continue;
+        const o = Number(c.open), h = Number(c.high), l = Number(c.low), cl = Number(c.close);
+        if (!Number.isFinite(o) || !Number.isFinite(h) || !Number.isFinite(l) || !Number.isFinite(cl)) continue;
+        candleDedupMap.set(String(c.time), {
+          ...c,
+          open: o,
+          high: Math.max(h, o, cl),
+          low: Math.min(l, o, cl),
+          close: cl,
+          volume: Number.isFinite(Number(c.volume)) ? Number(c.volume) : 0
+        });
+      }
+      allCandles = Array.from(candleDedupMap.values()).sort((a, b) => {
+        if (typeof a.time === 'number' && typeof b.time === 'number') return a.time - b.time;
+        return String(a.time).localeCompare(String(b.time));
+      });
+
       // Compute indicators on the full series
       const closePrices = allCandles.map(c => c.close);
       const volumeValues = allCandles.map(c => c.volume);
@@ -5061,6 +5087,14 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
         darvasCrossDate_weekly: weeklyCross?.crossDate ?? null,
         pivotPoints,
         earningsDates,
+        rsRating: (() => {
+          const u = getUniverseStocks().find(st => st && st.symbol && st.symbol.toUpperCase().trim() === cleanSymUpper);
+          return u && typeof u.rsRating === 'number' ? Math.round(u.rsRating) : null;
+        })(),
+        rsScore: (() => {
+          const u = getUniverseStocks().find(st => st && st.symbol && st.symbol.toUpperCase().trim() === cleanSymUpper);
+          return u && typeof u.rsScore === 'number' ? Number(u.rsScore.toFixed(2)) : null;
+        })(),
         candlesCount: allCandles.length,
         candles: allCandles,
         volumeSeries: allCandles.map(c => ({
@@ -9227,6 +9261,7 @@ async function computeExploreStocksData(forceRefresh = false) {
       rank: index + 1,
       symbol,
       name,
+      isIndex: Boolean(stk.is_index || isIndexSymbol(symbol)),
       sector: stk.sector || 'General',
       industry: stk.industry || '',
       mcap,
@@ -9244,6 +9279,8 @@ async function computeExploreStocksData(forceRefresh = false) {
       volume,
       source: stockSource,
       rsi,
+      rsRating: typeof stk.rsRating === 'number' ? Math.round(stk.rsRating) : null,
+      rsScore: typeof stk.rsScore === 'number' ? Number(stk.rsScore.toFixed(2)) : null,
       rvol: rvol20,
       rvols: { d5: rvol5, d10: rvol10, d20: rvol20, d50: rvol50 },
       emas,

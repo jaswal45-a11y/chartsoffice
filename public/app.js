@@ -7640,13 +7640,24 @@ function applyChartPayload(data, cleanSymbol) {
   if (Array.isArray(data.candles)) {
     const dedupMap = new Map();
     for (const c of data.candles) {
-      if (!c || !c.time) continue;
-      if (c.open == null || c.high == null || c.low == null || c.close == null || isNaN(c.close)) continue;
+      if (!c || c.time == null) continue;
+      const o = Number(c.open), h = Number(c.high), l = Number(c.low), cl = Number(c.close);
+      if (!Number.isFinite(o) || !Number.isFinite(h) || !Number.isFinite(l) || !Number.isFinite(cl)) continue;
       if ((!state.activeInterval || state.activeInterval === '1d') && isNSEHolidayDate(c.time)) continue;
-      if (c.volume === 0 && (c.high === c.low || Math.abs(c.high - c.low) < 0.001)) continue;
-      dedupMap.set(String(c.time), c);
+      if (c.volume === 0 && (h === l || Math.abs(h - l) < 0.001)) continue;
+      dedupMap.set(String(c.time), {
+        ...c,
+        open: o,
+        high: Math.max(h, o, cl),
+        low: Math.min(l, o, cl),
+        close: cl,
+        volume: Number.isFinite(Number(c.volume)) ? Number(c.volume) : 0
+      });
     }
-    data.candles = Array.from(dedupMap.values()).sort((a, b) => String(a.time).localeCompare(String(b.time)));
+    data.candles = Array.from(dedupMap.values()).sort((a, b) => {
+      if (typeof a.time === 'number' && typeof b.time === 'number') return a.time - b.time;
+      return String(a.time).localeCompare(String(b.time));
+    });
   }
 
   state.currentStockData = data;
@@ -7847,6 +7858,27 @@ function applyChartPayload(data, cleanSymbol) {
   updateDefaultVolumeBadges();
   updateOption1LegendLine();
 
+  // Update RS Rating badge beside Range 2Y
+  const rsBadge = document.getElementById('chart-rs-rating-badge');
+  const rsValEl = document.getElementById('chart-rs-rating-val');
+  if (rsBadge && rsValEl) {
+    const rsRating = typeof data.rsRating === 'number' ? data.rsRating : (typeof state.selectedStock?.rsRating === 'number' ? state.selectedStock.rsRating : null);
+    const rsScore = typeof data.rsScore === 'number' ? data.rsScore : (typeof state.selectedStock?.rsScore === 'number' ? state.selectedStock.rsScore : null);
+    if (rsRating !== null) {
+      rsValEl.textContent = rsRating;
+      rsBadge.title = `Minervini / IBD RS Rating: ${rsRating}/99` + (rsScore !== null ? ` (Score: ${rsScore >= 0 ? '+' : ''}${rsScore.toFixed(2)})` : '');
+      rsBadge.className = `hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-mono font-bold border select-none ${
+        rsRating >= 80
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+          : (rsRating >= 60 ? 'bg-sky-500/15 text-sky-300 border-sky-500/30' : 'bg-dark-bg/80 text-slate-300 border-dark-border')
+      }`;
+    } else {
+      rsValEl.textContent = '--';
+      rsBadge.title = 'Minervini / IBD-style RS Rating (1-99)';
+      rsBadge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-mono font-bold bg-dark-bg/80 text-slate-400 border border-dark-border select-none';
+    }
+  }
+
   // Acknowledge latest candle date on the chart header
   const chartDatePill = document.getElementById('chart-data-date-pill');
   const chartDateText = document.getElementById('chart-data-date-text');
@@ -7947,7 +7979,8 @@ async function loadStockChart(rawSymbol) {
   if (window.CandleCache) {
     try {
       const cached = await CandleCache.get(cleanSymbol, state.activeInterval);
-      if (cached && cached.candles && cached.candles.length > 0) {
+      const hasValidCachedCandles = cached && Array.isArray(cached.candles) && cached.candles.some(c => c && c.time && Number.isFinite(Number(c.close)));
+      if (hasValidCachedCandles) {
         cachedPayload = cached;
         applyChartPayload(cached, cleanSymbol);
         renderedFromCache = true;
@@ -7957,8 +7990,8 @@ async function loadStockChart(rawSymbol) {
           ? CandleCache.isFresh(cached, state.activeInterval)
           : false;
 
-        // If the cache is already fully fresh AND has complete history, no network fetch needed!
-        if (isFresh && (state.activeInterval !== '1d' || cached.candles.length >= 450)) {
+        // If the cache is already fully fresh AND has complete history & RS rating, no network fetch needed!
+        if (isFresh && cached.rsRating !== undefined && (state.activeInterval !== '1d' || cached.candles.length >= 450)) {
           if (el.chartLoadingOverlay) {
             el.chartLoadingOverlay.classList.remove('flex');
             el.chartLoadingOverlay.classList.add('hidden');

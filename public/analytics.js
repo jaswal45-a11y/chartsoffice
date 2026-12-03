@@ -225,7 +225,7 @@ const state = {
   indicesSortAsc: false,
   exploreStocks: [],
   exploreFilteredStocks: [],
-  exploreFilters: {
+  exploreFilters: { showStocks: true, showIndices: true,
     segment: 'all',
     search: '',
     rsiMin: null,
@@ -7724,6 +7724,10 @@ function handleExploreFilterChange() {
   const lblCross = document.getElementById('label-filter-cross');
   const lbl52wh = document.getElementById('label-filter-52wh');
   const lblPivot = document.getElementById('label-filter-pivot');
+  const chkStocks = document.getElementById('chk-explore-stocks');
+  const chkIndices = document.getElementById('chk-explore-indices');
+  if (chkStocks) chkStocks.checked = true;
+  if (chkIndices) chkIndices.checked = true;
 
   if (lblRsi) lblRsi.textContent = state.exploreFilters.rsiMin !== null ? `> ${state.exploreFilters.rsiMin}` : 'All';
   if (lblRvol) lblRvol.textContent = state.exploreFilters.rvolMult === 'all' ? 'All' : `>${state.exploreFilters.rvolMult}x (${state.exploreFilters.rvolPeriod.toUpperCase()})`;
@@ -7756,7 +7760,7 @@ function handleExploreFilterChange() {
 }
 
 function resetExploreFilters() {
-  state.exploreFilters = {
+  state.exploreFilters = { showStocks: true, showIndices: true,
     segment: 'all',
     search: '',
     rsiMin: null,
@@ -7829,6 +7833,10 @@ function resetExploreFilters() {
   const lblCross = document.getElementById('label-filter-cross');
   const lbl52wh = document.getElementById('label-filter-52wh');
   const lblPivot = document.getElementById('label-filter-pivot');
+  const chkStocks = document.getElementById('chk-explore-stocks');
+  const chkIndices = document.getElementById('chk-explore-indices');
+  if (chkStocks) chkStocks.checked = true;
+  if (chkIndices) chkIndices.checked = true;
 
   if (lblRsi) lblRsi.textContent = 'All';
   if (lblRvol) lblRvol.textContent = 'All';
@@ -7845,8 +7853,23 @@ function resetExploreFilters() {
   applyExploreFilters();
 }
 
+function handleExploreEntityTypeChange() {
+  const chkStocks = document.getElementById('chk-explore-stocks');
+  const chkIndices = document.getElementById('chk-explore-indices');
+  state.exploreFilters.showStocks = chkStocks ? chkStocks.checked : true;
+  state.exploreFilters.showIndices = chkIndices ? chkIndices.checked : true;
+  state.explorePage = 1;
+  applyExploreFilters();
+}
+window.handleExploreEntityTypeChange = handleExploreEntityTypeChange;
+
 function applyExploreFilters() {
   let list = [...(state.exploreStocks || [])];
+  if (state.exploreFilters) {
+    const showStk = state.exploreFilters.showStocks !== false;
+    const showIdx = state.exploreFilters.showIndices !== false;
+    list = list.filter(s => (s.isIndex ? showIdx : showStk));
+  }
   const f = state.exploreFilters;
 
   // Precompute custom gain for all candidate stocks based on current active gain reference
@@ -8005,6 +8028,9 @@ function applyExploreFilters() {
     } else if (state.exploreSortField === 'dailyPivot') {
       vA = a.dailyPivot ? a.dailyPivot.regime : '';
       vB = b.dailyPivot ? b.dailyPivot.regime : '';
+    } else if (state.exploreSortField === 'rsRating') {
+      vA = typeof a.rsRating === 'number' ? a.rsRating : -1;
+      vB = typeof b.rsRating === 'number' ? b.rsRating : -1;
     } else if (state.exploreSortField === 'weeklyPivot') {
       vA = a.weeklyPivot ? a.weeklyPivot.regime : '';
       vB = b.weeklyPivot ? b.weeklyPivot.regime : '';
@@ -8082,7 +8108,7 @@ function renderExploreTable() {
   if (pageStocks.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="13" class="py-10 text-center text-slate-500 font-sans">
+        <td colspan="14" class="py-10 text-center text-slate-500 font-sans">
           <i data-lucide="filter-x" class="w-8 h-8 mx-auto mb-2 text-slate-600"></i>
           <p class="font-bold text-slate-400">No stocks match the selected multi-factor criteria</p>
           <button onclick="resetExploreFilters()" class="mt-2 px-3 py-1 bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600 hover:text-white rounded-lg text-xs font-semibold transition-all cursor-pointer">Reset All Filters</button>
@@ -8215,6 +8241,11 @@ function renderExploreTable() {
         <span class="px-1.5 py-0.2 rounded text-[10.5px] font-mono font-bold border ${chgClass}">
           ${chgSign}${Number(stk.changePercent || 0).toFixed(2)}%
         </span>
+      </td>
+      <td class="text-center font-mono text-[10.5px]">
+        ${typeof stk.rsRating === 'number'
+          ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-bold border ${stk.rsRating >= 80 ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : (stk.rsRating >= 60 ? 'bg-sky-500/15 text-sky-300 border-sky-500/30' : 'bg-slate-800/80 text-slate-400 border-slate-700')}" title="Minervini / IBD RS Rating: ${stk.rsRating}/99${typeof stk.rsScore === 'number' ? ` (Score: ${stk.rsScore >= 0 ? '+' : ''}${stk.rsScore.toFixed(2)})` : ''}">${stk.rsRating}</span>`
+          : '<span class="text-slate-600 text-[10px]">--</span>'}
       </td>
       <td class="text-center font-mono text-[10.5px] col-explore-rsi">
         ${typeof stk.rsi === 'number' ? `

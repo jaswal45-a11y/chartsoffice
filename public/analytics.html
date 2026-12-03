@@ -509,6 +509,16 @@
                 <button data-explore-seg="micro" onclick="handleExploreSegmentChange('micro', this)" class="explore-seg-pill px-2.5 py-1 rounded-lg text-xs font-medium transition-all bg-dark-card text-slate-400 hover:text-white border border-dark-border cursor-pointer">MIC</button>
                 <button data-explore-seg="midsmall" onclick="handleExploreSegmentChange('midsmall', this)" class="explore-seg-pill px-2.5 py-1 rounded-lg text-xs font-medium transition-all bg-dark-card text-slate-400 hover:text-white border border-dark-border cursor-pointer">MC+SC</button>
                 <button data-explore-seg="fno" onclick="handleExploreSegmentChange('fno', this)" class="explore-seg-pill px-2.5 py-1 rounded-lg text-xs font-medium transition-all bg-dark-card text-purple-300 hover:text-purple-200 border border-purple-500/30 hover:border-purple-500/50 cursor-pointer">⚡ F&O (212)</button>
+                <div class="flex items-center gap-2.5 ml-1 pl-2.5 border-l border-dark-border/70 shrink-0">
+                  <label class="inline-flex items-center gap-1 text-xs font-semibold text-sky-300 cursor-pointer select-none" title="Include Equities / Stocks">
+                    <input type="checkbox" id="chk-explore-stocks" checked onchange="handleExploreEntityTypeChange()" class="w-3.5 h-3.5 rounded border-dark-border bg-dark-bg accent-emerald-500 cursor-pointer">
+                    <span>Stocks</span>
+                  </label>
+                  <label class="inline-flex items-center gap-1 text-xs font-semibold text-amber-300 cursor-pointer select-none" title="Include Market Indices">
+                    <input type="checkbox" id="chk-explore-indices" checked onchange="handleExploreEntityTypeChange()" class="w-3.5 h-3.5 rounded border-dark-border bg-dark-bg accent-amber-500 cursor-pointer">
+                    <span>Index</span>
+                  </label>
+                </div>
               </div>
 
               <!-- Search Stock Filter Box -->
@@ -697,6 +707,7 @@
                   <th class="py-2.5 px-3 font-semibold text-center cursor-pointer hover:text-white" onclick="handleExploreSort('capCategory')">Cap ⇅</th>
                   <th class="py-2.5 px-3 font-semibold text-right cursor-pointer hover:text-white" onclick="handleExploreSort('ltp')">LTP (₹) ⇅</th>
                   <th class="py-2.5 px-3 font-semibold text-right cursor-pointer hover:text-white" onclick="handleExploreSort('changePercent')">1D % ⇅</th>
+                  <th class="py-2.5 px-3 font-semibold text-center cursor-pointer hover:text-white" onclick="handleExploreSort('rsRating')" title="Minervini / IBD-style RS Rating (1-99)">RS ⇅</th>
                   <th class="py-2.5 px-3 font-semibold text-center cursor-pointer hover:text-white" onclick="handleExploreSort('rsi')">RSI(14) ⇅</th>
                   <th class="py-2.5 px-3 font-semibold text-right cursor-pointer hover:text-white" onclick="handleExploreSort('rvol')" title="Relative Volume (RVOL): Volume compared to Average Volume (Default: 20-Day baseline). Click to sort.">RVOL ⇅</th>
                   <th class="py-2.5 px-3 font-semibold text-center" title="10, 20, 50, 150 EMA Traffic Light Posture (🟢 Above / 🔴 Below)">EMAs (10/20/50/150)</th>

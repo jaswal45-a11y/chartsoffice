@@ -72,6 +72,28 @@
     .sheet-row:hover td.freeze-1, .sheet-row:hover td.freeze-2, .sheet-row:hover td.freeze-3 {
       background-color: #172554 !important;
     }
+    /* Clear warm amber-tinted contrast for Index rows without obscuring text */
+    .sheet-row.index-row td {
+      background-color: rgba(245, 158, 11, 0.14);
+    }
+    .sheet-row.index-row td.freeze-0 {
+      box-shadow: inset 3px 0 0 #f59e0b;
+    }
+    .sheet-row.index-row td.freeze-0,
+    .sheet-row.index-row td.freeze-1,
+    .sheet-row.index-row td.freeze-2,
+    .sheet-row.index-row td.freeze-3 {
+      background-color: #24201c;
+    }
+    .sheet-row.index-row:hover td {
+      background-color: rgba(245, 158, 11, 0.24) !important;
+    }
+    .sheet-row.index-row:hover td.freeze-0,
+    .sheet-row.index-row:hover td.freeze-1,
+    .sheet-row.index-row:hover td.freeze-2,
+    .sheet-row.index-row:hover td.freeze-3 {
+      background-color: #302820 !important;
+    }
     /* Scrollbar */
     ::-webkit-scrollbar {
       width: 8px;
@@ -731,7 +753,7 @@
         }
 
         return `
-          <tr class="sheet-row border-b border-slate-900 group">
+          <tr class="sheet-row ${s.isIndex ? 'index-row' : ''} border-b border-slate-900 group">
             <td class="py-1.5 px-2 text-center freeze-0">
               <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleRowSelection('${s.symbol}', this.checked)" class="rounded border-slate-600 bg-slate-900 text-sky-500 cursor-pointer w-3.5 h-3.5">
             </td>
