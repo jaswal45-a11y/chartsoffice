@@ -261,6 +261,14 @@
       <span>Stalling (<span id="stale-count-badge">0</span>)</span>
     </button>
 
+    <!-- Minervini RS >= 80 Leaders Toggle & Recalculate RS -->
+    <button type="button" id="btn-filter-rs80" onclick="toggleRs80Filter()" class="px-2.5 py-1.5 rounded-lg bg-slate-950 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-300 border border-slate-800 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors" title="Show only Minervini RS Rating ≥ 80 Leaders">
+      <span>🔥 RS ≥ 80</span>
+    </button>
+    <button type="button" id="btn-recalc-rs" onclick="recalculateRsRatings()" class="px-2.5 py-1.5 rounded-lg bg-slate-950 hover:bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors" title="Recalculate IBD/Minervini RS Rating (1-99) separately for Stocks and Indices">
+      <span>⚡ Calc RS</span>
+    </button>
+
     <!-- Price >= / < Filter -->
     <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1" title="Click operator to toggle between Price ≥ and Price <">
       <span class="text-[11px] font-mono text-slate-400">Price</span>
@@ -310,35 +318,37 @@
             <input type="checkbox" id="select-all-visible" onchange="toggleSelectAllVisible(this.checked)" class="rounded border-slate-600 bg-slate-900 text-sky-500 cursor-pointer w-3.5 h-3.5">
           </th>
           <th class="py-2 px-2 text-center w-12 freeze-1">#</th>
-          <th class="py-2 px-3 freeze-2 cursor-pointer hover:text-white" onclick="handleSort('symbol')">Symbol ⬍</th>
-          <th class="py-2 px-3 freeze-3 cursor-pointer hover:text-white min-w-[200px]" onclick="handleSort('name')">Company Name ⬍</th>
-          <th class="py-2 px-3 cursor-pointer hover:text-white" onclick="handleSort('exchange')">Exch</th>
-          <th class="py-2 px-3 text-center cursor-pointer hover:text-white" onclick="handleSort('fno')">F&amp;O</th>
-          <th class="py-2 px-3 cursor-pointer hover:text-white" onclick="handleSort('indexCategory')">Index / Tags ⬍</th>
-          <th class="py-2 px-3 cursor-pointer hover:text-white" onclick="handleSort('sector')">Sector</th>
-          <th class="py-2 px-3 cursor-pointer hover:text-white" onclick="handleSort('industry')">Industry</th>
-          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" onclick="handleSort('marketCap')">Market Cap (₹ Cr) ⬍</th>
-          <th class="py-2 px-3 cursor-pointer hover:text-white" onclick="handleSort('capCategory')">Cap Tier</th>
-          <th class="py-2 px-3 text-center cursor-pointer hover:text-white" onclick="handleSort('circuitBand')">Circuit Band</th>
-          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" onclick="handleSort('price')">LTP (₹) ⬍</th>
-          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" onclick="handleSort('changePercent')">1D Change % ⬍</th>
-          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" onclick="handleSort('high52w')">52W High (₹)</th>
-          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" onclick="handleSort('low52w')">52W Low (₹)</th>
-          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" onclick="handleSort('ema10')">EMA 10</th>
-          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" onclick="handleSort('ema20')">EMA 20</th>
-          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" onclick="handleSort('ema50')">EMA 50</th>
-          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" onclick="handleSort('ema150')">EMA 150</th>
-          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" onclick="handleSort('ema200')">EMA 200</th>
-          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" onclick="handleSort('ema10_weekly')">EMA 10 (W)</th>
-          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" onclick="handleSort('ema20_weekly')">EMA 20 (W)</th>
-          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" onclick="handleSort('darvasGreen_daily')">Darvas Green (D)</th>
-          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" onclick="handleSort('darvasBottom_daily')">Darvas Bot (D)</th>
-          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" onclick="handleSort('darvasGreen_weekly')">Darvas Green (W)</th>
-          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" onclick="handleSort('darvasBottom_weekly')">Darvas Bot (W)</th>
-          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" onclick="handleSort('rsi')">RSI (14)</th>
-          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" onclick="handleSort('rvol')" title="Relative Volume (RVOL): Today's Volume vs 20-Day Average Volume. Click to sort.">RVOL</th>
-          <th class="py-2 px-3 cursor-pointer hover:text-white" onclick="handleSort('autoAdded')">Source</th>
-          <th class="py-2 px-3">Last Synced</th>
+          <th class="py-2 px-3 freeze-2 cursor-pointer hover:text-white" data-sort="symbol" onclick="handleSort('symbol')">Symbol <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 freeze-3 cursor-pointer hover:text-white min-w-[200px]" data-sort="name" onclick="handleSort('name')">Company Name <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 cursor-pointer hover:text-white" data-sort="exchange" onclick="handleSort('exchange')">Exch <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-center cursor-pointer hover:text-white" data-sort="fno" onclick="handleSort('fno')">F&amp;O <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 cursor-pointer hover:text-white" data-sort="indexCategory" onclick="handleSort('indexCategory')">Index / Tags <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 cursor-pointer hover:text-white" data-sort="sector" onclick="handleSort('sector')">Sector <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 cursor-pointer hover:text-white" data-sort="industry" onclick="handleSort('industry')">Industry <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" data-sort="marketCap" onclick="handleSort('marketCap')">Market Cap (₹ Cr) <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 cursor-pointer hover:text-white" data-sort="capCategory" onclick="handleSort('capCategory')">Cap Tier <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-center cursor-pointer hover:text-white" data-sort="circuitBand" onclick="handleSort('circuitBand')">Circuit Band <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" data-sort="price" onclick="handleSort('price')">LTP (₹) <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" data-sort="changePercent" onclick="handleSort('changePercent')">1D Change % <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-center cursor-pointer hover:text-white" data-sort="rsRating" onclick="handleSort('rsRating')" title="Minervini / IBD-style RS Rating (1-99), ranked separately for Stocks and Indices">RS Rating <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" data-sort="rsScore" onclick="handleSort('rsScore')" title="IBD Weighted Quarterly Momentum Score (40% 3M + 20% 6M + 20% 9M + 20% 12M)">RS Score <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" data-sort="high52w" onclick="handleSort('high52w')">52W High (₹) <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" data-sort="low52w" onclick="handleSort('low52w')">52W Low (₹) <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" data-sort="ema10" onclick="handleSort('ema10')">EMA 10 <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" data-sort="ema20" onclick="handleSort('ema20')">EMA 20 <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" data-sort="ema50" onclick="handleSort('ema50')">EMA 50 <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" data-sort="ema150" onclick="handleSort('ema150')">EMA 150 <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" data-sort="ema200" onclick="handleSort('ema200')">EMA 200 <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" data-sort="ema10_weekly" onclick="handleSort('ema10_weekly')">EMA 10 (W) <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" data-sort="ema20_weekly" onclick="handleSort('ema20_weekly')">EMA 20 (W) <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" data-sort="darvasGreen_daily" onclick="handleSort('darvasGreen_daily')">Darvas Green (D) <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" data-sort="darvasBottom_daily" onclick="handleSort('darvasBottom_daily')">Darvas Bot (D) <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" data-sort="darvasGreen_weekly" onclick="handleSort('darvasGreen_weekly')">Darvas Green (W) <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" data-sort="darvasBottom_weekly" onclick="handleSort('darvasBottom_weekly')">Darvas Bot (W) <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" data-sort="rsi" onclick="handleSort('rsi')">RSI (14) <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-right cursor-pointer hover:text-white" data-sort="rvol" onclick="handleSort('rvol')" title="Relative Volume (RVOL): Today's Volume vs 20-Day Average Volume. Click to sort.">RVOL <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 cursor-pointer hover:text-white" data-sort="autoAdded" onclick="handleSort('autoAdded')">Source <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 cursor-pointer hover:text-white" data-sort="lastPriceUpdated" onclick="handleSort('lastPriceUpdated')">Last Synced <span class="sort-ind">⬍</span></th>
         </tr>
       </thead>
       <tbody id="sheet-tbody">
@@ -384,6 +394,7 @@
       capFilter: 'ALL',
       sectorFilter: 'ALL',
       circuitFilter: 'ALL',
+      rs80Only: false,
       sortField: 'marketCap',
       sortAsc: false,
       page: 1,
@@ -502,10 +513,28 @@
         state.sortAsc = !state.sortAsc;
       } else {
         state.sortField = field;
-        state.sortAsc = (field === 'symbol' || field === 'name' || field === 'sector');
+        state.sortAsc = ['symbol', 'name', 'sector', 'industry', 'exchange', 'indexCategory', 'capCategory', 'circuitBand'].includes(field);
       }
+      state.page = 1;
       applySort();
       renderTable();
+    }
+
+    function updateSortIndicators() {
+      document.querySelectorAll('th[data-sort]').forEach(th => {
+        const ind = th.querySelector('.sort-ind');
+        if (!ind) return;
+        const isCurrent = th.getAttribute('data-sort') === state.sortField;
+        if (isCurrent) {
+          ind.textContent = state.sortAsc ? '▲' : '▼';
+          ind.className = 'sort-ind text-amber-400 ml-0.5';
+          th.classList.add('text-amber-300');
+        } else {
+          ind.textContent = '⬍';
+          ind.className = 'sort-ind text-slate-600 ml-0.5';
+          th.classList.remove('text-amber-300');
+        }
+      });
     }
 
     function applyFilters() {
@@ -588,6 +617,10 @@
           }
         }
 
+        if (state.rs80Only) {
+          if (typeof s.rsRating !== 'number' || s.rsRating < 80) return false;
+        }
+
         return true;
       });
 
@@ -595,25 +628,48 @@
       renderTable();
     }
 
+    function getIndexSortKey(s) {
+      // Group Index items separately from Stock items, then sort by Index Tags / Category
+      const typePrefix = s.isIndex ? '0_INDEX' : '1_STOCK';
+      const tags = Array.isArray(s.indexTags) && s.indexTags.length > 0
+        ? s.indexTags.join(', ')
+        : (s.indexCategory || '');
+      return `${typePrefix} ${tags || 'zzz_untagged'}`.toLowerCase();
+    }
+
     function applySort() {
       const field = state.sortField;
       const asc = state.sortAsc ? 1 : -1;
 
       state.filtered.sort((a, b) => {
+        if (field === 'indexCategory') {
+          return getIndexSortKey(a).localeCompare(getIndexSortKey(b)) * asc;
+        }
+        if (field === 'autoAdded') {
+          const sa = a.adminAdded ? 'admin' : (a.autoAdded ? 'auto' : 'base');
+          const sb = b.adminAdded ? 'admin' : (b.autoAdded ? 'auto' : 'base');
+          return sa.localeCompare(sb) * asc;
+        }
+
         let va = a[field];
         let vb = b[field];
 
+        if (va == null && vb == null) return 0;
         if (va == null) return 1;
         if (vb == null) return -1;
 
-        if (typeof va === 'string') {
-          return va.localeCompare(vb) * asc;
+        if (typeof va === 'boolean' || typeof vb === 'boolean') {
+          return ((va ? 1 : 0) - (vb ? 1 : 0)) * asc;
+        }
+        if (typeof va === 'string' || typeof vb === 'string') {
+          return String(va).localeCompare(String(vb)) * asc;
         }
         return (va - vb) * asc;
       });
     }
 
     function renderTable() {
+      updateSortIndicators();
       const tbody = document.getElementById('sheet-tbody');
       const totalFiltered = state.filtered.length;
       const pageSize = state.pageSize;
@@ -634,7 +690,7 @@
       document.getElementById('btn-next').disabled = curPage >= totalPages;
 
       if (items.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="31" class="py-12 text-center text-slate-500 font-sans">
+        tbody.innerHTML = `<tr><td colspan="33" class="py-12 text-center text-slate-500 font-sans">
           No stocks matched the active filters.
         </td></tr>`;
         updateSelectionUI(items);
@@ -657,9 +713,12 @@
           : `<span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">${cb}</span>`;
 
         const tags = s.indexTags || [];
-        let indexBadgeHtml = '<span class="text-slate-600 text-[10px]">—</span>';
+        const typeBadgeHtml = s.isIndex
+          ? '<span class="px-1.5 py-0.2 rounded text-[9px] font-bold border font-mono tracking-tight mr-1 bg-indigo-500/20 text-indigo-300 border-indigo-500/40">Index</span>'
+          : '<span class="px-1.5 py-0.2 rounded text-[9px] font-bold border font-mono tracking-tight mr-1 bg-sky-500/15 text-sky-300 border-sky-500/30">Stock</span>';
+        let indexBadgeHtml = typeBadgeHtml;
         if (tags.length > 0) {
-          indexBadgeHtml = tags.map(tag => {
+          indexBadgeHtml += tags.map(tag => {
             let color = 'bg-slate-800 text-slate-300 border-slate-700';
             if (tag === 'Nifty50i') color = 'bg-amber-500/20 text-amber-300 border-amber-500/40';
             else if (tag === 'nifty100i') color = 'bg-blue-500/20 text-blue-300 border-blue-500/40';
@@ -717,6 +776,14 @@
             <td class="py-1.5 px-3 text-center">${cbBadge}</td>
             <td class="py-1.5 px-3 text-right font-bold text-white">${ltp}</td>
             <td class="py-1.5 px-3 text-right font-bold ${chgColor}">${chg}</td>
+            <td class="py-1.5 px-3 text-center">
+              ${typeof s.rsRating === 'number'
+                ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-bold font-mono border ${s.rsRating >= 80 ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : (s.rsRating >= 60 ? 'bg-sky-500/15 text-sky-300 border-sky-500/30' : 'bg-slate-800 text-slate-400 border-slate-700')}" title="${s.isIndex ? 'Index Pool' : 'Stock Pool'} RS Rating">${s.rsRating}</span>`
+                : '<span class="text-slate-600">--</span>'}
+            </td>
+            <td class="py-1.5 px-3 text-right font-mono ${typeof s.rsScore === 'number' ? (s.rsScore >= 0 ? 'text-emerald-400' : 'text-rose-400') : 'text-slate-600'}">
+              ${typeof s.rsScore === 'number' ? `${s.rsScore >= 0 ? '+' : ''}${s.rsScore.toFixed(2)}` : '--'}
+            </td>
             <td class="py-1.5 px-3 text-right text-slate-300">${s.high52w ? '₹' + Number(s.high52w).toFixed(1) : '--'}</td>
             <td class="py-1.5 px-3 text-right text-slate-400">${s.low52w ? '₹' + Number(s.low52w).toFixed(1) : '--'}</td>
             <td class="py-1.5 px-3 text-right text-slate-300">${s.ema10 ? Number(s.ema10).toFixed(1) : '--'}</td>
@@ -1345,10 +1412,24 @@
           <button type="button" onclick="loadGatekeeperQueue(false)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold cursor-pointer">Refresh</button>
         </div>
       </div>
+      <!-- Bulk Selection Action Bar -->
+      <div id="gk-bulk-bar" class="hidden px-5 py-2 bg-amber-950/30 border-b border-amber-500/30 flex items-center justify-between gap-2 flex-wrap text-xs">
+        <div class="flex items-center gap-2">
+          <span id="gk-selected-count" class="font-bold text-amber-300 font-mono">0 selected</span>
+          <button type="button" onclick="clearGkSelection()" class="text-[11px] text-slate-400 hover:text-white underline cursor-pointer">Clear</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-gk-bulk-approve" onclick="gkBulkApprove()" class="px-3 py-1 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/45 text-emerald-200 border border-emerald-500/40 font-bold cursor-pointer">✓ Add / Verify Selected</button>
+          <button type="button" id="btn-gk-bulk-reject" onclick="gkBulkReject()" class="px-3 py-1 rounded-lg bg-rose-600/25 hover:bg-rose-600/45 text-rose-200 border border-rose-500/40 font-bold cursor-pointer">✕ Delete / Dismiss Selected</button>
+        </div>
+      </div>
       <div class="overflow-y-auto flex-1 bg-slate-950">
         <table class="w-full text-left text-xs border-collapse">
           <thead class="bg-slate-900 sticky top-0 text-slate-400 font-bold uppercase text-[10px] border-b border-slate-800">
             <tr>
+              <th class="py-2.5 px-3 w-9 text-center">
+                <input type="checkbox" id="gk-select-all" onchange="toggleGkSelectAll(this.checked)" class="w-3.5 h-3.5 rounded border-slate-600 bg-slate-950 accent-amber-500 cursor-pointer" title="Select / Deselect all visible">
+              </th>
               <th class="py-2.5 px-3 w-10 text-center">#</th>
               <th class="py-2.5 px-3">Symbol &amp; Name</th>
               <th class="py-2.5 px-3 text-center">Status</th>
@@ -1364,7 +1445,7 @@
   </div>
 
   <script>
-    const gkState = { items: [], filter: 'ALL' };
+    const gkState = { items: [], filter: 'ALL', selected: new Set() };
 
     function openAddStockModal() {
       const m = document.getElementById('modal-add-stock');
@@ -1423,6 +1504,39 @@
       }
     }
 
+    function toggleRs80Filter() {
+      state.rs80Only = !state.rs80Only;
+      const btn = document.getElementById('btn-filter-rs80');
+      if (btn) {
+        btn.className = state.rs80Only
+          ? 'px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white border border-emerald-400 text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors shadow'
+          : 'px-2.5 py-1.5 rounded-lg bg-slate-950 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-300 border border-slate-800 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors';
+      }
+      state.page = 1;
+      applyFilters();
+    }
+
+    async function recalculateRsRatings() {
+      const btn = document.getElementById('btn-recalc-rs');
+      const orig = btn ? btn.innerHTML : '';
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span>⏳ Computing...</span>'; }
+      try {
+        const token = getAuthToken();
+        const res = await fetch('/api/admin/universe/compute-rs', {
+          method: 'POST',
+          headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Failed to compute RS');
+        await loadMasterUniverse(true);
+        alert(`RS Ratings updated!\nStocks ranked: ${data.stocksRanked}\nIndices ranked: ${data.indicesRanked}`);
+      } catch (err) {
+        alert('RS calculation error: ' + err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+      }
+    }
+
     function openGatekeeperModal() {
       const m = document.getElementById('modal-gatekeeper');
       if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
@@ -1444,43 +1558,88 @@
     }
     async function loadGatekeeperQueue(silent = false) {
       const tbody = document.getElementById('modal-gk-tbody');
-      if (!silent && tbody) tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400 font-sans">Loading Gatekeeper queue...</td></tr>';
+      if (!silent && tbody) tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400 font-sans">Loading Gatekeeper queue...</td></tr>';
       try {
         const token = getAuthToken();
         const res = await fetch('/api/admin/gatekeeper', { headers: token ? { 'Authorization': `Bearer ${token}` } : {} });
         const data = await res.json();
         if (!res.ok || !data.success) return;
         gkState.items = data.items || [];
+        const validSet = new Set(gkState.items.map(it => it.symbol));
+        for (const sym of Array.from(gkState.selected)) {
+          if (!validSet.has(sym)) gkState.selected.delete(sym);
+        }
         const b1 = document.getElementById('gk-pending-badge');
         const b2 = document.getElementById('modal-gk-blocked-badge');
         const b3 = document.getElementById('modal-gk-added-badge');
         if (b1) b1.textContent = data.totalCount || 0;
         if (b2) b2.textContent = `${data.blockedCount || 0} Blocked`;
         if (b3) b3.textContent = `${data.addedCount || 0} Auto-Added`;
+        updateGkBulkBar();
         if (!silent) renderGatekeeperModalTable();
       } catch (_) {}
     }
-    function renderGatekeeperModalTable() {
-      const tbody = document.getElementById('modal-gk-tbody');
-      if (!tbody) return;
+    function getFilteredGkItems() {
       const q = (document.getElementById('modal-gk-search')?.value || '').trim().toLowerCase();
-      const filtered = (gkState.items || []).filter(it => {
+      return (gkState.items || []).filter(it => {
         if (gkState.filter !== 'ALL' && it.status !== gkState.filter) return false;
         if (q && !`${it.symbol || ''} ${it.name || ''} ${it.reason || ''}`.toLowerCase().includes(q)) return false;
         return true;
       });
+    }
+    function updateGkBulkBar() {
+      const bar = document.getElementById('gk-bulk-bar');
+      const countEl = document.getElementById('gk-selected-count');
+      const selectAllEl = document.getElementById('gk-select-all');
+      const count = gkState.selected.size;
+      if (bar) {
+        bar.classList.toggle('hidden', count === 0);
+        bar.classList.toggle('flex', count > 0);
+      }
+      if (countEl) countEl.textContent = `${count} selected`;
+      if (selectAllEl) {
+        const filtered = getFilteredGkItems();
+        selectAllEl.checked = filtered.length > 0 && filtered.every(it => gkState.selected.has(it.symbol));
+      }
+    }
+    function toggleGkSelect(symbol, isChecked) {
+      if (isChecked) gkState.selected.add(symbol);
+      else gkState.selected.delete(symbol);
+      updateGkBulkBar();
+    }
+    function toggleGkSelectAll(isChecked) {
+      const filtered = getFilteredGkItems();
+      filtered.forEach(it => {
+        if (isChecked) gkState.selected.add(it.symbol);
+        else gkState.selected.delete(it.symbol);
+      });
+      renderGatekeeperModalTable();
+    }
+    function clearGkSelection() {
+      gkState.selected.clear();
+      renderGatekeeperModalTable();
+    }
+    function renderGatekeeperModalTable() {
+      const tbody = document.getElementById('modal-gk-tbody');
+      if (!tbody) return;
+      const filtered = getFilteredGkItems();
+      updateGkBulkBar();
       if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-500 font-sans">No pending Gatekeeper items match this filter.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-500 font-sans">No pending Gatekeeper items match this filter.</td></tr>';
         return;
       }
       tbody.innerHTML = filtered.map((it, idx) => {
         const isBlocked = it.status === 'BLOCKED';
+        const isChecked = gkState.selected.has(it.symbol);
         const badge = isBlocked
           ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">🚫 BLOCKED</span>'
           : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✅ AUTO-ADDED</span>';
         const appLbl = isBlocked ? 'Add to Universe' : 'Verify & Keep';
         const rejLbl = isBlocked ? 'Dismiss' : 'Remove';
-        return `<tr class="hover:bg-slate-900/70">
+        return `<tr class="hover:bg-slate-900/70 ${isChecked ? 'bg-amber-500/10' : ''}">
+          <td class="py-2 px-3 text-center">
+            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleGkSelect('${it.symbol}', this.checked)" class="w-3.5 h-3.5 rounded border-slate-600 bg-slate-950 accent-amber-500 cursor-pointer">
+          </td>
           <td class="py-2 px-3 text-center text-slate-500">${idx + 1}</td>
           <td class="py-2 px-3"><div class="font-bold text-white">${it.symbol}</div><div class="text-[10px] text-slate-400 font-sans">${it.name || it.symbol}</div></td>
           <td class="py-2 px-3 text-center">${badge}</td>
@@ -1492,6 +1651,41 @@
           </td>
         </tr>`;
       }).join('');
+    }
+    async function gkBulkApprove() {
+      const symbols = Array.from(gkState.selected);
+      if (symbols.length === 0) return;
+      try {
+        const token = getAuthToken();
+        const res = await fetch('/api/admin/gatekeeper/approve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': `Bearer ${token}` } : {}) },
+          body: JSON.stringify({ symbols })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Bulk approve failed');
+        gkState.selected.clear();
+        await loadGatekeeperQueue(false);
+        await loadMasterUniverse(true);
+      } catch (err) { alert('Bulk approve error: ' + err.message); }
+    }
+    async function gkBulkReject() {
+      const symbols = Array.from(gkState.selected);
+      if (symbols.length === 0) return;
+      if (!confirm(`Delete / dismiss ${symbols.length} selected Gatekeeper item(s)?`)) return;
+      try {
+        const token = getAuthToken();
+        const res = await fetch('/api/admin/gatekeeper/reject', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': `Bearer ${token}` } : {}) },
+          body: JSON.stringify({ symbols })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Bulk reject failed');
+        gkState.selected.clear();
+        await loadGatekeeperQueue(false);
+        await loadMasterUniverse(true);
+      } catch (err) { alert('Bulk reject error: ' + err.message); }
     }
     async function gkApprove(symbol) {
       try {

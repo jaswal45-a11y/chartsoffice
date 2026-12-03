@@ -1211,15 +1211,6 @@ function renderMarketBreadthQuickSummary(latest) {
       <span class="text-[10px] text-slate-400">Long-Term Market Floor</span>
     </div>
 
-    <!-- Card 5: MidSmall 400 Breadth -->
-    <div class="p-3 rounded-xl bg-dark-bg/60 border border-dark-border flex flex-col gap-1">
-      <span class="text-[10px] uppercase font-bold text-purple-400">MS400 % &gt; 20 / 50 MA</span>
-      <div class="flex items-baseline gap-2 font-mono">
-        <span class="text-base font-bold text-purple-300">${latest.ms400_pctAbove20}%</span>
-        <span class="text-xs text-purple-400/80">/ ${latest.ms400_pctAbove50}%</span>
-      </div>
-      <span class="text-[10px] text-slate-400">400 Mid & Small Leaders</span>
-    </div>
 
     <!-- Card 6: Market Regime -->
     <div class="p-3 rounded-xl bg-dark-bg/60 border border-dark-border flex flex-col justify-between gap-1">
@@ -1260,7 +1251,7 @@ function renderMarketBreadthRows() {
   if (pageRows.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="16" class="px-4 py-8 text-center text-slate-500 font-sans">
+        <td colspan="11" class="px-4 py-8 text-center text-slate-500 font-sans">
           No market breadth records found matching "${query}".
         </td>
       </tr>
@@ -1299,14 +1290,7 @@ function renderMarketBreadthRows() {
           <td class="px-2.5 py-2 text-center">${getBreadthPctBadge(r.universe_pctAbove20)}</td>
           <td class="px-2.5 py-2 text-center">${getBreadthPctBadge(r.universe_pctAbove50)}</td>
           <td class="px-2.5 py-2 text-center">${getBreadthPctBadge(r.universe_pctAbove150)}</td>
-          <td class="px-2.5 py-2 text-center border-r border-dark-border/50">${getBreadthPctBadge(r.universe_pctAbove200)}</td>
-
-          <!-- Nifty MidSmall 400 Breadth -->
-          <td class="px-2.5 py-2 text-center">${getBreadthPctBadge(r.ms400_pctAbove10)}</td>
-          <td class="px-2.5 py-2 text-center">${getBreadthPctBadge(r.ms400_pctAbove20)}</td>
-          <td class="px-2.5 py-2 text-center">${getBreadthPctBadge(r.ms400_pctAbove50)}</td>
-          <td class="px-2.5 py-2 text-center">${getBreadthPctBadge(r.ms400_pctAbove150)}</td>
-          <td class="px-2.5 py-2 text-center">${getBreadthPctBadge(r.ms400_pctAbove200)}</td>
+          <td class="px-2.5 py-2 text-center ">${getBreadthPctBadge(r.universe_pctAbove200)}</td>
         </tr>
       `;
     }).join('');

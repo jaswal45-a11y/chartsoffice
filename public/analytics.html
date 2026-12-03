@@ -288,7 +288,7 @@
                   Daily History Matrix
                 </span>
               </div>
-              <p class="text-xs text-slate-400">Daily Institutional Participation · Advances/Declines, 4% Thrust & Moving Average Participation (Universe & MidSmall 400)</p>
+              <p class="text-xs text-slate-400">Daily Institutional Participation · Advances/Declines, 4% Thrust & Moving Average Participation (Clean Operating Universe)</p>
             </div>
           </div>
 
@@ -330,7 +330,7 @@
         </div>
 
         <!-- Latest Session Quick Summary Highlights -->
-        <div id="breadth-quick-summary" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+        <div id="breadth-quick-summary" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 text-xs">
           <!-- Dynamically Populated -->
         </div>
 
@@ -347,14 +347,11 @@
                   <th colspan="4" class="px-3 py-1.5 text-center bg-blue-900/10 border-r border-dark-border/50 text-blue-300">
                     Market Momentum
                   </th>
-                  <th colspan="5" class="px-3 py-1.5 text-center bg-emerald-900/10 border-r border-dark-border/50 text-emerald-300">
+                  <th colspan="5" class="px-3 py-1.5 text-center bg-emerald-900/10 text-emerald-300">
                     Clean Universe Breadth (Ex-ETFs/Indices · 3,321 Stocks)
                   </th>
-                  <th colspan="5" class="px-3 py-1.5 text-center bg-purple-900/10 text-purple-300">
-                    Nifty MidSmall 400 Breadth (400 Stocks)
-                  </th>
                 </tr>
-                <!-- Column Headers (16 Columns) -->
+                <!-- Column Headers (11 Columns) -->
                 <tr class="text-[11px] font-semibold text-slate-300 border-b border-dark-border">
                   <th class="px-3 py-2 text-left sticky left-0 z-10 bg-dark-card border-r border-dark-border/40">Date</th>
                   <th class="px-2.5 py-2 text-center sticky left-[95px] z-10 bg-dark-card border-r border-dark-border/60">Day</th>
@@ -368,13 +365,7 @@
                   <th class="px-2.5 py-2 text-center text-slate-200">% &gt; 20 MA</th>
                   <th class="px-2.5 py-2 text-center text-slate-200">% &gt; 50 MA</th>
                   <th class="px-2.5 py-2 text-center text-slate-200">% &gt; 150 MA</th>
-                  <th class="px-2.5 py-2 text-center text-slate-200 border-r border-dark-border/50">% &gt; 200 MA</th>
-
-                  <th class="px-2.5 py-2 text-center text-purple-200">MS400 % &gt; 10</th>
-                  <th class="px-2.5 py-2 text-center text-purple-200">MS400 % &gt; 20</th>
-                  <th class="px-2.5 py-2 text-center text-purple-200">MS400 % &gt; 50</th>
-                  <th class="px-2.5 py-2 text-center text-purple-200">MS400 % &gt; 150</th>
-                  <th class="px-2.5 py-2 text-center text-purple-200">MS400 % &gt; 200</th>
+                  <th class="px-2.5 py-2 text-center text-slate-200">% &gt; 200 MA</th>
                 </tr>
               </thead>
               <tbody id="tbody-market-breadth" class="divide-y divide-dark-border/30 font-mono text-[11px]">
@@ -2521,5 +2512,6 @@
     <textarea id="circuit-paste-textarea"></textarea>
   </div>
 
+  <script src="font-settings.js?v=1.0.0"></script>
 </body>
 </html>

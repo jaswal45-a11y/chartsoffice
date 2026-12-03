@@ -224,10 +224,16 @@ const KNOWN_INDEX_SYMBOLS = new Set([
 
 function isIndexSymbol(symbol) {
   if (!symbol) return false;
-  const s = String(symbol).toUpperCase().replace(/\.(NS|BO)$/, '').trim();
+  const rawUpper = String(symbol).trim().toUpperCase();
+  const s = rawUpper.replace(/\.(NS|BO)$/, '').trim();
   if (s.startsWith('^') || KNOWN_INDEX_SYMBOLS.has(s)) return true;
-  if (typeof GLOBAL_INDEX_SYMBOL_MAP !== 'undefined' && (GLOBAL_INDEX_SYMBOL_MAP[s] || GLOBAL_INDEX_SYMBOL_MAP[String(symbol).trim().toUpperCase()])) return true;
-  if (/^(NIFTY|BANKNIFTY|FINNIFTY|MIDCPNIFTY|SENSEX|INDIAVIX)(\s*\d+)?$/i.test(s)) return true;
+  if (typeof GLOBAL_INDEX_SYMBOL_MAP !== 'undefined') {
+    const mapped = GLOBAL_INDEX_SYMBOL_MAP[s] || GLOBAL_INDEX_SYMBOL_MAP[rawUpper];
+    if (mapped && (mapped.startsWith('^') || mapped.startsWith('NIFTY') || mapped.endsWith('.NYB'))) {
+      return true;
+    }
+  }
+  if (/^(NIFTY|BANKNIFTY|FINNIFTY|MIDCPNIFTY|SENSEX|INDIAVIX|CNX[A-Z]+)(\s*\d+)?$/i.test(s)) return true;
   return false;
 }
 
@@ -709,15 +715,38 @@ const LIVE_QUOTES_CACHE = {
   TTL_MS: 25000
 };
 
-// Yahoo Finance single quote fetcher
-function fetchSingleLiveQuote(symbol) {
+// Yahoo Finance single quote fetcher (supports both NSE .NS and BSE .BO)
+function fetchSingleLiveQuote(symbol, preferredExchange = null) {
   return new Promise((resolve) => {
-    const cleanSym = (symbol || '').trim().toUpperCase().replace('.NS', '').replace('.BO', '');
+    const rawUpper = (symbol || '').trim().toUpperCase();
+    const cleanSym = rawUpper.replace(/\.(NS|BO)$/, '');
     if (!cleanSym) return resolve(null);
 
     const isIndex = cleanSym === 'NIFTY' || cleanSym === 'BANKNIFTY';
-    const yahooSym = isIndex ? (cleanSym === 'NIFTY' ? '%5ENSEI' : '%5ENSEBANK') : `${cleanSym}.NS`;
-    const url = `https://query2.finance.yahoo.com/v8/finance/chart/${yahooSym}?interval=1d&range=5d`;
+    if (isIndex) {
+      const yahooSym = cleanSym === 'NIFTY' ? '%5ENSEI' : '%5ENSEBANK';
+      return fetchYahooSingleChartQuote(cleanSym, yahooSym, 'NSE').then(resolve);
+    }
+
+    let isBse = rawUpper.endsWith('.BO') || preferredExchange === 'BSE';
+    if (!isBse && Array.isArray(memoryUniverse)) {
+      const uMatch = memoryUniverse.find(u => u && u.symbol && u.symbol.toUpperCase() === cleanSym);
+      if (uMatch && uMatch.exchange === 'BSE') isBse = true;
+    }
+
+    const primaryTicker = isBse ? `${cleanSym}.BO` : `${cleanSym}.NS`;
+    const secondaryTicker = isBse ? `${cleanSym}.NS` : `${cleanSym}.BO`;
+
+    fetchYahooSingleChartQuote(cleanSym, primaryTicker, isBse ? 'BSE' : 'NSE').then(q => {
+      if (q && q.price > 0) return resolve(q);
+      fetchYahooSingleChartQuote(cleanSym, secondaryTicker, isBse ? 'NSE' : 'BSE').then(resolve);
+    });
+  });
+}
+
+function fetchYahooSingleChartQuote(cleanSym, yahooSym, exchangeName = 'NSE') {
+  return new Promise((resolve) => {
+    const url = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=5d`;
 
     const agent = new https.Agent({ rejectUnauthorized: false });
     const req = https.get(url, {
@@ -756,6 +785,7 @@ function fetchSingleLiveQuote(symbol) {
               volume: meta.regularMarketVolume || 0,
               dayHigh: meta.regularMarketDayHigh || 0,
               dayLow: meta.regularMarketDayLow || 0,
+              exchange: meta.exchangeName === 'BSE' || yahooSym.endsWith('.BO') ? 'BSE' : exchangeName,
               timestamp: Date.now()
             });
           }
@@ -825,6 +855,8 @@ async function getOrFetchLiveQuotes(symbols) {
             dayLow: q.dayLow || q.ltp,
             fiftyTwoWeekHigh: q.fiftyTwoWeekHigh,
             fiftyTwoWeekLow: q.fiftyTwoWeekLow,
+            marketCap: q.marketCap,
+            exchange: q.exchange || 'NSE',
             source: 'backup',
             timestamp: now
           };
@@ -1161,9 +1193,24 @@ async function syncMongoInitialData() {
       console.log(`[MongoDB] ✅ Fully synchronized universe stocks with MongoDB Atlas.`);
     }
 
-    const dbUniverse = await universeCol.find({}).toArray();
-    memoryUniverse = dbUniverse.map(s => {
+    const dbUniverse = await universeCol.find({ $or: [{ price: { $gte: 11 } }, { ltp: { $gte: 11 } }] }).toArray();
+    // Clean up any legacy < 11 price or < 500 Cr marketCap stocks from MongoDB if present
+    await universeCol.deleteMany({
+      $or: [
+        { $and: [{ $or: [{ price: { $lt: 11 } }, { price: { $exists: false } }, { price: null }] }, { $or: [{ ltp: { $lt: 11 } }, { ltp: { $exists: false } }, { ltp: null }] }] },
+        { marketCap: { $lt: 500 }, symbol: { $not: /^(NIFTY|BANKNIFTY|FINNIFTY|MIDCPNIFTY|SENSEX|INDIAVIX|CNX[A-Z]+)(\s*\d+)?$/i } }
+      ]
+    });
+    const filteredDbUniverse = dbUniverse.filter(s => {
+      if (!s || !s.symbol) return false;
+      if (isIndexSymbol(s.symbol)) return true;
+      return !(typeof s.marketCap === 'number' && s.marketCap < 500);
+    });
+    memoryUniverse = filteredDbUniverse.map(s => {
       const { _id, ...rest } = s;
+      if (typeof rest.volume === 'number' && rest.volume > 0 && typeof rest.avgVolume20 === 'number' && rest.avgVolume20 > 0) {
+        rest.rvol = Number((rest.volume / rest.avgVolume20).toFixed(2));
+      }
       return { ...rest };
     });
     localUniverseCache = memoryUniverse;
@@ -1171,6 +1218,9 @@ async function syncMongoInitialData() {
       fs.writeFileSync(MASTER_UNIVERSE_FILE, JSON.stringify(memoryUniverse, null, 2), 'utf8');
     } catch (e) {}
     console.log(`[MongoDB] 📥 Loaded ${memoryUniverse.length} universe stocks with verified data from MongoDB Atlas.`);
+    if (memoryUniverse.some(s => s && s.rsRating === undefined)) {
+      setTimeout(() => computeUniverseRsRatings().catch(() => {}), 4000);
+    }
 
     // 5. Company Metadata Collection (Permanent Factual Profiles Cache)
     const companyCol = db.collection('company_metadata');
@@ -2148,6 +2198,21 @@ async function verifyAndCommitUniverseCandidates(candidates) {
         console.log(`[UNIVERSE-GATEKEEPER] 🚫 Rejected "${cleanSym}": No verified exchange quote (price=${verifiedPrice}, vol=${verifiedVol}).`);
         continue;
       }
+      if (verifiedPrice < 11) {
+        rejectedGatekeeperSymbols.add(cleanSym);
+        recordGatekeeperEvent({
+          symbol: cleanSym,
+          name: cand.name,
+          status: 'BLOCKED',
+          reason: `Price below ₹11 minimum threshold (₹${verifiedPrice})`,
+          price: verifiedPrice,
+          volume: verifiedVol,
+          sector: cand.sector,
+          industry: cand.industry
+        });
+        console.log(`[UNIVERSE-GATEKEEPER] 🚫 Rejected "${cleanSym}": Price ₹${verifiedPrice} is below ₹11.`);
+        continue;
+      }
 
       // 2. Verify authentic company metadata & name is not an ETF / Fund / InvIT / REIT / Bond
       let meta = null;
@@ -2156,6 +2221,22 @@ async function verifyAndCommitUniverseCandidates(candidates) {
       } catch (_) {}
 
       const resolvedName = (meta?.name && meta.name !== cleanSym) ? meta.name : (cand.name || cleanSym);
+      const resolvedMcap = Number(liveQ?.marketCap || cand.marketCap || (cand.mcOver2000Cr ? 25000 : (cand.mcOver1000Cr ? 15000 : 0)));
+      if (resolvedMcap > 0 && resolvedMcap < 500) {
+        rejectedGatekeeperSymbols.add(cleanSym);
+        recordGatekeeperEvent({
+          symbol: cleanSym,
+          name: resolvedName,
+          status: 'BLOCKED',
+          reason: `Market Cap below ₹500 Cr minimum threshold (₹${resolvedMcap} Cr)`,
+          price: verifiedPrice,
+          volume: verifiedVol,
+          sector: meta?.sector || cand.sector,
+          industry: meta?.industry || cand.industry
+        });
+        console.log(`[UNIVERSE-GATEKEEPER] 🚫 Rejected "${cleanSym}": Market Cap ₹${resolvedMcap} Cr is below ₹500 Cr.`);
+        continue;
+      }
       if (!isCleanEquityCandidate(cleanSym, resolvedName)) {
         rejectedGatekeeperSymbols.add(cleanSym);
         recordGatekeeperEvent({
@@ -2185,8 +2266,8 @@ async function verifyAndCommitUniverseCandidates(candidates) {
       const newStockObj = {
         symbol: cleanSym,
         name: String(resolvedName).trim(),
-        exchange: cand.exchange || 'NSE',
-        marketCap: cand.marketCap || (cand.mcOver2000Cr ? 25000 : (cand.mcOver1000Cr ? 15000 : 5000)),
+        exchange: liveQ?.exchange || cand.exchange || 'NSE',
+        marketCap: resolvedMcap > 0 ? resolvedMcap : 5000,
         sector: (meta?.sector && meta.sector !== 'General') ? meta.sector : (cand.sector || 'General'),
         industry: (meta?.industry && meta.industry !== 'Diversified') ? meta.industry : (cand.industry || 'Diversified'),
         price: Number(verifiedPrice.toFixed(2)),
@@ -2262,6 +2343,36 @@ function autoIngestStocksToUniverse(stockCandidates = []) {
       continue;
     }
 
+    const candPrice = Number(s.price || s.close || s.ltp || 0);
+    if (candPrice > 0 && candPrice < 11) {
+      rejectedGatekeeperSymbols.add(cleanSym);
+      recordGatekeeperEvent({
+        symbol: cleanSym,
+        name: s.name || cleanSym,
+        status: 'BLOCKED',
+        reason: `Price below ₹11 minimum threshold (₹${candPrice})`,
+        price: candPrice,
+        volume: Number(s.volume || 0),
+        sector: s.sector || 'General'
+      });
+      continue;
+    }
+
+    const candMcap = Number(s.marketCap || 0);
+    if (candMcap > 0 && candMcap < 500) {
+      rejectedGatekeeperSymbols.add(cleanSym);
+      recordGatekeeperEvent({
+        symbol: cleanSym,
+        name: s.name || cleanSym,
+        status: 'BLOCKED',
+        reason: `Market Cap below ₹500 Cr minimum threshold (₹${candMcap} Cr)`,
+        price: candPrice,
+        volume: Number(s.volume || 0),
+        sector: s.sector || 'General'
+      });
+      continue;
+    }
+
     pendingGatekeeperSymbols.add(cleanSym);
     toVerify.push({
       symbol: cleanSym,
@@ -2320,9 +2431,15 @@ function addStockToUniverse(stockData) {
   const price = typeof stockData.price === 'number' && stockData.price > 0
     ? Number(stockData.price.toFixed(2))
     : (typeof stockData.ltp === 'number' && stockData.ltp > 0 ? Number(stockData.ltp.toFixed(2)) : 100.0);
+  if (price < 11) {
+    return { success: false, error: `Stocks priced below ₹11 cannot be added to the universe (₹${price})` };
+  }
   const mcap = typeof stockData.marketCap === 'number' && stockData.marketCap > 0
     ? stockData.marketCap
     : 5000;
+  if (mcap < 500) {
+    return { success: false, error: `Stocks with market cap below ₹500 Cr cannot be added to the universe (₹${mcap} Cr)` };
+  }
 
   const newStock = {
     symbol: cleanSym,
@@ -3340,6 +3457,11 @@ async function persistUniverseQuotes(quotesMap) {
       if (typeof q.rsi_avgGain === 'number') stk.rsi_avgGain = q.rsi_avgGain;
       if (typeof q.rsi_avgLoss === 'number') stk.rsi_avgLoss = q.rsi_avgLoss;
       if (typeof q.avgVolume20 === 'number') stk.avgVolume20 = q.avgVolume20;
+      if (typeof q.rvol === 'number' && !isNaN(q.rvol) && q.rvol > 0) {
+        stk.rvol = Number(q.rvol.toFixed(2));
+      } else if (typeof stk.volume === 'number' && stk.volume > 0 && typeof stk.avgVolume20 === 'number' && stk.avgVolume20 > 0) {
+        stk.rvol = Number((stk.volume / stk.avgVolume20).toFixed(2));
+      }
       if (typeof q.darvasGreen_daily === 'number') stk.darvasGreen_daily = Number(q.darvasGreen_daily.toFixed(2));
       if (typeof q.darvasBottom_daily === 'number') stk.darvasBottom_daily = Number(q.darvasBottom_daily.toFixed(2));
       if (typeof q.darvasGreen_weekly === 'number') stk.darvasGreen_weekly = Number(q.darvasGreen_weekly.toFixed(2));
@@ -4433,11 +4555,25 @@ function getCandidateSymbols(sym) {
   } else if (/^\d+$/.test(raw)) {
     candidates.push(`${raw}.BO`, `${raw}.NS`);
   } else {
-    if (!candidates.includes(`${encodedBare}.NS`)) candidates.push(`${encodedBare}.NS`);
-    if (!candidates.includes(`${encodedBare}.BO`)) candidates.push(`${encodedBare}.BO`);
-    if (bareSym !== encodedBare) {
-      if (!candidates.includes(`${bareSym}.NS`)) candidates.push(`${bareSym}.NS`);
-      if (!candidates.includes(`${bareSym}.BO`)) candidates.push(`${bareSym}.BO`);
+    let preferBse = raw.endsWith('.BO');
+    if (!preferBse && Array.isArray(memoryUniverse)) {
+      const uMatch = memoryUniverse.find(u => u && u.symbol && u.symbol.toUpperCase() === bareSym);
+      if (uMatch && uMatch.exchange === 'BSE') preferBse = true;
+    }
+    if (preferBse) {
+      if (!candidates.includes(`${encodedBare}.BO`)) candidates.push(`${encodedBare}.BO`);
+      if (!candidates.includes(`${encodedBare}.NS`)) candidates.push(`${encodedBare}.NS`);
+      if (bareSym !== encodedBare) {
+        if (!candidates.includes(`${bareSym}.BO`)) candidates.push(`${bareSym}.BO`);
+        if (!candidates.includes(`${bareSym}.NS`)) candidates.push(`${bareSym}.NS`);
+      }
+    } else {
+      if (!candidates.includes(`${encodedBare}.NS`)) candidates.push(`${encodedBare}.NS`);
+      if (!candidates.includes(`${encodedBare}.BO`)) candidates.push(`${encodedBare}.BO`);
+      if (bareSym !== encodedBare) {
+        if (!candidates.includes(`${bareSym}.NS`)) candidates.push(`${bareSym}.NS`);
+        if (!candidates.includes(`${bareSym}.BO`)) candidates.push(`${bareSym}.BO`);
+      }
     }
   }
 
@@ -5736,7 +5872,7 @@ async function searchPredictiveStocks(query) {
         for (const item of cList) {
           const sym = item.nsecode || item.bsecode;
           if (sym && !/^\d{6}$/.test(sym)) {
-            add(sym, item.name, 'NSE');
+            add(sym, item.name, item.nsecode ? 'NSE' : 'BSE');
           }
         }
       }
@@ -7774,12 +7910,21 @@ async function fetchBatchQuotes(symbols, forceRefresh = false) {
 
     const yahooToOriginalMap = new Map();
     const yahooTickers = [];
+    const universeExchangeMap = new Map();
+    if (Array.isArray(memoryUniverse)) {
+      memoryUniverse.forEach(u => {
+        if (u && u.symbol && u.exchange) {
+          universeExchangeMap.set(u.symbol.toUpperCase().trim(), u.exchange.toUpperCase().trim());
+        }
+      });
+    }
 
     for (const s of uncached) {
       const mapped = GLOBAL_INDEX_SYMBOL_MAP[s] || YAHOO_SYMBOL_ALIASES[s] || s;
       let targetTicker = mapped;
       if (!targetTicker.startsWith('^') && !targetTicker.includes('=') && !targetTicker.includes('-') && !targetTicker.endsWith('.NS') && !targetTicker.endsWith('.BO') && !targetTicker.endsWith('.NYB')) {
-        targetTicker = `${targetTicker}.NS`;
+        const exch = universeExchangeMap.get(s);
+        targetTicker = exch === 'BSE' ? `${targetTicker}.BO` : `${targetTicker}.NS`;
       }
       yahooTickers.push(targetTicker);
       if (!yahooToOriginalMap.has(targetTicker)) {
@@ -7849,7 +7994,8 @@ async function fetchBatchQuotes(symbols, forceRefresh = false) {
                     volume,
                     fiftyTwoWeekHigh,
                     fiftyTwoWeekLow,
-                    exchange: 'NSE'
+                    marketCap: q.marketCap ? Number((q.marketCap / 1e7).toFixed(2)) : undefined,
+                    exchange: returnedSym.endsWith('.BO') ? 'BSE' : 'NSE'
                   };
                   quotesCache.set(origSym, { timestamp: now, data: quote });
                   results.push(quote);
@@ -7879,40 +8025,51 @@ async function fetchBatchQuotes(symbols, forceRefresh = false) {
           const mapped = GLOBAL_INDEX_SYMBOL_MAP[s] || YAHOO_SYMBOL_ALIASES[s] || s;
           let targetTicker = mapped;
           if (!targetTicker.startsWith('^') && !targetTicker.includes('=') && !targetTicker.includes('-') && !targetTicker.endsWith('.NS') && !targetTicker.endsWith('.BO') && !targetTicker.endsWith('.NYB')) {
-            targetTicker = `${targetTicker}.NS`;
+            const exch = universeExchangeMap.get(s);
+            targetTicker = exch === 'BSE' ? `${targetTicker}.BO` : `${targetTicker}.NS`;
           }
-          const res = await httpsFetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(targetTicker)}?range=5d&interval=1d${crumbParam}`, {
-            headers: {
-              'User-Agent': 'Mozilla/5.0',
-              ...(session.cookies ? { 'Cookie': session.cookies } : {})
-            },
-            timeout: 4000
-          });
-          if (res.ok) {
+          const tryChartFetch = async (ticker) => {
+            const res = await httpsFetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?range=5d&interval=1d${crumbParam}`, {
+              headers: {
+                'User-Agent': 'Mozilla/5.0',
+                ...(session.cookies ? { 'Cookie': session.cookies } : {})
+              },
+              timeout: 4000
+            });
+            if (!res.ok) return null;
             const d = await res.json();
             const meta = d.chart?.result?.[0]?.meta;
-            if (meta && meta.regularMarketPrice) {
-              const ltp = Number(meta.regularMarketPrice.toFixed(2));
-              let chg = 0;
-              if (meta.regularMarketChangePercent != null && !isNaN(meta.regularMarketChangePercent)) {
-                chg = Number(meta.regularMarketChangePercent.toFixed(2));
-              } else if (meta.chartPreviousClose) {
-                chg = Number((((ltp - meta.chartPreviousClose) / meta.chartPreviousClose) * 100).toFixed(2));
-              }
-              const prev = meta.chartPreviousClose || (ltp / (1 + (chg / 100)));
-              const quote = {
-                symbol: s,
-                ltp,
-                changePercent: chg,
-                prevClose: Number(prev.toFixed(2)),
-                dayHigh: meta.regularMarketDayHigh ? Number(meta.regularMarketDayHigh.toFixed(2)) : ltp,
-                dayLow: meta.regularMarketDayLow ? Number(meta.regularMarketDayLow.toFixed(2)) : ltp,
-                volume: meta.regularMarketVolume || 0,
-                exchange: 'NSE'
-              };
-              quotesCache.set(s, { timestamp: now, data: quote });
-              results.push(quote);
+            return (meta && meta.regularMarketPrice) ? { meta, ticker } : null;
+          };
+
+          let fetched = await tryChartFetch(targetTicker);
+          if (!fetched && !targetTicker.startsWith('^') && !targetTicker.includes('=') && !targetTicker.endsWith('.NYB')) {
+            const altTicker = targetTicker.endsWith('.BO') ? targetTicker.replace(/\.BO$/, '.NS') : targetTicker.replace(/\.NS$/, '.BO');
+            fetched = await tryChartFetch(altTicker);
+          }
+
+          if (fetched) {
+            const { meta, ticker: usedTicker } = fetched;
+            const ltp = Number(meta.regularMarketPrice.toFixed(2));
+            let chg = 0;
+            if (meta.regularMarketChangePercent != null && !isNaN(meta.regularMarketChangePercent)) {
+              chg = Number(meta.regularMarketChangePercent.toFixed(2));
+            } else if (meta.chartPreviousClose) {
+              chg = Number((((ltp - meta.chartPreviousClose) / meta.chartPreviousClose) * 100).toFixed(2));
             }
+            const prev = meta.chartPreviousClose || (ltp / (1 + (chg / 100)));
+            const quote = {
+              symbol: s,
+              ltp,
+              changePercent: chg,
+              prevClose: Number(prev.toFixed(2)),
+              dayHigh: meta.regularMarketDayHigh ? Number(meta.regularMarketDayHigh.toFixed(2)) : ltp,
+              dayLow: meta.regularMarketDayLow ? Number(meta.regularMarketDayLow.toFixed(2)) : ltp,
+              volume: meta.regularMarketVolume || 0,
+              exchange: usedTicker.endsWith('.BO') ? 'BSE' : 'NSE'
+            };
+            quotesCache.set(s, { timestamp: now, data: quote });
+            results.push(quote);
           }
         } catch (e) {}
       });
@@ -9741,6 +9898,9 @@ const server = http.createServer(async (req, res) => {
             autoAdded: Boolean(s.autoAdded),
             adminAdded: Boolean(s.adminAdded),
             isIndex: Boolean(s.is_index || isIndexSymbol(sym)),
+            rsScore: typeof s.rsScore === 'number' ? Number(s.rsScore.toFixed(2)) : null,
+            rsRating: typeof s.rsRating === 'number' ? Math.round(s.rsRating) : null,
+            rsUpdatedAt: s.rsUpdatedAt || null,
             isStale: !s.lastPriceUpdated || String(s.lastPriceUpdated) < `${getLastCompletedTradingDateIST()}T10:00:00.000Z`,
             lastPriceUpdated: s.lastPriceUpdated || null
           };
@@ -9756,6 +9916,21 @@ const server = http.createServer(async (req, res) => {
           sectors: sectorCounts,
           stocks: enrichedStocks
         });
+      }
+
+      // A7-D. POST /api/admin/universe/compute-rs - Compute IBD / Minervini RS Score & RS Rating (Stocks & Indices Separately)
+      if (pathname === '/api/admin/universe/compute-rs' && method === 'POST') {
+        const authUser = getAuthenticatedUser(req);
+        const isLocalhost = req.socket?.remoteAddress === '127.0.0.1' || req.socket?.remoteAddress === '::1' || req.socket?.remoteAddress === '::ffff:127.0.0.1';
+        if ((!authUser || authUser.role !== 'admin') && !isLocalhost) {
+          return sendJson(res, 403, { success: false, error: 'Unauthorized: Admin access required' });
+        }
+        try {
+          const rsRes = await computeUniverseRsRatings();
+          return sendJson(res, 200, rsRes);
+        } catch (err) {
+          return sendJson(res, 500, { success: false, error: err.message });
+        }
       }
 
       // A7-B. GET /api/admin/master-universe/export or /api/admin/universe/export - Download Complete Master Universe Excel/CSV
@@ -11412,6 +11587,141 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { success: true, message: 'Dashboard preferences saved successfully' });
       }
 
+      // 10e-2. GET /api/fonts/google - Google Fonts Developer API Proxy & Curated Catalog
+      if (pathname === '/api/fonts/google' && method === 'GET') {
+        const sortMode = ['popularity', 'alpha', 'trending', 'date', 'style'].includes(parsedUrl.query.sort)
+          ? parsedUrl.query.sort
+          : 'popularity';
+        const cfg = readSystemConfig();
+        const apiKey = (process.env.GOOGLE_FONTS_API_KEY || cfg.googleFontsApiKey || '').trim();
+        const now = Date.now();
+
+        if (!global.__googleFontsCache) global.__googleFontsCache = {};
+        const cached = global.__googleFontsCache[sortMode];
+        if (cached && apiKey && (now - cached.timestamp < 24 * 60 * 60 * 1000)) {
+          return sendJson(res, 200, {
+            success: true,
+            source: 'google-fonts-api',
+            hasApiKey: true,
+            count: cached.fonts.length,
+            fonts: cached.fonts
+          });
+        }
+
+        if (apiKey) {
+          try {
+            const gUrl = `https://www.googleapis.com/webfonts/v1/webfonts?key=${encodeURIComponent(apiKey)}&sort=${encodeURIComponent(sortMode)}`;
+            const gRes = await httpsFetch(gUrl, { timeout: 6000 });
+            if (gRes.ok) {
+              const gData = await gRes.json();
+              if (Array.isArray(gData.items) && gData.items.length > 0) {
+                const fonts = gData.items.map(item => ({
+                  family: item.family,
+                  category: item.category || 'sans-serif',
+                  variants: Array.isArray(item.variants) ? item.variants : ['regular']
+                }));
+                global.__googleFontsCache[sortMode] = { timestamp: now, fonts };
+                return sendJson(res, 200, {
+                  success: true,
+                  source: 'google-fonts-api',
+                  hasApiKey: true,
+                  count: fonts.length,
+                  fonts
+                });
+              }
+            }
+          } catch (gErr) {
+            console.warn('[GOOGLE-FONTS] Developer API fetch failed, using curated fallback:', gErr.message);
+          }
+        }
+
+        const CURATED_GOOGLE_FONTS = [
+          { family: 'Plus Jakarta Sans', category: 'sans-serif', variants: ['400', '500', '600', '700', '800'] },
+          { family: 'Inter', category: 'sans-serif', variants: ['400', '500', '600', '700', '800'] },
+          { family: 'Roboto', category: 'sans-serif', variants: ['400', '500', '700'] },
+          { family: 'Poppins', category: 'sans-serif', variants: ['400', '500', '600', '700'] },
+          { family: 'DM Sans', category: 'sans-serif', variants: ['400', '500', '600', '700'] },
+          { family: 'Space Grotesk', category: 'sans-serif', variants: ['400', '500', '600', '700'] },
+          { family: 'Manrope', category: 'sans-serif', variants: ['400', '500', '600', '700', '800'] },
+          { family: 'Outfit', category: 'sans-serif', variants: ['400', '500', '600', '700'] },
+          { family: 'Nunito', category: 'sans-serif', variants: ['400', '600', '700'] },
+          { family: 'Nunito Sans', category: 'sans-serif', variants: ['400', '600', '700'] },
+          { family: 'Montserrat', category: 'sans-serif', variants: ['400', '500', '600', '700'] },
+          { family: 'Open Sans', category: 'sans-serif', variants: ['400', '500', '600', '700'] },
+          { family: 'Lato', category: 'sans-serif', variants: ['400', '700'] },
+          { family: 'Work Sans', category: 'sans-serif', variants: ['400', '500', '600', '700'] },
+          { family: 'IBM Plex Sans', category: 'sans-serif', variants: ['400', '500', '600', '700'] },
+          { family: 'Public Sans', category: 'sans-serif', variants: ['400', '500', '600', '700'] },
+          { family: 'Figtree', category: 'sans-serif', variants: ['400', '500', '600', '700'] },
+          { family: 'Geist', category: 'sans-serif', variants: ['400', '500', '600', '700'] },
+          { family: 'Sora', category: 'sans-serif', variants: ['400', '500', '600', '700'] },
+          { family: 'Rubik', category: 'sans-serif', variants: ['400', '500', '600', '700'] },
+          { family: 'Barlow', category: 'sans-serif', variants: ['400', '500', '600', '700'] },
+          { family: 'Mulish', category: 'sans-serif', variants: ['400', '500', '600', '700'] },
+          { family: 'Raleway', category: 'sans-serif', variants: ['400', '500', '600', '700'] },
+          { family: 'Quicksand', category: 'sans-serif', variants: ['400', '500', '600', '700'] },
+          { family: 'Lexend', category: 'sans-serif', variants: ['400', '500', '600', '700'] },
+          { family: 'Urbanist', category: 'sans-serif', variants: ['400', '500', '600', '700'] },
+          { family: 'JetBrains Mono', category: 'monospace', variants: ['400', '500', '600', '700'] },
+          { family: 'Fira Code', category: 'monospace', variants: ['400', '500', '600', '700'] },
+          { family: 'IBM Plex Mono', category: 'monospace', variants: ['400', '500', '600', '700'] },
+          { family: 'Source Code Pro', category: 'monospace', variants: ['400', '500', '600', '700'] },
+          { family: 'Roboto Mono', category: 'monospace', variants: ['400', '500', '600', '700'] },
+          { family: 'Space Mono', category: 'monospace', variants: ['400', '700'] },
+          { family: 'Inconsolata', category: 'monospace', variants: ['400', '500', '600', '700'] },
+          { family: 'Geist Mono', category: 'monospace', variants: ['400', '500', '600', '700'] },
+          { family: 'DM Mono', category: 'monospace', variants: ['400', '500'] },
+          { family: 'Playfair Display', category: 'serif', variants: ['400', '500', '600', '700'] },
+          { family: 'Merriweather', category: 'serif', variants: ['400', '700'] },
+          { family: 'Lora', category: 'serif', variants: ['400', '500', '600', '700'] },
+          { family: 'Source Serif 4', category: 'serif', variants: ['400', '600', '700'] },
+          { family: 'Syne', category: 'display', variants: ['400', '500', '600', '700'] },
+          { family: 'Bebas Neue', category: 'display', variants: ['400'] },
+          { family: 'Righteous', category: 'display', variants: ['400'] }
+        ];
+
+        return sendJson(res, 200, {
+          success: true,
+          source: 'curated-fallback',
+          hasApiKey: Boolean(apiKey),
+          count: CURATED_GOOGLE_FONTS.length,
+          fonts: CURATED_GOOGLE_FONTS
+        });
+      }
+
+      // 10e-3. POST /api/fonts/google/key - Save Google Fonts Developer API Key (Admin)
+      if (pathname === '/api/fonts/google/key' && method === 'POST') {
+        const authUser = getAuthenticatedUser(req);
+        if (!authUser || authUser.role !== 'admin') {
+          return sendJson(res, 403, { success: false, error: 'Admin login required to save Google Fonts API key' });
+        }
+        const payload = await parseJsonBody(req);
+        const newKey = String(payload?.apiKey || '').trim();
+        if (!newKey) {
+          return sendJson(res, 400, { success: false, error: 'API key is required' });
+        }
+        // Validate key against Google Fonts Developer API
+        try {
+          const testRes = await httpsFetch(`https://www.googleapis.com/webfonts/v1/webfonts?key=${encodeURIComponent(newKey)}&sort=popularity`, { timeout: 6000 });
+          if (!testRes.ok) {
+            return sendJson(res, 400, { success: false, error: `Google Fonts API rejected the key (HTTP ${testRes.status})` });
+          }
+          const testData = await testRes.json();
+          const fonts = Array.isArray(testData.items) ? testData.items.map(item => ({
+            family: item.family,
+            category: item.category || 'sans-serif',
+            variants: Array.isArray(item.variants) ? item.variants : ['regular']
+          })) : [];
+          const cfg = readSystemConfig();
+          cfg.googleFontsApiKey = newKey;
+          saveSystemConfig(cfg);
+          global.__googleFontsCache = { popularity: { timestamp: Date.now(), fonts } };
+          return sendJson(res, 200, { success: true, count: fonts.length, message: `Google Fonts Developer API connected (${fonts.length} fonts loaded)` });
+        } catch (err) {
+          return sendJson(res, 500, { success: false, error: 'Failed to verify Google Fonts API key: ' + err.message });
+        }
+      }
+
       // 10f. GET /api/analytics/sectoral-breadth - Sectoral Indices Advance/Decline Breadth & Constituents
       if (pathname === '/api/analytics/sectoral-breadth' && method === 'GET') {
         const sectoralBreadth = await computeSectoralIndicesBreadth();
@@ -12137,6 +12447,158 @@ function saveEodSyncStatus(statusObj) {
 
 let eodSyncProgress = { syncedCount: 0, totalCount: 0 };
 
+// -------------------------------------------------------------
+// Minervini / IBD-Style RS Score & RS Rating Engine (1-99)
+// Ranks Stocks and Indices in two strictly separate pools
+// -------------------------------------------------------------
+let isRsComputeRunning = false;
+async function computeUniverseRsRatings() {
+  if (isRsComputeRunning) return { success: false, error: 'RS computation already in progress' };
+  if (!MONGO_CONFIG.isConnected || !MONGO_CONFIG.db) {
+    return { success: false, error: 'MongoDB not connected (daily_ohlcv unavailable)' };
+  }
+  isRsComputeRunning = true;
+  try {
+    const universe = getUniverseStocks();
+    if (!universe || universe.length === 0) {
+      return { success: false, error: 'Universe is empty' };
+    }
+
+    // Fetch ~415 calendar days (~270+ trading days) of EOD closes grouped per symbol on MongoDB
+    const cutoffStr = new Date(Date.now() - 415 * 86400 * 1000).toISOString().slice(0, 10);
+    const col = MONGO_CONFIG.db.collection('daily_ohlcv');
+    const groupedDocs = await col.aggregate([
+      { $match: { date: { $gte: cutoffStr }, close: { $gt: 0 } } },
+      { $sort: { symbol: 1, date: 1 } },
+      { $group: { _id: '$symbol', closes: { $push: '$close' } } }
+    ], { allowDiskUse: true }).toArray();
+
+    const closesBySym = new Map();
+    for (const d of groupedDocs) {
+      if (!d || !d._id || !Array.isArray(d.closes)) continue;
+      closesBySym.set(String(d._id).toUpperCase().trim(), d.closes);
+    }
+
+    const stockPool = [];
+    const indexPool = [];
+
+    for (const s of universe) {
+      if (!s || !s.symbol) continue;
+      const sym = String(s.symbol).toUpperCase().trim();
+      const closes = closesBySym.get(sym);
+      if (!closes || closes.length < 64) {
+        s.rsScore = null;
+        s.rsRating = null;
+        continue;
+      }
+
+      const len = closes.length;
+      const c0 = closes[len - 1];
+      if (!(c0 > 0)) {
+        s.rsScore = null;
+        s.rsRating = null;
+        continue;
+      }
+
+      const quarters = [
+        { days: 63, weight: 0.40 },
+        { days: 126, weight: 0.20 },
+        { days: 189, weight: 0.20 },
+        { days: 252, weight: 0.20 }
+      ];
+
+      let weightedSum = 0;
+      let totalWeight = 0;
+      for (const q of quarters) {
+        if (len > q.days) {
+          const cPrev = closes[len - 1 - q.days];
+          if (cPrev > 0) {
+            const retPct = ((c0 / cPrev) - 1) * 100;
+            weightedSum += q.weight * retPct;
+            totalWeight += q.weight;
+          }
+        }
+      }
+
+      if (totalWeight <= 0) {
+        s.rsScore = null;
+        s.rsRating = null;
+        continue;
+      }
+
+      const rsScore = Number((weightedSum / totalWeight).toFixed(2));
+      s.rsScore = rsScore;
+
+      const isIdx = Boolean(s.is_index || isIndexSymbol(sym));
+      if (isIdx) indexPool.push(s);
+      else stockPool.push(s);
+    }
+
+    const assignPercentiles = (pool) => {
+      const n = pool.length;
+      if (n === 0) return;
+      if (n === 1) {
+        pool[0].rsRating = 99;
+        return;
+      }
+      pool.sort((a, b) => a.rsScore - b.rsScore);
+      let i = 0;
+      while (i < n) {
+        let j = i;
+        while (j + 1 < n && pool[j + 1].rsScore === pool[i].rsScore) {
+          j++;
+        }
+        const midRank = (i + j) / 2;
+        const rating = Math.max(1, Math.min(99, Math.round((midRank / (n - 1)) * 98) + 1));
+        for (let k = i; k <= j; k++) {
+          pool[k].rsRating = rating;
+        }
+        i = j + 1;
+      }
+    };
+
+    assignPercentiles(stockPool);
+    assignPercentiles(indexPool);
+
+    const nowIso = new Date().toISOString();
+    const bulkOps = [];
+    for (const s of universe) {
+      if (!s || !s.symbol) continue;
+      s.rsUpdatedAt = nowIso;
+      bulkOps.push({
+        updateOne: {
+          filter: { symbol: s.symbol },
+          update: { $set: { rsScore: s.rsScore ?? null, rsRating: s.rsRating ?? null, rsUpdatedAt: nowIso } }
+        }
+      });
+    }
+
+    try {
+      fs.writeFileSync(MASTER_UNIVERSE_FILE, JSON.stringify(universe, null, 2), 'utf8');
+    } catch (e) {}
+
+    if (bulkOps.length > 0) {
+      for (let i = 0; i < bulkOps.length; i += 500) {
+        await MONGO_CONFIG.db.collection('universe_stocks').bulkWrite(bulkOps.slice(i, i + 500), { ordered: false });
+      }
+    }
+
+    cachedExploreData = null;
+    console.log(`[RS-ENGINE] ✅ Computed Minervini/IBD RS Ratings: ${stockPool.length} Stocks & ${indexPool.length} Indices ranked separately.`);
+    return {
+      success: true,
+      stocksRanked: stockPool.length,
+      indicesRanked: indexPool.length,
+      updatedAt: nowIso
+    };
+  } catch (err) {
+    console.error('[RS-ENGINE] Error computing RS ratings:', err.message);
+    return { success: false, error: err.message };
+  } finally {
+    isRsComputeRunning = false;
+  }
+}
+
 async function runDailyEodBaselineSync() {
   if (isEodSyncRunning) return;
   isEodSyncRunning = true;
@@ -12190,18 +12652,26 @@ async function runDailyEodBaselineSync() {
               });
             }
             
-            // Compute Wilder RSI gain/loss baseline state from last 14 bars
+            // Compute true Wilder's smoothed RSI gain/loss state across full candle history
             let avgGain = null, avgLoss = null;
             if (hist.candles.length >= 15) {
-              const slice = hist.candles.slice(-15);
               let sumGain = 0, sumLoss = 0;
-              for (let k = 1; k < slice.length; k++) {
-                const diff = slice[k].close - slice[k - 1].close;
+              for (let k = 1; k <= 14; k++) {
+                const diff = hist.candles[k].close - hist.candles[k - 1].close;
                 if (diff >= 0) sumGain += diff;
                 else sumLoss += Math.abs(diff);
               }
-              avgGain = Number((sumGain / 14).toFixed(4));
-              avgLoss = Number((sumLoss / 14).toFixed(4));
+              let wGain = sumGain / 14;
+              let wLoss = sumLoss / 14;
+              for (let k = 15; k < hist.candles.length; k++) {
+                const diff = hist.candles[k].close - hist.candles[k - 1].close;
+                const g = diff >= 0 ? diff : 0;
+                const l = diff < 0 ? Math.abs(diff) : 0;
+                wGain = ((wGain * 13) + g) / 14;
+                wLoss = ((wLoss * 13) + l) / 14;
+              }
+              avgGain = Number(wGain.toFixed(4));
+              avgLoss = Number(wLoss.toFixed(4));
             }
 
             // 20-day average volume baseline for RVOL
@@ -12211,6 +12681,9 @@ async function runDailyEodBaselineSync() {
               const totalV = vSlice.reduce((acc, c) => acc + (c.volume || 0), 0);
               avgVol20 = Math.round(totalV / 20);
             }
+            const computedRvol = (avgVol20 && avgVol20 > 0 && lastC.volume > 0)
+              ? Number((lastC.volume / avgVol20).toFixed(2))
+              : undefined;
 
             quotesBatch[s.symbol.toUpperCase()] = {
               price: hist.ltp || lastC.close,
@@ -12230,6 +12703,7 @@ async function runDailyEodBaselineSync() {
               rsi_avgGain: avgGain,
               rsi_avgLoss: avgLoss,
               avgVolume20: avgVol20,
+              rvol: computedRvol,
               darvasGreen_daily: hist.latestDarvasTop || null,
               darvasBottom_daily: hist.latestDarvasBottom || null,
               darvasGreen_weekly: hist.latestDarvasTopWeekly || null,
@@ -12299,6 +12773,7 @@ async function runDailyEodBaselineSync() {
     saveEodSyncStatus(statusPayload);
     cachedExploreData = null; // Invalidate explore data cache
     await recordDailyMarketBreadthSnapshot(syncedTradingDate);
+    await computeUniverseRsRatings().catch(e => console.warn('[RS-ENGINE] Post-EOD RS notice:', e.message));
     console.log(`[EOD-SYNC] Completed! Synchronized ${statusPayload.syncedStocksCount} stocks for ${syncedTradingDate} at ${istTime} IST.`);
   } catch (err) {
     console.error('[EOD-SYNC] Error during EOD sync execution:', err.message);
