@@ -1,11 +1,11 @@
 {
   "success": true,
-  "lastSyncTimestamp": "2026-12-03T11:37:27.697Z",
-  "lastSyncDateIST": "2026-12-03",
-  "lastSyncTimeIST": "05:07 PM",
-  "syncedStocksCount": 2886,
+  "lastSyncTimestamp": "2026-12-04T17:43:13.335Z",
+  "lastSyncDateIST": "2026-12-04",
+  "lastSyncTimeIST": "11:13 PM",
+  "syncedStocksCount": 1936,
   "status": "SYNCHRONIZED",
   "source": "Automated 4:30 PM EOD Scheduler",
-  "message": "Daily EOD Baseline synchronized successfully for 2886 stocks (trading day 2026-12-03) on 2026-12-03 at 05:07 PM IST.",
-  "lastSyncedTradingDate": "2026-12-03"
+  "message": "Daily EOD Baseline synchronized successfully for 1936 stocks (trading day 2026-12-04) on 2026-12-04 at 11:13 PM IST.",
+  "lastSyncedTradingDate": "2026-12-04"
 }

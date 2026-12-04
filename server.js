@@ -1201,11 +1201,15 @@ async function syncMongoInitialData() {
         { marketCap: { $lt: 500 }, symbol: { $not: /^(NIFTY|BANKNIFTY|FINNIFTY|MIDCPNIFTY|SENSEX|INDIAVIX|CNX[A-Z]+)(\s*\d+)?$/i } }
       ]
     });
+    const LEGACY_OR_ETF_REMOVE = new Set(['SILVER', 'SMALLCAP', 'DEFENCE', 'NATCO-RE', 'ISEC', 'SUVENPHAR', 'SMLISUZU', 'CITYUNIONB', 'FORCEPOL', 'NAMINDIA', 'JBCHEPHARM', 'CIGNITITEC']);
     const filteredDbUniverse = dbUniverse.filter(s => {
       if (!s || !s.symbol) return false;
-      if (isIndexSymbol(s.symbol)) return true;
+      const symU = String(s.symbol).toUpperCase().trim();
+      if (LEGACY_OR_ETF_REMOVE.has(symU)) return false;
+      if (isIndexSymbol(symU)) return true;
       if (s.series && ['SM', 'ST', 'SZ'].includes(String(s.series).toUpperCase().trim())) return false;
-      if (/-SM$/i.test(String(s.symbol).trim())) return false;
+      if (/-SM$|-RE\d*$|-PP$/i.test(symU)) return false;
+      if (s.name && /(\b|\d)(ETF|IETF)\b|\b(MUTUAL\s+FUND)\b/i.test(String(s.name))) return false;
       return !(typeof s.marketCap === 'number' && s.marketCap < 500);
     });
     memoryUniverse = filteredDbUniverse.map(s => {
@@ -2163,7 +2167,7 @@ function isCleanEquityCandidate(symbol, name = '', series = '') {
 
   if (name) {
     const n = String(name).toUpperCase();
-    if (/\b(ETF|EXCHANGE\s+TRADED|MUTUAL\s+FUND|INDEX\s+FUND|BHARAT\s+BOND|INVIT|REIT|INFRASTRUCTURE\s+TRUST|INFRA\s+TRUST|SOVEREIGN\s+GOLD|DEBENTURE|G-SEC|TEST\s+.*STOCK|SME|EMERGE)\b/i.test(n)) {
+    if (/(\b|\d)(ETF|IETF)\b|\b(EXCHANGE\s+TRADED|MUTUAL\s+FUND|INDEX\s+FUND|BHARAT\s+BOND|INVIT|REIT|INFRASTRUCTURE\s+TRUST|INFRA\s+TRUST|SOVEREIGN\s+GOLD|DEBENTURE|G-SEC|TEST\s+.*STOCK|SME|EMERGE)\b/i.test(n)) {
       return false;
     }
   }
