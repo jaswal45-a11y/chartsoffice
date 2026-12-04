@@ -1172,7 +1172,7 @@ async function syncMongoInitialData() {
         const dbMatch = dbUniverseMap.get(String(clean.symbol || '').toUpperCase());
         const localTs = clean.lastPriceUpdated ? new Date(clean.lastPriceUpdated).getTime() : 0;
         const dbTs = dbMatch && dbMatch.lastPriceUpdated ? new Date(dbMatch.lastPriceUpdated).getTime() : 0;
-        if (!dbMatch || localTs > dbTs) {
+        if (!dbMatch || localTs > dbTs || (clean.sector && dbMatch.sector !== clean.sector)) {
           bulkOps.push({
             updateOne: {
               filter: { symbol: clean.symbol },
@@ -2052,20 +2052,24 @@ function recordGatekeeperEvent({ symbol, name = '', status = 'BLOCKED', reason =
   saveGatekeeperQueue(q);
 }
 
-async function approveGatekeeperSymbols(symbols) {
+async function approveGatekeeperSymbols(symbols, sectorOptions = {}) {
   if (!Array.isArray(symbols) || symbols.length === 0) return { success: false, error: 'symbols array required' };
   const targetSet = new Set(symbols.map(s => String(s || '').toUpperCase().replace(/\.(NS|BO)$/, '').trim()).filter(Boolean));
+  const defaultSector = sectorOptions?.sector ? String(sectorOptions.sector).trim() : '';
+  const sectorMap = (sectorOptions?.sectorMap && typeof sectorOptions.sectorMap === 'object') ? sectorOptions.sectorMap : {};
   const q = readGatekeeperQueue();
   const universe = getUniverseStocks();
   const symSet = getUniverseSymbolSet();
   const addedList = [];
   const verifiedList = [];
+  const updatedSectorList = [];
   const nowIso = new Date().toISOString();
 
   for (const sym of targetSet) {
     rejectedGatekeeperSymbols.delete(sym);
     q.dismissed = q.dismissed.filter(d => d !== sym);
     const queued = q.items.find(it => it.symbol === sym);
+    const chosenSector = String(sectorMap[sym] || defaultSector || '').trim();
 
     if (!symSet.has(sym)) {
       let liveQ = null;
@@ -2082,9 +2086,9 @@ async function approveGatekeeperSymbols(symbols) {
       const newStockObj = {
         symbol: sym,
         name: (meta?.name && meta.name !== sym) ? meta.name : (queued?.name || sym),
-        exchange: 'NSE',
-        marketCap: 5000,
-        sector: (meta?.sector && meta.sector !== 'General') ? meta.sector : (queued?.sector || 'General'),
+        exchange: liveQ?.exchange || 'NSE',
+        marketCap: liveQ?.marketCap || 5000,
+        sector: chosenSector || ((meta?.sector && meta.sector !== 'General') ? meta.sector : (queued?.sector || 'General')),
         industry: (meta?.industry && meta.industry !== 'Diversified') ? meta.industry : (queued?.industry || 'Diversified'),
         price: Number(price.toFixed(2)),
         ltp: Number(price.toFixed(2)),
@@ -2108,15 +2112,22 @@ async function approveGatekeeperSymbols(symbols) {
       symSet.add(sym);
       addedList.push(newStockObj);
     } else {
+      if (chosenSector) {
+        const existing = universe.find(u => u && u.symbol && u.symbol.toUpperCase().trim() === sym);
+        if (existing && existing.sector !== chosenSector) {
+          existing.sector = chosenSector;
+          updatedSectorList.push(existing);
+        }
+      }
       verifiedList.push(sym);
     }
   }
 
-  if (addedList.length > 0) {
+  if (addedList.length > 0 || updatedSectorList.length > 0) {
     memoryUniverse = universe;
     localUniverseCache = universe;
     cachedExploreData = null;
-    scheduleUniverseFlush(universe, addedList);
+    scheduleUniverseFlush(universe, [...addedList, ...updatedSectorList]);
   }
 
   q.items = q.items.filter(it => !targetSet.has(it.symbol));
@@ -10228,7 +10239,7 @@ const server = http.createServer(async (req, res) => {
         try {
           const body = await parseJsonBody(req);
           const symbols = Array.isArray(body?.symbols) ? body.symbols : (body?.symbol ? [body.symbol] : []);
-          const result = await approveGatekeeperSymbols(symbols);
+          const result = await approveGatekeeperSymbols(symbols, { sector: body?.sector, sectorMap: body?.sectorMap });
           if (!result.success) return sendJson(res, 400, result);
           return sendJson(res, 200, result);
         } catch (err) {

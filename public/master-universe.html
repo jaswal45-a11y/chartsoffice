@@ -1440,7 +1440,10 @@
           <span id="gk-selected-count" class="font-bold text-amber-300 font-mono">0 selected</span>
           <button type="button" onclick="clearGkSelection()" class="text-[11px] text-slate-400 hover:text-white underline cursor-pointer">Clear</button>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="gk-bulk-sector-select" class="px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-teal-300 text-[11px] font-semibold focus:outline-none focus:border-amber-500 cursor-pointer" title="Optional: assign a single sector to all selected stocks">
+            <option value="">(Keep Row Sectors)</option>
+          </select>
           <button type="button" id="btn-gk-bulk-approve" onclick="gkBulkApprove()" class="px-3 py-1 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/45 text-emerald-200 border border-emerald-500/40 font-bold cursor-pointer">✓ Add / Verify Selected</button>
           <button type="button" id="btn-gk-bulk-reject" onclick="gkBulkReject()" class="px-3 py-1 rounded-lg bg-rose-600/25 hover:bg-rose-600/45 text-rose-200 border border-rose-500/40 font-bold cursor-pointer">✕ Delete / Dismiss Selected</button>
         </div>
@@ -1455,6 +1458,7 @@
               <th class="py-2.5 px-3 w-10 text-center">#</th>
               <th class="py-2.5 px-3">Symbol &amp; Name</th>
               <th class="py-2.5 px-3 text-center">Status</th>
+              <th class="py-2.5 px-3">Sector</th>
               <th class="py-2.5 px-3">Reason</th>
               <th class="py-2.5 px-3 text-right">LTP / Vol</th>
               <th class="py-2.5 px-3 text-right">Admin Action</th>
@@ -1578,9 +1582,24 @@
       });
       renderGatekeeperModalTable();
     }
+    function getGkSectorOptions() {
+      const set = new Set(Object.keys(state.sectors || {}));
+      (state.stocks || []).forEach(s => { if (s && s.sector) set.add(s.sector); });
+      set.add('General');
+      return Array.from(set).sort((a, b) => a.localeCompare(b));
+    }
+    function populateGkBulkSectorSelect() {
+      const sel = document.getElementById('gk-bulk-sector-select');
+      if (!sel) return;
+      const cur = sel.value;
+      const opts = getGkSectorOptions();
+      sel.innerHTML = '<option value="">(Keep Row Sectors)</option>' + opts.map(sec => `<option value="${sec}">${sec}</option>`).join('');
+      if (cur && opts.includes(cur)) sel.value = cur;
+    }
     async function loadGatekeeperQueue(silent = false) {
       const tbody = document.getElementById('modal-gk-tbody');
-      if (!silent && tbody) tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400 font-sans">Loading Gatekeeper queue...</td></tr>';
+      if (!silent && tbody) tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-400 font-sans">Loading Gatekeeper queue...</td></tr>';
+      populateGkBulkSectorSelect();
       try {
         const token = getAuthToken();
         const res = await fetch('/api/admin/gatekeeper', { headers: token ? { 'Authorization': `Bearer ${token}` } : {} });
@@ -1647,9 +1666,10 @@
       const filtered = getFilteredGkItems();
       updateGkBulkBar();
       if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-500 font-sans">No pending Gatekeeper items match this filter.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-500 font-sans">No pending Gatekeeper items match this filter.</td></tr>';
         return;
       }
+      const sectorOpts = getGkSectorOptions();
       tbody.innerHTML = filtered.map((it, idx) => {
         const isBlocked = it.status === 'BLOCKED';
         const isChecked = gkState.selected.has(it.symbol);
@@ -1658,6 +1678,11 @@
           : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✅ AUTO-ADDED</span>';
         const appLbl = isBlocked ? 'Add to Universe' : 'Verify & Keep';
         const rejLbl = isBlocked ? 'Dismiss' : 'Remove';
+        const curSec = it.sector || 'General';
+        const rowSectorOpts = sectorOpts.includes(curSec) ? sectorOpts : [curSec, ...sectorOpts];
+        const sectorSelectHtml = `<select id="gk-sector-${it.symbol}" class="px-2 py-1 rounded bg-slate-900 border border-slate-700 text-teal-300 text-[10.5px] font-sans max-w-[145px] focus:outline-none focus:border-amber-500 cursor-pointer">
+          ${rowSectorOpts.map(sec => `<option value="${sec}" ${sec === curSec ? 'selected' : ''}>${sec}</option>`).join('')}
+        </select>`;
         return `<tr class="hover:bg-slate-900/70 ${isChecked ? 'bg-amber-500/10' : ''}">
           <td class="py-2 px-3 text-center">
             <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleGkSelect('${it.symbol}', this.checked)" class="w-3.5 h-3.5 rounded border-slate-600 bg-slate-950 accent-amber-500 cursor-pointer">
@@ -1665,6 +1690,7 @@
           <td class="py-2 px-3 text-center text-slate-500">${idx + 1}</td>
           <td class="py-2 px-3"><div class="font-bold text-white">${it.symbol}</div><div class="text-[10px] text-slate-400 font-sans">${it.name || it.symbol}</div></td>
           <td class="py-2 px-3 text-center">${badge}</td>
+          <td class="py-2 px-3">${sectorSelectHtml}</td>
           <td class="py-2 px-3 text-slate-300 font-sans text-[11px]">${it.reason || '--'}</td>
           <td class="py-2 px-3 text-right"><div class="text-white font-bold">${it.price > 0 ? '₹' + Number(it.price).toFixed(2) : '--'}</div><div class="text-[10px] text-slate-500">Vol: ${it.volume > 0 ? Number(it.volume).toLocaleString('en-IN') : '--'}</div></td>
           <td class="py-2 px-3 text-right whitespace-nowrap">
@@ -1677,12 +1703,20 @@
     async function gkBulkApprove() {
       const symbols = Array.from(gkState.selected);
       if (symbols.length === 0) return;
+      const bulkSector = document.getElementById('gk-bulk-sector-select')?.value || '';
+      const sectorMap = {};
+      if (!bulkSector) {
+        symbols.forEach(sym => {
+          const el = document.getElementById('gk-sector-' + sym);
+          if (el && el.value) sectorMap[sym] = el.value;
+        });
+      }
       try {
         const token = getAuthToken();
         const res = await fetch('/api/admin/gatekeeper/approve', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': `Bearer ${token}` } : {}) },
-          body: JSON.stringify({ symbols })
+          body: JSON.stringify({ symbols, ...(bulkSector ? { sector: bulkSector } : { sectorMap }) })
         });
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || 'Bulk approve failed');
@@ -1710,12 +1744,13 @@
       } catch (err) { alert('Bulk reject error: ' + err.message); }
     }
     async function gkApprove(symbol) {
+      const sector = document.getElementById('gk-sector-' + symbol)?.value || '';
       try {
         const token = getAuthToken();
         const res = await fetch('/api/admin/gatekeeper/approve', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': `Bearer ${token}` } : {}) },
-          body: JSON.stringify({ symbol })
+          body: JSON.stringify({ symbol, ...(sector ? { sector } : {}) })
         });
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || 'Failed');
