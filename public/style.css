@@ -3056,5 +3056,23 @@ input[type="text"]:focus, select:focus, textarea:focus {
   #tv_chart_container {
     min-height: 360px !important;
   }
+
+  .stock-nav-switch-btn {
+    min-width: 36px;
+    height: 32px;
+    font-size: 18px;
+  }
+}
+
+.stock-nav-switch-btn {
+  min-width: 30px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 

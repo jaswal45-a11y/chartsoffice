@@ -7867,7 +7867,7 @@ function applyChartPayload(data, cleanSymbol) {
     if (rsRating !== null) {
       rsValEl.textContent = rsRating;
       rsBadge.title = `Minervini / IBD RS Rating: ${rsRating}/99` + (rsScore !== null ? ` (Score: ${rsScore >= 0 ? '+' : ''}${rsScore.toFixed(2)})` : '');
-      rsBadge.className = `hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-mono font-bold border select-none ${
+      rsBadge.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-mono font-bold border select-none ${
         rsRating >= 80
           ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
           : (rsRating >= 60 ? 'bg-sky-500/15 text-sky-300 border-sky-500/30' : 'bg-dark-bg/80 text-slate-300 border-dark-border')
@@ -7875,7 +7875,7 @@ function applyChartPayload(data, cleanSymbol) {
     } else {
       rsValEl.textContent = '--';
       rsBadge.title = 'Minervini / IBD-style RS Rating (1-99)';
-      rsBadge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-mono font-bold bg-dark-bg/80 text-slate-400 border border-dark-border select-none';
+      rsBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-mono font-bold bg-dark-bg/80 text-slate-400 border border-dark-border select-none';
     }
   }
 
