@@ -1,0 +1,26 @@
+{
+  "name": "ChartsOffice - Stock Screener & Analytics",
+  "short_name": "ChartsOffice",
+  "description": "Real-Time Stock Screener, Interactive Candlestick Charts, Market Breadth & RS Rating Analytics.",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "categories": ["finance", "business"],
+  "icons": [
+    {
+      "src": "/images/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

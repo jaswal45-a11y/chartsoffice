@@ -2923,3 +2923,42 @@ input[type="text"]:focus, select:focus, textarea:focus {
   margin-bottom: 2px;
 }
 
+/* ============================================================================
+   Additive Mobile PWA Layout (strictly scoped to <= 768px; desktop untouched)
+   ============================================================================ */
+@media (max-width: 768px) {
+  body {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  #workspace-container {
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: calc(100vh - 56px);
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+
+  #sidebar-pane {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: 46vh !important;
+    border-right: none !important;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  #chart-pane,
+  .right-chart-pane {
+    width: 100% !important;
+    min-width: 100% !important;
+    min-height: 62vh !important;
+  }
+
+  .chart-view-area,
+  #tv_chart_container {
+    min-height: 360px !important;
+  }
+}
+

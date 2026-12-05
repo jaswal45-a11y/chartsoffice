@@ -1,5 +1,20 @@
 {
-  "items": [],
+  "items": [
+    {
+      "symbol": "KMSUGAR",
+      "name": "K.m.sugar Mills Limited",
+      "status": "BLOCKED",
+      "reason": "Market Cap below ₹500 Cr minimum threshold (₹328.9 Cr)",
+      "price": 35.75,
+      "volume": 1126931,
+      "sector": "Consumer Defensive",
+      "industry": "Confectioners",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-05T06:08:38.119Z",
+      "lastSeenAt": "2026-12-05T06:08:38.119Z",
+      "seenCount": 1
+    }
+  ],
   "dismissed": [
     "RHFL",
     "PRAKASHSTL",
