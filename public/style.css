@@ -2927,10 +2927,71 @@ input[type="text"]:focus, select:focus, textarea:focus {
    Additive Mobile PWA Layout (strictly scoped to <= 768px; desktop untouched)
    ============================================================================ */
 @media (max-width: 768px) {
+  html,
+  body {
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+
   body {
     padding-bottom: env(safe-area-inset-bottom);
   }
 
+  /* Header & Navigation: wrap cleanly so no buttons clip off-screen */
+  .app-header {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .brand-section {
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .brand-section p {
+    display: none;
+  }
+
+  .nav-links {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    overflow-x: auto;
+  }
+
+  .nav-btn {
+    padding: 4px 10px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .header-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: flex-end;
+  }
+
+  .header-actions .sb-action-btn,
+  .header-actions .btn-login,
+  .header-actions .stats-pill {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  /* Market Indices Strip */
+  .market-strip,
+  #market-indices-strip {
+    padding: 6px 12px;
+  }
+
+  .index-group,
+  .marquee-indices {
+    gap: 12px;
+  }
+
+  /* Workspace: stack sidebar above chart on mobile */
   #workspace-container {
     flex-direction: column !important;
     height: auto !important;
@@ -2954,6 +3015,41 @@ input[type="text"]:focus, select:focus, textarea:focus {
     width: 100% !important;
     min-width: 100% !important;
     min-height: 62vh !important;
+  }
+
+  /* Chart Header, Stock Info & Timeframe Toolbars */
+  .chart-top-bar {
+    padding: 8px 10px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .stock-title-info {
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+  }
+
+  #manual-stock-input {
+    min-width: 80px !important;
+    max-width: 140px !important;
+    font-size: 15px;
+  }
+
+  .chart-timeframe-subbar {
+    padding: 6px 10px;
+    gap: 6px;
+  }
+
+  .tf-toolbar {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .tf-btn {
+    padding: 3px 6px;
+    font-size: 10.5px;
   }
 
   .chart-view-area,
