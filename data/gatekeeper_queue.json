@@ -1,17 +1,73 @@
 {
   "items": [
     {
-      "symbol": "KMSUGAR",
-      "name": "K.m.sugar Mills Limited",
-      "status": "BLOCKED",
-      "reason": "Market Cap below ₹500 Cr minimum threshold (₹328.9 Cr)",
-      "price": 35.75,
-      "volume": 1126931,
+      "symbol": "DCMSRIND",
+      "name": "DCM Shriram Industries Ltd",
+      "status": "ADDED",
+      "reason": "Verified Equity + Live Quote",
+      "price": 66.58,
+      "volume": 265248,
       "sector": "Consumer Defensive",
       "industry": "Confectioners",
       "source": "Screener Scan",
-      "firstSeenAt": "2026-12-05T06:08:38.119Z",
-      "lastSeenAt": "2026-12-05T06:08:38.119Z",
+      "firstSeenAt": "2026-12-05T08:34:31.358Z",
+      "lastSeenAt": "2026-12-05T09:08:08.001Z",
+      "seenCount": 2
+    },
+    {
+      "symbol": "MANCREDIT",
+      "name": "Mangal Credit & Fincorp Ltd",
+      "status": "ADDED",
+      "reason": "Verified Equity + Live Quote",
+      "price": 264.45,
+      "volume": 30266,
+      "sector": "Financial Services",
+      "industry": "Credit Services",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-05T08:34:31.358Z",
+      "lastSeenAt": "2026-12-05T08:34:31.358Z",
+      "seenCount": 1
+    },
+    {
+      "symbol": "MANOMAY",
+      "name": "Manomay Tex India Ltd",
+      "status": "ADDED",
+      "reason": "Verified Equity + Live Quote",
+      "price": 284.95,
+      "volume": 516652,
+      "sector": "Consumer Cyclical",
+      "industry": "Textile Manufacturing",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-05T08:34:31.357Z",
+      "lastSeenAt": "2026-12-05T08:34:31.357Z",
+      "seenCount": 1
+    },
+    {
+      "symbol": "THOMASCOTT",
+      "name": "Thomas Scott (india) Limited",
+      "status": "ADDED",
+      "reason": "Verified Equity + Live Quote",
+      "price": 368,
+      "volume": 312629,
+      "sector": "Consumer Cyclical",
+      "industry": "Textile Manufacturing",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-05T08:34:31.356Z",
+      "lastSeenAt": "2026-12-05T08:34:31.356Z",
+      "seenCount": 1
+    },
+    {
+      "symbol": "HALEOSLABS",
+      "name": "Haleos Labs Limited",
+      "status": "ADDED",
+      "reason": "Verified Equity + Live Quote",
+      "price": 2190.8,
+      "volume": 22490,
+      "sector": "Healthcare",
+      "industry": "Biotechnology",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-05T08:34:31.178Z",
+      "lastSeenAt": "2026-12-05T08:34:31.178Z",
       "seenCount": 1
     }
   ],
@@ -862,6 +918,7 @@
     "AONELIQUID",
     "ABSLLIQUID",
     "KESORAMIND",
-    "CUBEXTUB"
+    "CUBEXTUB",
+    "KMSUGAR"
   ]
 }

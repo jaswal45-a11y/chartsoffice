@@ -8108,7 +8108,7 @@ function renderExploreTable() {
   if (pageStocks.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="14" class="py-10 text-center text-slate-500 font-sans">
+        <td colspan="15" class="py-10 text-center text-slate-500 font-sans">
           <i data-lucide="filter-x" class="w-8 h-8 mx-auto mb-2 text-slate-600"></i>
           <p class="font-bold text-slate-400">No stocks match the selected multi-factor criteria</p>
           <button onclick="resetExploreFilters()" class="mt-2 px-3 py-1 bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600 hover:text-white rounded-lg text-xs font-semibold transition-all cursor-pointer">Reset All Filters</button>
@@ -8235,6 +8235,7 @@ function renderExploreTable() {
         </div>
         <span class="text-[9.5px] text-slate-400 block line-clamp-1 max-w-[140px]">${stk.name || stk.symbol}</span>
       </td>
+      <td class="px-3 text-[10.5px] text-teal-300 font-medium whitespace-nowrap max-w-[150px] truncate" title="${(stk.sector || '--').replace(/"/g, '&quot;')}">${stk.sector || '--'}</td>
       <td class="text-center">${capBadgeHtml}</td>
       <td class="text-right font-mono font-medium text-slate-200">${fmt.currency(stk.ltp)}</td>
       <td class="text-right">
@@ -8386,7 +8387,7 @@ function handleExploreSort(field) {
     state.exploreSortAsc = !state.exploreSortAsc;
   } else {
     state.exploreSortField = sortTarget;
-    state.exploreSortAsc = (sortTarget === 'symbol' || sortTarget === 'capCategory' || sortTarget === 'rank');
+    state.exploreSortAsc = (sortTarget === 'symbol' || sortTarget === 'sector' || sortTarget === 'capCategory' || sortTarget === 'rank');
   }
   applyExploreFilters();
 }

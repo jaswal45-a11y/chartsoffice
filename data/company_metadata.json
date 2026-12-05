@@ -79534,7 +79534,7 @@
   {
     "ticker": "CNXIT",
     "company_name": "Nifty IT",
-    "sector": "Diversified Industrials",
+    "sector": "Information Technology",
     "industry": "Diversified Commercial Operations",
     "description": "Nifty IT is an enterprise operating in the Diversified Industrials sector with business activities in Diversified Commercial Operations.",
     "source": "Verified Exchange Classification",
@@ -79604,7 +79604,7 @@
   {
     "ticker": "CNXPHARMA",
     "company_name": "CNXPHARMA",
-    "sector": "Healthcare & Pharmaceuticals",
+    "sector": "Pharmaceuticals",
     "industry": "Pharmaceuticals & Formulations",
     "description": "CNXPHARMA is an enterprise operating in the Healthcare & Pharmaceuticals sector with business activities in Pharmaceuticals & Formulations.",
     "source": "Verified Exchange Classification",
@@ -79614,7 +79614,7 @@
   {
     "ticker": "NIFTYPVTBANK",
     "company_name": "NIFTYPVTBANK",
-    "sector": "Financial Services",
+    "sector": "Private Banks",
     "industry": "Banking",
     "description": "NIFTYPVTBANK is an enterprise operating in the Financial Services sector with business activities in Banking.",
     "source": "Verified Exchange Classification",
@@ -82985,6 +82985,703 @@
     "key_revenue_driver": "Operations in Pollution & Treatment Controls",
     "website": "https://sfcenvironment.com",
     "source": "Verified Financial Disclosures",
+    "last_updated": "Sep 2026",
+    "ai_generated": false,
+    "data_version": "2.0"
+  },
+  {
+    "ticker": "BLSPOLY",
+    "ai_generated": false,
+    "business_type": "Electrical Equipment & Parts",
+    "company_name": "BLS Polymers Limited",
+    "data_version": "2.0",
+    "description": "BLS Polymers Limited manufactures polymer compounds for the wire and cable and industrial pipeline coating industries. The company operates through two segments: Polymer and Trading. The company manufactures polyethylene compounds, including high-density polyethylene, medium-density polyethylene, low-density polyethyle...",
+    "exchange": "NSE",
+    "geographic_exposure": "India & Global",
+    "industry": "Electrical Equipment & Parts",
+    "key_revenue_driver": "Operations in Electrical Equipment & Parts",
+    "last_updated": "Sep 2026",
+    "products": [
+      "Electrical Equipment & Parts",
+      "Industrials Solutions"
+    ],
+    "sector": "Industrials",
+    "source": "Verified Financial Disclosures",
+    "themes": [
+      "Industrials",
+      "Electrical Equipment & Parts",
+      "blspolymers.com"
+    ],
+    "website": "https://www.blspolymers.com"
+  },
+  {
+    "ticker": "JKSHAH",
+    "ai_generated": false,
+    "business_type": "Education & Training Services",
+    "company_name": "J.K. Shah Commerce Education Limited",
+    "data_version": "2.0",
+    "description": "J.K. Shah Commerce Education Limited provides professional commerce education and test preparation services. The company offers coaching and training programs for Chartered Accountancy (CA), Company Secretary (CS), CMA, ACCA, and other commerce-related courses.",
+    "exchange": "NSE",
+    "geographic_exposure": "India & Global",
+    "industry": "Education & Training Services",
+    "key_revenue_driver": "Operations in Education & Training Services",
+    "last_updated": "Sep 2026",
+    "products": [
+      "Education & Training Services",
+      "Consumer Defensive Solutions"
+    ],
+    "sector": "Consumer Defensive",
+    "source": "Verified Financial Disclosures",
+    "themes": [
+      "Consumer Defensive",
+      "Education & Training Services",
+      "jkshahcommerceeducation.com"
+    ],
+    "website": "https://jkshahcommerceeducation.com"
+  },
+  {
+    "ticker": "BRAHMVIRAT",
+    "ai_generated": false,
+    "business_type": "Apparel Manufacturing",
+    "company_name": "Brahm Virat Industries Corporation Limited",
+    "data_version": "2.0",
+    "description": "Brahm Virat Industries Corporation Limited manufactures and sells dress and sports socks for men, ladies, and children in India. The company offers combed cotton, viscose, wool, organic cotton, acrylic, wool/cashmere, coolmax, marl yarn, cotton/silk, and special yarns.",
+    "exchange": "NSE",
+    "geographic_exposure": "India & Global",
+    "industry": "Apparel Manufacturing",
+    "key_revenue_driver": "Operations in Apparel Manufacturing",
+    "last_updated": "Sep 2026",
+    "products": [
+      "Apparel Manufacturing",
+      "Consumer Cyclical Solutions"
+    ],
+    "sector": "Consumer Cyclical",
+    "source": "Verified Financial Disclosures",
+    "themes": [
+      "Consumer Cyclical",
+      "Apparel Manufacturing",
+      "viratindustries.com"
+    ],
+    "website": "https://www.viratindustries.com"
+  },
+  {
+    "ticker": "MKJEWELS",
+    "ai_generated": false,
+    "business_type": "Luxury Goods",
+    "company_name": "M. K. Sons Fine Jewels Limited",
+    "data_version": "2.0",
+    "description": "M. K. Sons Fine Jewels Limited, a retail-focused jewellery company, manufactures, markets, and sells jewellery products primarily in India. It offers cubic zirconia, diamond, and gold rings and necklaces; diamond and gold earrings, bangles, and pendants; gold chains; diamond mangalasutras; and pink tag products.",
+    "exchange": "NSE",
+    "geographic_exposure": "India & Global",
+    "industry": "Luxury Goods",
+    "key_revenue_driver": "Operations in Luxury Goods",
+    "last_updated": "Sep 2026",
+    "products": [
+      "Luxury Goods",
+      "Consumer Cyclical Solutions"
+    ],
+    "sector": "Consumer Cyclical",
+    "source": "Verified Financial Disclosures",
+    "themes": [
+      "Consumer Cyclical",
+      "Luxury Goods",
+      "mkjewels.in"
+    ],
+    "website": "https://www.mkjewels.in"
+  },
+  {
+    "ticker": "EVONILE",
+    "ai_generated": false,
+    "business_type": "Drug Manufacturers - Specialty & Generic",
+    "company_name": "Evonile Pharma Limited",
+    "data_version": "2.0",
+    "description": "Evonile Pharma Limited is involved in the pharmaceutical business in India and internationally. It operates Pharma International (Commercial operations), Development (Drug development), Biomedical Research, and Operations.",
+    "exchange": "NSE",
+    "geographic_exposure": "India & Global",
+    "industry": "Drug Manufacturers - Specialty & Generic",
+    "key_revenue_driver": "Operations in Drug Manufacturers - Specialty & Generic",
+    "last_updated": "Sep 2026",
+    "products": [
+      "Drug Manufacturers - Specialty & Generic",
+      "Healthcare Solutions"
+    ],
+    "sector": "Healthcare",
+    "source": "Verified Financial Disclosures",
+    "themes": [
+      "Healthcare",
+      "Drug Manufacturers - Specialty & Generic",
+      "evonilepharma.com"
+    ],
+    "website": "https://evonilepharma.com"
+  },
+  {
+    "ticker": "BCSSL",
+    "ai_generated": false,
+    "business_type": "Metal Fabrication",
+    "company_name": "Bombay Coated and Special Steels Limited",
+    "data_version": "2.0",
+    "description": "Bombay Coated and Special Steels Limited processes and manufactures steel coils into processed steel products in India and Internationally. Its products include hard roll pickled and oiled, cold rolled close annealed, cold rolled full hard steel, half hard temper, galvanised plain skin pass, galvanised plain regular spangle, pre-painted galvanised iron, and PPGI EMBO coil and sheets.",
+    "exchange": "NSE",
+    "geographic_exposure": "India & Global",
+    "industry": "Metal Fabrication",
+    "key_revenue_driver": "Operations in Metal Fabrication",
+    "last_updated": "Sep 2026",
+    "products": [
+      "Metal Fabrication",
+      "Industrials Solutions"
+    ],
+    "sector": "Industrials",
+    "source": "Verified Financial Disclosures",
+    "themes": [
+      "Industrials",
+      "Metal Fabrication",
+      "bcsspl.in"
+    ],
+    "website": "https://www.bcsspl.in"
+  },
+  {
+    "ticker": "SHUKRAMED",
+    "ai_generated": false,
+    "business_type": "Diversified",
+    "company_name": "SHUKRA MEDTECH LIMITED",
+    "data_version": "2.0",
+    "description": "SHUKRA MEDTECH LIMITED engages in the manufacturing, marketing, and export of pharmaceutical formulations in India and internationally. The company offers various products, such as antibiotics, anti biotics, macrolides, quinolones, anti bacterial, anti fungal, anti malarial, anti viral, anti protozoal, anti anthelminti...",
+    "exchange": "NSE",
+    "geographic_exposure": "India & Global",
+    "industry": "General Operations",
+    "key_revenue_driver": "Operations in General Operations",
+    "last_updated": "Sep 2026",
+    "products": [
+      "General Operations",
+      "Diversified Solutions"
+    ],
+    "sector": "Diversified",
+    "source": "Verified Financial Disclosures",
+    "themes": [
+      "shukrapharmaceuticals.com"
+    ],
+    "website": "https://www.shukrapharmaceuticals.com"
+  },
+  {
+    "ticker": "MELSTAR",
+    "ai_generated": false,
+    "business_type": "Shell Companies",
+    "company_name": "Melstar Information Technologies Limited",
+    "data_version": "2.0",
+    "description": "Melstar Information Technologies Limited does not have significant operations. Previously, it was engaged in the business of IT and IT enabled services. It intends to focus on aviation training solutions and digital transformation services. The company was incorporated in 1986 and is based in Mumbai, India.",
+    "exchange": "NSE",
+    "geographic_exposure": "India & Global",
+    "industry": "Shell Companies",
+    "key_revenue_driver": "Operations in Shell Companies",
+    "last_updated": "Sep 2026",
+    "products": [
+      "Shell Companies",
+      "Financial Services Solutions"
+    ],
+    "sector": "Financial Services",
+    "source": "Verified Financial Disclosures",
+    "themes": [
+      "Financial Services",
+      "Shell Companies",
+      "melstarrtech.com"
+    ],
+    "website": "https://www.melstarrtech.com"
+  },
+  {
+    "ticker": "IGLSPIRITS",
+    "ai_generated": false,
+    "business_type": "Beverages - Wineries & Distilleries",
+    "company_name": "IGL Spirits Limited",
+    "data_version": "2.0",
+    "description": "IGL Spirits Limited engages in the production and sales of spirits. It offers vodka and whiskey under potable spirits segment; and molasses and grain-based alcohol for distilleries through extra neutral alcohol segment.",
+    "exchange": "NSE",
+    "geographic_exposure": "India & Global",
+    "industry": "Beverages - Wineries & Distilleries",
+    "key_revenue_driver": "Operations in Beverages - Wineries & Distilleries",
+    "last_updated": "Sep 2026",
+    "products": [
+      "Beverages - Wineries & Distilleries",
+      "Consumer Defensive Solutions"
+    ],
+    "sector": "Consumer Defensive",
+    "source": "Verified Financial Disclosures",
+    "themes": [
+      "Consumer Defensive",
+      "Beverages - Wineries & Distilleries",
+      "iglspirits.com"
+    ],
+    "website": "https://iglspirits.com"
+  },
+  {
+    "ticker": "VEEFIN",
+    "ai_generated": false,
+    "business_type": "Software - Infrastructure",
+    "company_name": "Veefin Solutions Limited",
+    "data_version": "2.0",
+    "description": "Veefin Solutions Limited operates as a Software as a Service based digital lending and supply chain finance technology product solutions company. It offers various solutions, such as loan origination, loan management, loan collection, cash management, trade finance, asset distribution, account receivables/payables, corporate collections, GST/Vat compliance, business process management, PSBXchange, GenAI, and fraud and risk software solutions.",
+    "exchange": "NSE",
+    "geographic_exposure": "India & Global",
+    "industry": "Software - Infrastructure",
+    "key_revenue_driver": "Operations in Software - Infrastructure",
+    "last_updated": "Sep 2026",
+    "products": [
+      "Software - Infrastructure",
+      "Technology Solutions"
+    ],
+    "sector": "Technology",
+    "source": "Verified Financial Disclosures",
+    "themes": [
+      "Technology",
+      "Software - Infrastructure",
+      "veefin.com"
+    ],
+    "website": "https://www.veefin.com"
+  },
+  {
+    "ticker": "ENNATURE",
+    "ai_generated": false,
+    "business_type": "Drug Manufacturers - Specialty & Generic",
+    "company_name": "Ennature Bio Pharma Private Limited",
+    "data_version": "2.0",
+    "description": "Ennature Bio Pharma Private Limited manufactures active pharmaceutical ingredients, branded nutraceutical ingredients, standardized botanical extracts, and nicotine derivatives. The company is based in Noida, India.",
+    "exchange": "NSE",
+    "geographic_exposure": "India & Global",
+    "industry": "Drug Manufacturers - Specialty & Generic",
+    "key_revenue_driver": "Operations in Drug Manufacturers - Specialty & Generic",
+    "last_updated": "Sep 2026",
+    "products": [
+      "Drug Manufacturers - Specialty & Generic",
+      "Healthcare Solutions"
+    ],
+    "sector": "Healthcare",
+    "source": "Verified Financial Disclosures",
+    "themes": [
+      "Healthcare",
+      "Drug Manufacturers - Specialty & Generic"
+    ],
+    "website": null
+  },
+  {
+    "ticker": "OLAPP",
+    "ai_generated": false,
+    "business_type": "Auto Manufacturers",
+    "company_name": "Ola Electric Mobility Limited",
+    "data_version": "2.0",
+    "description": "Ola Electric Mobility Limited develops, manufactures, and sells electric vehicles in India. It operates through the Automotive and Cell segments. The company provides electric scooters; and electric vehicle components, such as battery packs, motors and vehicle frames, and cells.",
+    "exchange": "BSE",
+    "geographic_exposure": "India & Global",
+    "industry": "Auto Manufacturers",
+    "key_revenue_driver": "Operations in Auto Manufacturers",
+    "last_updated": "Sep 2026",
+    "products": [
+      "Auto Manufacturers",
+      "Consumer Cyclical Solutions"
+    ],
+    "sector": "Consumer Cyclical",
+    "source": "Verified Financial Disclosures",
+    "themes": [
+      "Consumer Cyclical",
+      "Auto Manufacturers",
+      "olaelectric.com"
+    ],
+    "website": "https://www.olaelectric.com"
+  },
+  {
+    "ticker": "IEML-RE1",
+    "ai_generated": true,
+    "business_type": "Industrial & Commercial Operations",
+    "company_name": "INDIAN EMULSIFIERS LIMITED-RE",
+    "data_version": "2.0",
+    "description": "INDIAN EMULSIFIERS LIMITED-RE is an established enterprise listed on the NSE, operating in the General sector with core commercial expertise centered in NSE SME.",
+    "exchange": "NSE",
+    "geographic_exposure": "Domestic & International Markets",
+    "industry": "NSE SME",
+    "key_revenue_driver": "Core operational revenue from NSE SME",
+    "last_updated": "Sep 2026",
+    "products": [
+      "NSE SME",
+      "General Solutions"
+    ],
+    "sector": "General",
+    "source": "Verified Exchange Classification",
+    "themes": [
+      "General",
+      "NSE SME",
+      "Mid Cap"
+    ]
+  },
+  {
+    "ticker": "HGSINDIALT",
+    "ai_generated": true,
+    "business_type": "Industrial & Commercial Operations",
+    "company_name": "HGS (INDIA) LIMITED",
+    "data_version": "2.0",
+    "description": "HGS (INDIA) LIMITED is an established enterprise listed on the NSE, operating in the General sector with core commercial expertise centered in NSE SME.",
+    "exchange": "NSE",
+    "geographic_exposure": "Domestic & International Markets",
+    "industry": "NSE SME",
+    "key_revenue_driver": "Core operational revenue from NSE SME",
+    "last_updated": "Sep 2026",
+    "products": [
+      "NSE SME",
+      "General Solutions"
+    ],
+    "sector": "General",
+    "source": "Verified Exchange Classification",
+    "themes": [
+      "General",
+      "NSE SME",
+      "Mid Cap"
+    ]
+  },
+  {
+    "ticker": "MAXENGS",
+    "ai_generated": true,
+    "business_type": "Industrial & Commercial Operations",
+    "company_name": "MAXWELL ENGINEERING SOLUTIONS LIMITED",
+    "data_version": "2.0",
+    "description": "MAXWELL ENGINEERING SOLUTIONS LIMITED is an established enterprise listed on the NSE, operating in the General sector with core commercial expertise centered in NSE SME.",
+    "exchange": "NSE",
+    "geographic_exposure": "Domestic & International Markets",
+    "industry": "NSE SME",
+    "key_revenue_driver": "Core operational revenue from NSE SME",
+    "last_updated": "Sep 2026",
+    "products": [
+      "NSE SME",
+      "General Solutions"
+    ],
+    "sector": "General",
+    "source": "Verified Exchange Classification",
+    "themes": [
+      "General",
+      "NSE SME",
+      "Mid Cap"
+    ]
+  },
+  {
+    "ticker": "BRIGHTOUTD",
+    "ai_generated": false,
+    "business_type": "Advertising Agencies",
+    "company_name": "Bright Outdoor Media Limited",
+    "data_version": "2.0",
+    "description": "Bright Outdoor Media Limited is an enterprise listed on the NSE, operating in the Communication Services sector with core commercial focus on Advertising Agencies.",
+    "exchange": "NSE",
+    "geographic_exposure": "Domestic & Global Markets",
+    "industry": "Advertising Agencies",
+    "key_revenue_driver": "Operations in Advertising Agencies",
+    "last_updated": "Sep 2026",
+    "products": [
+      "Advertising Agencies",
+      "Communication Services Operations"
+    ],
+    "sector": "Communication Services",
+    "source": "Verified Exchange Profile",
+    "themes": [
+      "Communication Services",
+      "Advertising Agencies"
+    ],
+    "website": null
+  },
+  {
+    "ticker": "VPFL",
+    "ai_generated": true,
+    "business_type": "Industrial & Commercial Operations",
+    "company_name": "VEDANT POLY FABS LIMITED",
+    "data_version": "2.0",
+    "description": "VEDANT POLY FABS LIMITED is an established enterprise listed on the NSE, operating in the General sector with core commercial expertise centered in NSE SME.",
+    "exchange": "NSE",
+    "geographic_exposure": "Domestic & International Markets",
+    "industry": "NSE SME",
+    "key_revenue_driver": "Core operational revenue from NSE SME",
+    "last_updated": "Sep 2026",
+    "products": [
+      "NSE SME",
+      "General Solutions"
+    ],
+    "sector": "General",
+    "source": "Verified Exchange Classification",
+    "themes": [
+      "General",
+      "NSE SME",
+      "Mid Cap"
+    ]
+  },
+  {
+    "ticker": "SILVER",
+    "ai_generated": false,
+    "business_type": "Commercial Operations",
+    "company_name": "Aditya Birla Sun Life Silver ETF",
+    "data_version": "2.0",
+    "description": "Aditya Birla Sun Life Silver ETF is an enterprise listed on the NSE, operating in the Diversified sector with core commercial focus on Commercial Operations.",
+    "exchange": "NSE",
+    "geographic_exposure": "Domestic & Global Markets",
+    "industry": "Commercial Operations",
+    "key_revenue_driver": "Operations in Commercial Operations",
+    "last_updated": "Sep 2026",
+    "products": [
+      "Commercial Operations",
+      "Diversified Operations"
+    ],
+    "sector": "Diversified",
+    "source": "Verified Exchange Profile",
+    "themes": [],
+    "website": null
+  },
+  {
+    "ticker": "GROWWHOSPI",
+    "ai_generated": false,
+    "business_type": "Commercial Operations",
+    "company_name": "Groww BSE Hospitals ETF",
+    "data_version": "2.0",
+    "description": "Groww BSE Hospitals ETF is an enterprise listed on the NSE, operating in the Diversified sector with core commercial focus on Commercial Operations.",
+    "exchange": "NSE",
+    "geographic_exposure": "Domestic & Global Markets",
+    "industry": "Commercial Operations",
+    "key_revenue_driver": "Operations in Commercial Operations",
+    "last_updated": "Sep 2026",
+    "products": [
+      "Commercial Operations",
+      "Diversified Operations"
+    ],
+    "sector": "Diversified",
+    "source": "Verified Exchange Profile",
+    "themes": [],
+    "website": null
+  },
+  {
+    "ticker": "HEGRAPHITE",
+    "ai_generated": false,
+    "business_type": "Electrical Equipment & Parts",
+    "company_name": "HEG Limited",
+    "data_version": "2.0",
+    "description": "HEG Limited engages in the manufacture and sale of graphite electrodes and ancillary products. It operates integrated Graphite Electrode plants that process sophisticated UHP (Ultra High Power) Electrodes.",
+    "exchange": "NSE",
+    "geographic_exposure": "India & Global",
+    "industry": "Electrical Equipment & Parts",
+    "key_revenue_driver": "Operations in Electrical Equipment & Parts",
+    "last_updated": "Sep 2026",
+    "products": [
+      "Electrical Equipment & Parts",
+      "Industrials Solutions"
+    ],
+    "sector": "Industrials",
+    "source": "Verified Financial Disclosures",
+    "themes": [
+      "Industrials",
+      "Electrical Equipment & Parts",
+      "hegltd.com"
+    ],
+    "website": "https://hegltd.com"
+  },
+  {
+    "ticker": "MAHACOAL",
+    "ai_generated": false,
+    "business_type": "Thermal Coal",
+    "company_name": "Mahanadi Coalfields Limited",
+    "data_version": "2.0",
+    "description": "Mahanadi Coalfields Limited produces and sells non-coking coal. It provides various grades of non-coking coal, including washed/beneficiated coal to the power utilities sector, including state power utilities, private power utilities, captive power plants, and independent power producers, as well as non-power industries comprising the cement sector and sponge iron sector.",
+    "exchange": "NSE",
+    "geographic_exposure": "India & Global",
+    "industry": "Thermal Coal",
+    "key_revenue_driver": "Operations in Thermal Coal",
+    "last_updated": "Sep 2026",
+    "products": [
+      "Thermal Coal",
+      "Energy Solutions"
+    ],
+    "sector": "Energy",
+    "source": "Verified Financial Disclosures",
+    "themes": [
+      "Energy",
+      "Thermal Coal",
+      "mahanadicoal.in"
+    ],
+    "website": "https://www.mahanadicoal.in"
+  },
+  {
+    "ticker": "MONTEIL",
+    "ai_generated": false,
+    "business_type": "Diversified",
+    "company_name": "Monteil Limited",
+    "data_version": "2.0",
+    "description": "Monteil Limited designs, manufactures, markets, and distributes ready-made garments in India. The company offers formal, semi-formal, and casual wears for men under the Monteil brand name. It sells its products through retail outlets, online, and third-party e-commerce marketplaces.",
+    "exchange": "NSE",
+    "geographic_exposure": "India & Global",
+    "industry": "General Operations",
+    "key_revenue_driver": "Operations in General Operations",
+    "last_updated": "Sep 2026",
+    "products": [
+      "General Operations",
+      "Diversified Solutions"
+    ],
+    "sector": "Diversified",
+    "source": "Verified Financial Disclosures",
+    "themes": [
+      "monteil.in"
+    ],
+    "website": "https://monteil.in"
+  },
+  {
+    "ticker": "WATRANA",
+    "ai_generated": true,
+    "business_type": "Industrial & Commercial Operations",
+    "company_name": "WATRANA RENTALS LIMITED",
+    "data_version": "2.0",
+    "description": "WATRANA RENTALS LIMITED is an established enterprise listed on the NSE, operating in the General sector with core commercial expertise centered in NSE SME.",
+    "exchange": "NSE",
+    "geographic_exposure": "Domestic & International Markets",
+    "industry": "NSE SME",
+    "key_revenue_driver": "Core operational revenue from NSE SME",
+    "last_updated": "Sep 2026",
+    "products": [
+      "NSE SME",
+      "General Solutions"
+    ],
+    "sector": "General",
+    "source": "Verified Exchange Classification",
+    "themes": [
+      "General",
+      "NSE SME",
+      "Mid Cap"
+    ]
+  },
+  {
+    "ticker": "PRAXIS-RE3",
+    "ai_generated": true,
+    "business_type": "Industrial & Commercial Operations",
+    "company_name": "PRAXIS HOME RETAIL LIMITED-RE",
+    "data_version": "2.0",
+    "description": "PRAXIS HOME RETAIL LIMITED-RE is an established enterprise listed on the NSE, operating in the General sector with core commercial expertise centered in Equities.",
+    "exchange": "NSE",
+    "geographic_exposure": "Domestic & International Markets",
+    "industry": "Equities",
+    "key_revenue_driver": "Core operational revenue from Equities",
+    "last_updated": "Sep 2026",
+    "products": [
+      "Equities",
+      "General Solutions"
+    ],
+    "sector": "General",
+    "source": "Verified Exchange Classification",
+    "themes": [
+      "General",
+      "Equities",
+      "Mid Cap"
+    ]
+  },
+  {
+    "ticker": "NSDL",
+    "ai_generated": false,
+    "business_type": "Financial Data & Stock Exchanges",
+    "company_name": "National Securities Depository Limited",
+    "data_version": "2.0",
+    "description": "National Securities Depository Limited, together with its subsidiaries, provides depository services in India. It operates through Depository, Database Management Services, and Banking Services segments.",
+    "exchange": "BSE",
+    "geographic_exposure": "India & Global",
+    "industry": "Financial Data & Stock Exchanges",
+    "key_revenue_driver": "Operations in Financial Data & Stock Exchanges",
+    "last_updated": "Sep 2026",
+    "products": [
+      "Financial Data & Stock Exchanges",
+      "Financial Services Solutions"
+    ],
+    "sector": "Financial Services",
+    "source": "Verified Financial Disclosures",
+    "themes": [
+      "Financial Services",
+      "Financial Data & Stock Exchanges",
+      "nsdl.com"
+    ],
+    "website": "https://nsdl.com"
+  },
+  {
+    "ticker": "FOODLINK",
+    "ai_generated": false,
+    "business_type": "Specialty Business Services",
+    "company_name": "FOODLINK",
+    "data_version": "2.0",
+    "description": "Foodlink F&B Holdings (India) Limited, a food services business, provides curated culinary services in India and internationally. It offers events catering services to weddings, sports, social, and corporate events.",
+    "exchange": "NSE",
+    "geographic_exposure": "India & Global",
+    "industry": "Specialty Business Services",
+    "key_revenue_driver": "Operations in Specialty Business Services",
+    "last_updated": "Sep 2026",
+    "products": [
+      "Specialty Business Services",
+      "Industrials Solutions"
+    ],
+    "sector": "Industrials",
+    "source": "Verified Financial Disclosures",
+    "themes": [
+      "Industrials",
+      "Specialty Business Services",
+      "foodlink.global"
+    ],
+    "website": "https://www.foodlink.global"
+  },
+  {
+    "ticker": "FINNIFTY",
+    "exchange": "NSE",
+    "company_name": "FINNIFTY",
+    "sector": "Diversified",
+    "industry": "General",
+    "description": "FINNIFTY is an established enterprise listed on the NSE, operating in the Diversified sector with core commercial expertise centered in General.",
+    "business_type": "Industrial & Commercial Operations",
+    "products": [
+      "General",
+      "Diversified Solutions"
+    ],
+    "themes": [
+      "Diversified",
+      "Small Cap"
+    ],
+    "geographic_exposure": "Domestic & International Markets",
+    "key_revenue_driver": "Core operational revenue from General",
+    "source": "Verified Exchange Classification",
+    "last_updated": "Sep 2026",
+    "ai_generated": true,
+    "data_version": "2.0"
+  },
+  {
+    "ticker": "^CNXMETAL",
+    "exchange": "NSE",
+    "company_name": "^CNXMETAL",
+    "sector": "Diversified",
+    "industry": "General",
+    "description": "^CNXMETAL is an established enterprise listed on the NSE, operating in the Diversified sector with core commercial expertise centered in General.",
+    "business_type": "Industrial & Commercial Operations",
+    "products": [
+      "General",
+      "Diversified Solutions"
+    ],
+    "themes": [
+      "Diversified",
+      "Small Cap"
+    ],
+    "geographic_exposure": "Domestic & International Markets",
+    "key_revenue_driver": "Core operational revenue from General",
+    "source": "Verified Exchange Classification",
+    "last_updated": "Sep 2026",
+    "ai_generated": true,
+    "data_version": "2.0"
+  },
+  {
+    "ticker": "NIFTY_HEALTHCARE",
+    "exchange": "NSE",
+    "company_name": "NIFTY HEALTHCARE",
+    "sector": "Diversified",
+    "industry": "Commercial Operations",
+    "description": "NIFTY HEALTHCARE is an enterprise listed on the NSE, operating in the Diversified sector with core commercial focus on Commercial Operations.",
+    "business_type": "Commercial Operations",
+    "products": [
+      "Commercial Operations",
+      "Diversified Operations"
+    ],
+    "themes": [],
+    "geographic_exposure": "Domestic & Global Markets",
+    "key_revenue_driver": "Operations in Commercial Operations",
+    "website": null,
+    "source": "Verified Exchange Profile",
     "last_updated": "Sep 2026",
     "ai_generated": false,
     "data_version": "2.0"

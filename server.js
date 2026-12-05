@@ -366,7 +366,28 @@ DHAN_CONFIG.scripMap['BANKNIFTY'] = { secId: '25', segment: 'IDX_I', instrument:
 DHAN_CONFIG.scripMap['NIFTY BANK'] = { secId: '25', segment: 'IDX_I', instrument: 'INDEX' };
 DHAN_CONFIG.scripMap['^NSEBANK'] = { secId: '25', segment: 'IDX_I', instrument: 'INDEX' };
 DHAN_CONFIG.scripMap['FINNIFTY'] = { secId: '27', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['CNXFINANCE'] = { secId: '27', segment: 'IDX_I', instrument: 'INDEX' };
 DHAN_CONFIG.scripMap['MIDCPNIFTY'] = { secId: '44', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['NIFTYMIDSELECT'] = { secId: '44', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['NIFTY_MID_SELECT'] = { secId: '44', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['CNXAUTO'] = { secId: '14', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['NIFTYPVTBANK'] = { secId: '15', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['CNXFMCG'] = { secId: '28', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['CNXIT'] = { secId: '29', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['CNXMEDIA'] = { secId: '30', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['CNXMETAL'] = { secId: '31', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['CNXPHARMA'] = { secId: '32', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['CNXPSUBANK'] = { secId: '33', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['CNXREALTY'] = { secId: '34', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['NIFTYJR'] = { secId: '38', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['CNXCOMMODITIES'] = { secId: '39', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['CNXENERGY'] = { secId: '42', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['CNXINFRA'] = { secId: '43', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['NIFTYHEALTHCARE'] = { secId: '447', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['NIFTY_HEALTHCARE'] = { secId: '447', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['NIFTY_CONSR_DURBL'] = { secId: '466', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['NIFTYOILANDGAS'] = { secId: '470', segment: 'IDX_I', instrument: 'INDEX' };
+DHAN_CONFIG.scripMap['NIFTY_OIL_AND_GAS'] = { secId: '470', segment: 'IDX_I', instrument: 'INDEX' };
 DHAN_CONFIG.scripMap['TATAMOTORS'] = DHAN_CONFIG.scripMap['TMPV'] || { secId: '3456', segment: 'NSE_EQ', instrument: 'EQUITY' };
 DHAN_CONFIG.scripMap['LTIM'] = DHAN_CONFIG.scripMap['LTM'] || { secId: '17818', segment: 'NSE_EQ', instrument: 'EQUITY' };
 
@@ -1193,9 +1214,10 @@ async function syncMongoInitialData() {
       console.log(`[MongoDB] ✅ Fully synchronized universe stocks with MongoDB Atlas.`);
     }
 
-    const dbUniverse = await universeCol.find({ $or: [{ price: { $gte: 11 } }, { ltp: { $gte: 11 } }] }).toArray();
-    // Clean up any legacy < 11 price or < 500 Cr marketCap stocks from MongoDB if present
+    const dbUniverse = await universeCol.find({ $or: [{ price: { $gte: 11 } }, { ltp: { $gte: 11 } }, { addedFromPrescribed: true }] }).toArray();
+    // Clean up any legacy < 11 price or < 500 Cr marketCap stocks from MongoDB if present (preserve prescribed additions)
     await universeCol.deleteMany({
+      addedFromPrescribed: { $ne: true },
       $or: [
         { $and: [{ $or: [{ price: { $lt: 11 } }, { price: { $exists: false } }, { price: null }] }, { $or: [{ ltp: { $lt: 11 } }, { ltp: { $exists: false } }, { ltp: null }] }] },
         { marketCap: { $lt: 500 }, symbol: { $not: /^(NIFTY|BANKNIFTY|FINNIFTY|MIDCPNIFTY|SENSEX|INDIAVIX|CNX[A-Z]+)(\s*\d+)?$/i } }
@@ -4480,12 +4502,20 @@ const GLOBAL_INDEX_SYMBOL_MAP = {
   'CNXPSUBANK': '^CNXPSUBANK',
   'NIFTY PSU BANK': '^CNXPSUBANK',
   'NIFTY_PVT_BANK': 'NIFTY_PVT_BANK.NS',
+  'NIFTYPVTBANK': 'NIFTY_PVT_BANK.NS',
   'NIFTY_FIN_SERVICE': 'NIFTY_FIN_SERVICE.NS',
+  'CNXFINANCE': 'NIFTY_FIN_SERVICE.NS',
   'NIFTY_HEALTHCARE': 'NIFTY_HEALTHCARE.NS',
+  'NIFTYHEALTHCARE': 'NIFTY_HEALTHCARE.NS',
   'NIFTY_OIL_AND_GAS': 'NIFTY_OIL_AND_GAS.NS',
+  'NIFTYOILANDGAS': 'NIFTY_OIL_AND_GAS.NS',
   'NIFTY_CONSR_DURBL': 'NIFTY_CONSR_DURBL.NS',
   'NIFTY_CHEMICALS': 'NIFTY_CHEMICALS.NS',
   'NIFTY_MIDCAP_100': 'NIFTY_MIDCAP_100.NS',
+  'CNXCOMMODITIES': '^CNXCMDT',
+  'NIFTYMIDSELECT': '^NSEMDCP50',
+  'NIFTY_MID_SELECT': '^NSEMDCP50',
+  'NIFTYJR': '^NSMIDCP',
 
   // High-Volume Ticker Aliases & Mismatched Symbol Mappings
   'HPCL': 'HINDPETRO.NS',
@@ -5109,6 +5139,17 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
         rsScore: (() => {
           const u = getUniverseStocks().find(st => st && st.symbol && st.symbol.toUpperCase().trim() === cleanSymUpper);
           return u && typeof u.rsScore === 'number' ? Number(u.rsScore.toFixed(2)) : null;
+        })(),
+        sector: (() => {
+          const u = getUniverseStocks().find(st => st && st.symbol && st.symbol.toUpperCase().trim() === cleanSymUpper);
+          return u && u.sector ? u.sector : null;
+        })(),
+        sectorRs: (() => {
+          const allU = getUniverseStocks();
+          const u = allU.find(st => st && st.symbol && st.symbol.toUpperCase().trim() === cleanSymUpper);
+          if (!u || !u.sector) return null;
+          const secMap = computeSectorRsMap(allU);
+          return typeof secMap[u.sector] === 'number' ? secMap[u.sector] : null;
         })(),
         candlesCount: allCandles.length,
         candles: allCandles,
@@ -11282,6 +11323,11 @@ const server = http.createServer(async (req, res) => {
       }
 
       // 8b. GET /api/stocks/search?q=:query - Predictive Autocomplete Stock Search
+      if (pathname === '/api/universe/count' && method === 'GET') {
+        const u = getUniverseStocks();
+        return sendJson(res, 200, { success: true, count: u.length });
+      }
+
       if (pathname === '/api/stocks/search' && method === 'GET') {
         const query = (parsedUrl.query.q || '').trim();
         if (!query) {
@@ -12503,6 +12549,24 @@ let eodSyncProgress = { syncedCount: 0, totalCount: 0 };
 // Minervini / IBD-Style RS Score & RS Rating Engine (1-99)
 // Ranks Stocks and Indices in two strictly separate pools
 // -------------------------------------------------------------
+function computeSectorRsMap(universeList) {
+  const list = Array.isArray(universeList) ? universeList : getUniverseStocks();
+  const sums = {};
+  const counts = {};
+  for (const st of list) {
+    if (!st || !st.sector || typeof st.rsRating !== 'number') continue;
+    const sec = String(st.sector).trim();
+    if (!sec) continue;
+    sums[sec] = (sums[sec] || 0) + st.rsRating;
+    counts[sec] = (counts[sec] || 0) + 1;
+  }
+  const map = {};
+  for (const sec of Object.keys(sums)) {
+    if (counts[sec] > 0) map[sec] = Math.round(sums[sec] / counts[sec]);
+  }
+  return map;
+}
+
 let isRsComputeRunning = false;
 async function computeUniverseRsRatings() {
   if (isRsComputeRunning) return { success: false, error: 'RS computation already in progress' };

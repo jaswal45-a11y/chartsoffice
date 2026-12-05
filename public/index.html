@@ -1119,6 +1119,14 @@
               <input type="color" id="global-ray-color-picker" value="#06b6d4" onchange="handleGlobalRayColorChange(this.value)" style="width: 14px; height: 14px; border: 0; padding: 0; cursor: pointer;">
             </div>
 
+            <!-- Sector Name & Sectoral RS Rating -->
+            <span id="chart-sector-rs-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-mono font-semibold bg-dark-bg/80 text-slate-300 border border-dark-border select-none" title="Stock Sector & Sectoral RS Rating (rounded average RS of sector)">
+              <span id="chart-sector-name" class="text-teal-300 truncate max-w-[160px]">--</span>
+              <span class="opacity-40">·</span>
+              <span class="text-slate-400">Sec RS:</span>
+              <span id="chart-sector-rs-val" class="font-bold">--</span>
+            </span>
+
             <!-- Hidden indicators: Still active and configurable via Settings Modal -->
             <div style="display: none;" id="hidden-indicator-controls">
               <input type="checkbox" id="chk-ema10" checked>
@@ -3772,7 +3780,7 @@
   <!-- Client-Side Progressive Candle IndexedDB Cache -->
   <script src="candle-cache.js?v=1.0.2"></script>
   <!-- Application Script -->
-  <script src="app.js?v=3.5.1"></script>
+  <script src="app.js?v=3.5.3"></script>
   <!-- Sticky Synchronized Notes Script -->
   <script src="notes.js?v=3.1.0"></script>
   <!-- Mutual Fund Deals Script -->

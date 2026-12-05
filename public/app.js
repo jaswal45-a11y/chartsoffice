@@ -7879,6 +7879,25 @@ function applyChartPayload(data, cleanSymbol) {
     }
   }
 
+  // Update Sector Name & Sectoral RS badge beside Darvas / Ray
+  const secBadge = document.getElementById('chart-sector-rs-badge');
+  const secNameEl = document.getElementById('chart-sector-name');
+  const secRsEl = document.getElementById('chart-sector-rs-val');
+  if (secBadge && secNameEl && secRsEl) {
+    const secName = data.sector || state.selectedStock?.sector || '';
+    const secRs = typeof data.sectorRs === 'number' ? data.sectorRs : null;
+    secNameEl.textContent = secName || '--';
+    if (secRs !== null) {
+      secRsEl.textContent = secRs;
+      secRsEl.className = `font-bold ${secRs >= 70 ? 'text-emerald-300' : (secRs >= 55 ? 'text-sky-300' : 'text-slate-200')}`;
+      secBadge.title = `${secName || 'Sector'} · Sectoral RS: ${secRs}/99 (avg stock RS)`;
+    } else {
+      secRsEl.textContent = '--';
+      secRsEl.className = 'font-bold text-slate-400';
+      secBadge.title = 'Stock Sector & Sectoral RS Rating';
+    }
+  }
+
   // Acknowledge latest candle date on the chart header
   const chartDatePill = document.getElementById('chart-data-date-pill');
   const chartDateText = document.getElementById('chart-data-date-text');
@@ -8315,8 +8334,32 @@ const MARKET_SEGMENTS = [
   { id: 'mid', label: '📈 Mid Cap (150)', short: 'Mid Cap', approxCount: 150 },
   { id: 'small', label: '🚀 Small Cap (250)', short: 'Small Cap', approxCount: 250 },
   { id: 'micro', label: '🔬 Micro Cap', short: 'Micro Cap', approxCount: 250 },
-  { id: 'universe', label: '🌍 Full Universe (All 3,400+ Stocks)', short: 'Universe', approxCount: 3419 }
+  { id: 'universe', label: '🌍 Full Universe', short: 'Universe', approxCount: 0 }
 ];
+
+async function refreshUniverseScopeCount() {
+  try {
+    const res = await fetch('/api/universe/count');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && typeof data.count === 'number' && data.count > 0) {
+      state.universeCount = data.count;
+      const seg = MARKET_SEGMENTS.find(s => s.id === 'universe');
+      if (seg) {
+        seg.approxCount = data.count;
+        seg.label = `🌍 Full Universe (All ${data.count.toLocaleString()} Stocks)`;
+      }
+      ['pricescan', 'ssrvol', 'darvasw', 'vcpscan'].forEach(p => {
+        if (typeof updateScopePickerLabel === 'function') updateScopePickerLabel(p);
+      });
+    }
+  } catch (e) {}
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', refreshUniverseScopeCount);
+} else {
+  refreshUniverseScopeCount();
+}
 
 function getSelectedScopes(prefix) {
   if (!Array.isArray(state[prefix + 'Scopes'])) {
