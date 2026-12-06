@@ -6143,6 +6143,8 @@ async function scanDarvasEma(targetEma = 10, scope = 'current', stockList = [], 
       }
     } else if (sc === 'fno') {
       targetSymbols.push(...sortedUniverse.filter(u => u.fno && u.symbol !== 'NIFTY' && u.symbol !== 'BANKNIFTY' && u.symbol !== 'FINNIFTY' && u.symbol !== 'MIDCPNIFTY').map(u => ({ symbol: u.symbol, name: u.name, exchange: u.exchange || 'NSE', marketCap: u.marketCap, mcOver1000Cr: u.mcOver1000Cr, mcOver2000Cr: u.mcOver2000Cr })));
+    } else if (sc === 'ipo') {
+      targetSymbols.push(...sortedUniverse.filter(u => u.isIpo).map(u => ({ symbol: u.symbol, name: u.name, exchange: u.exchange || 'NSE', marketCap: u.marketCap, mcOver1000Cr: u.mcOver1000Cr, mcOver2000Cr: u.mcOver2000Cr })));
     } else if (sc === 'large' || sc === 'large_cap') {
       targetSymbols.push(...sortedUniverse.slice(0, 100).map(u => ({ symbol: u.symbol, name: u.name, exchange: u.exchange || 'NSE', marketCap: u.marketCap, mcOver1000Cr: u.mcOver1000Cr, mcOver2000Cr: u.mcOver2000Cr })));
     } else if (sc === 'mid' || sc === 'mid_cap' || sc === 'mc150') {
@@ -6962,6 +6964,10 @@ async function scanVcpPatterns(stageFilter = 'all', scope = 'current', stockList
       targetSymbols = sortedUniverse.filter(u => u.fno && u.symbol !== 'NIFTY' && u.symbol !== 'BANKNIFTY' && u.symbol !== 'FINNIFTY' && u.symbol !== 'MIDCPNIFTY').map(u => ({ symbol: u.symbol, name: u.name, exchange: u.exchange || 'NSE', marketCap: u.marketCap, mcOver1000Cr: u.mcOver1000Cr, mcOver2000Cr: u.mcOver2000Cr }));
       break;
 
+    case 'ipo':
+      targetSymbols = sortedUniverse.filter(u => u.isIpo).map(u => ({ symbol: u.symbol, name: u.name, exchange: u.exchange || 'NSE', marketCap: u.marketCap, mcOver1000Cr: u.mcOver1000Cr, mcOver2000Cr: u.mcOver2000Cr }));
+      break;
+
     case 'universe':
     case 'all':
     default:
@@ -7078,6 +7084,8 @@ async function scanDarvasW(stageFilter = 'all', scope = 'universe', stockList = 
       }
     } else if (sc === 'fno') {
       targetSymbols.push(...sortedUniverse.filter(u => u.fno && u.symbol !== 'NIFTY' && u.symbol !== 'BANKNIFTY' && u.symbol !== 'FINNIFTY' && u.symbol !== 'MIDCPNIFTY').map(u => ({ symbol: u.symbol, name: u.name, exchange: u.exchange || 'NSE', marketCap: u.marketCap, mcOver1000Cr: u.mcOver1000Cr, mcOver2000Cr: u.mcOver2000Cr })));
+    } else if (sc === 'ipo') {
+      targetSymbols.push(...sortedUniverse.filter(u => u.isIpo).map(u => ({ symbol: u.symbol, name: u.name, exchange: u.exchange || 'NSE', marketCap: u.marketCap, mcOver1000Cr: u.mcOver1000Cr, mcOver2000Cr: u.mcOver2000Cr })));
     } else if (sc === 'large' || sc === 'large_cap' || sc === 'nifty100') {
       targetSymbols.push(...sortedUniverse.slice(0, 100).map(u => ({ symbol: u.symbol, name: u.name, exchange: u.exchange || 'NSE', marketCap: u.marketCap, mcOver1000Cr: u.mcOver1000Cr, mcOver2000Cr: u.mcOver2000Cr })));
     } else if (sc === 'nifty50') {
@@ -7119,6 +7127,10 @@ async function scanDarvasW(stageFilter = 'all', scope = 'universe', stockList = 
       universeMap.set(sKey, u);
       universeMap.set(sKey.replace(/\.(NS|BO)$/, ''), u);
     }
+  }
+
+  if (stageFilter === 'ignited') {
+    return await scanIgnited(uniqueList, universeMap, mc1000Set, mc2000Set, scope);
   }
 
   const matches = [];
@@ -7271,6 +7283,293 @@ async function scanDarvasW(stageFilter = 'all', scope = 'universe', stockList = 
 }
 
 // =============================================================
+// IGNITED SCANNER: Daily Darvas Top Cross (Inside->Up) Kept Until Close < Daily 10 EMA
+// =============================================================
+const IGNITED_FILE = path.join(__dirname, 'data', 'ignited_stocks.json');
+let memoryIgnitedMap = null; // Map<symbol, { symbol, ignitionDate, ignitedTop, active: true, updatedAt }>
+
+function evaluateIgnitedState(candles) {
+  if (!Array.isArray(candles) || candles.length < 15) {
+    return { isIgnited: false, ignitionDate: null, ignitedTop: null, ema10: null };
+  }
+  const darvasBox = calculateDarvasBox(candles, 5);
+  const topByDate = new Map((darvasBox.topBox || []).map(b => [b.time, b.value]));
+
+  const k10 = 2 / (10 + 1);
+  const ema10Arr = new Array(candles.length).fill(null);
+  let sum10 = 0;
+  for (let i = 0; i < 10; i++) sum10 += candles[i].close;
+  ema10Arr[9] = sum10 / 10;
+  for (let i = 10; i < candles.length; i++) {
+    ema10Arr[i] = candles[i].close * k10 + ema10Arr[i - 1] * (1 - k10);
+  }
+
+  let isIgnited = false;
+  let ignitionDate = null;
+  let ignitedTop = null;
+
+  for (let i = 10; i < candles.length; i++) {
+    const c = candles[i];
+    const topI = topByDate.get(c.time);
+    const e10 = ema10Arr[i];
+
+    // ENTRY CONDITION: Daily High > Daily Darvas Top (Green line)
+    const ignition = Boolean(topI && topI > 0 && c.high > topI);
+    if (ignition && !isIgnited) {
+      isIgnited = true;
+      ignitionDate = c.time;
+      ignitedTop = topI;
+    }
+
+    // EXIT CONDITION: Completed Daily Close < Daily EMA 10 (strictly <)
+    const exitIgnited = Boolean(e10 && e10 > 0 && c.close < e10);
+    if (isIgnited && exitIgnited) {
+      isIgnited = false;
+      ignitionDate = null;
+      ignitedTop = null;
+    }
+  }
+
+  return {
+    isIgnited,
+    ignitionDate,
+    ignitedTop,
+    ema10: ema10Arr[candles.length - 1]
+  };
+}
+
+async function loadIgnitedMap() {
+  if (memoryIgnitedMap && memoryIgnitedMap.size > 0) return memoryIgnitedMap;
+  const map = new Map();
+  if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
+    try {
+      const docs = await MONGO_CONFIG.db.collection('ignited_stocks').find({ active: true }).toArray();
+      for (const d of docs) {
+        if (d && d.symbol) map.set(String(d.symbol).toUpperCase().trim(), d);
+      }
+    } catch (e) {
+      console.warn('[IGNITED] MongoDB load notice:', e.message);
+    }
+  }
+  if (map.size === 0 && fs.existsSync(IGNITED_FILE)) {
+    try {
+      const arr = JSON.parse(fs.readFileSync(IGNITED_FILE, 'utf8') || '[]');
+      for (const d of arr) {
+        if (d && d.symbol && d.active !== false) map.set(String(d.symbol).toUpperCase().trim(), d);
+      }
+    } catch (_) {}
+  }
+  memoryIgnitedMap = map;
+  return map;
+}
+
+async function persistIgnitedMap(map) {
+  memoryIgnitedMap = map;
+  const list = Array.from(map.values());
+  try {
+    fs.writeFileSync(IGNITED_FILE, JSON.stringify(list, null, 2), 'utf8');
+  } catch (_) {}
+  if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
+    try {
+      const col = MONGO_CONFIG.db.collection('ignited_stocks');
+      const activeSyms = list.map(d => d.symbol);
+      await col.deleteMany(activeSyms.length > 0 ? { symbol: { $nin: activeSyms } } : {});
+      if (list.length > 0) {
+        const ops = list.map(d => ({
+          updateOne: {
+            filter: { symbol: d.symbol },
+            update: { $set: { symbol: d.symbol, ignitionDate: d.ignitionDate, ignitedTop: d.ignitedTop, active: true, updatedAt: d.updatedAt } },
+            upsert: true
+          }
+        }));
+        for (let i = 0; i < ops.length; i += 500) {
+          await col.bulkWrite(ops.slice(i, i + 500), { ordered: false });
+        }
+      }
+    } catch (e) {
+      console.warn('[IGNITED] MongoDB persist notice:', e.message);
+    }
+  }
+}
+
+async function syncIgnitedStocksEod() {
+  if (!MONGO_CONFIG.isConnected || !MONGO_CONFIG.db) return null;
+  const existingMap = await loadIgnitedMap();
+  const universe = getUniverseStocks();
+  const symList = universe.map(u => String(u.symbol || '').toUpperCase().trim()).filter(Boolean);
+  if (symList.length === 0) return existingMap;
+
+  const cutoffStr = new Date(Date.now() - 210 * 86400 * 1000).toISOString().slice(0, 10);
+  const grouped = await MONGO_CONFIG.db.collection('daily_ohlcv').aggregate([
+    { $match: { symbol: { $in: symList }, date: { $gte: cutoffStr }, close: { $gt: 0 } } },
+    { $sort: { symbol: 1, date: 1 } },
+    {
+      $group: {
+        _id: '$symbol',
+        candles: { $push: { time: '$date', open: '$open', high: '$high', low: '$low', close: '$close', volume: '$volume' } }
+      }
+    }
+  ], { allowDiskUse: true }).toArray();
+
+  const nextMap = new Map();
+  const nowIso = new Date().toISOString();
+
+  for (const g of grouped) {
+    const sym = String(g._id || '').toUpperCase().trim();
+    const candles = g.candles || [];
+    if (!sym || candles.length < 15) continue;
+
+    const evalRes = evaluateIgnitedState(candles);
+    const prevRec = existingMap.get(sym);
+    const last = candles[candles.length - 1];
+    const e10 = evalRes.ema10;
+
+    if (prevRec && prevRec.active) {
+      // Retain existing ignited stock unless completed Daily Close < Daily EMA 10
+      const exitIgnited = Boolean(e10 && e10 > 0 && last.close < e10);
+      if (!exitIgnited) {
+        nextMap.set(sym, { ...prevRec, updatedAt: nowIso });
+      }
+    } else if (evalRes.isIgnited) {
+      // Newly ignited on completed daily candles
+      nextMap.set(sym, {
+        symbol: sym,
+        ignitionDate: evalRes.ignitionDate,
+        ignitedTop: evalRes.ignitedTop,
+        active: true,
+        updatedAt: nowIso
+      });
+    }
+  }
+
+  await persistIgnitedMap(nextMap);
+  console.log(`[IGNITED] ✅ Synced persistent Ignited list: ${nextMap.size} active stocks.`);
+  return nextMap;
+}
+
+async function scanIgnited(uniqueList, universeMap, mc1000Set, mc2000Set, scope = 'universe') {
+  if (!MONGO_CONFIG.isConnected || !MONGO_CONFIG.db) {
+    return { success: false, error: 'MongoDB not connected (daily_ohlcv unavailable)', results: [] };
+  }
+
+  let ignitedMap = await loadIgnitedMap();
+  if (ignitedMap.size === 0) {
+    ignitedMap = await syncIgnitedStocksEod();
+  }
+
+  // Intraday entry check during active NSE session: Daily High > Daily Darvas Top adds immediately
+  if (isNSETradingSessionActive()) {
+    const nowIST = new Date(Date.now() + 5.5 * 3600 * 1000);
+    const todayIST = nowIST.toISOString().slice(0, 10);
+    const nowIso = new Date().toISOString();
+    let addedIntraday = false;
+
+    for (const item of uniqueList) {
+      const symKey = (item.symbol || '').toUpperCase().trim().replace(/\.(NS|BO)$/, '');
+      if (!symKey || ignitedMap.has(symKey)) continue;
+      const u = universeMap.get(symKey) || universeMap.get((item.symbol || '').toUpperCase().trim());
+      if (!u) continue;
+
+      const lq = LIVE_QUOTES_CACHE.data[symKey] || quotesCache.get(symKey)?.data || {};
+      const liveHigh = Number(lq.dayHigh || lq.high || u.dayHigh || u.price || u.ltp || 0);
+      const dailyTop = Number(u.darvasGreen_daily || 0);
+
+      if (dailyTop > 0 && liveHigh > dailyTop) {
+        ignitedMap.set(symKey, {
+          symbol: symKey,
+          ignitionDate: todayIST,
+          ignitedTop: dailyTop,
+          active: true,
+          updatedAt: nowIso
+        });
+        addedIntraday = true;
+      }
+    }
+    if (addedIntraday) {
+      await persistIgnitedMap(ignitedMap);
+    }
+  }
+
+  const matches = [];
+
+  for (const item of uniqueList) {
+    const symKey = (item.symbol || '').toUpperCase().trim().replace(/\.(NS|BO)$/, '');
+    if (failedScanSymbols.has(symKey)) continue;
+    const rec = ignitedMap.get(symKey);
+    if (!rec || !rec.active) continue;
+
+    const u = universeMap.get(symKey) || universeMap.get((item.symbol || '').toUpperCase().trim());
+    if (!u) continue;
+
+    const lq = LIVE_QUOTES_CACHE.data[symKey] || quotesCache.get(symKey)?.data || {};
+    const close = Number(lq.price || lq.ltp || u.price || u.ltp || 0);
+    const ema10 = typeof u.ema10 === 'number' ? Number(u.ema10.toFixed(2)) : 0;
+    if (close <= 0 || ema10 <= 0) continue;
+
+    const ema20 = typeof u.ema20 === 'number' ? Number(u.ema20.toFixed(2)) : 0;
+    const ema50 = typeof u.ema50 === 'number' ? Number(u.ema50.toFixed(2)) : null;
+    const ema150 = typeof u.ema150 === 'number' ? Number(u.ema150.toFixed(2)) : null;
+    const dist10Pct = Number((((close - ema10) / ema10) * 100).toFixed(2));
+    const dayLow = Number(lq.dayLow || u.dayLow || close);
+    const stopLoss = Number((Math.min(dayLow, ema10) * 0.985).toFixed(2));
+    const riskPct = Number((((close - stopLoss) / close) * 100).toFixed(2));
+    const target3R = Number((close * (1 + (riskPct * 3) / 100)).toFixed(2));
+    const rvol = typeof u.rvol === 'number' ? Number(u.rvol.toFixed(2)) : 1.0;
+
+    const symUpper = item.symbol.toUpperCase();
+    const isOver2000 = (item.mcOver2000Cr === true) || mc2000Set.has(symUpper) || (typeof item.marketCap === 'number' && item.marketCap >= 2000) || (typeof u.marketCap === 'number' && u.marketCap >= 2000);
+    const isOver1000 = isOver2000 || (item.mcOver1000Cr === true) || mc1000Set.has(symUpper) || (typeof item.marketCap === 'number' && item.marketCap >= 1000) || (typeof u.marketCap === 'number' && u.marketCap >= 1000);
+
+    matches.push({
+      symbol: item.symbol,
+      name: u.name || item.name || item.symbol,
+      exchange: u.exchange || item.exchange || 'NSE',
+      close: Number(close.toFixed(2)),
+      ltp: Number(close.toFixed(2)),
+      changePercent: lq.changePercent ?? u.changePercent ?? item.changePercent ?? 0,
+      stage: 4,
+      stageCode: 'ignited',
+      stageLabel: `🔥 Ignited (${rec.ignitionDate})`,
+      stageBadge: `🔥 IGNITED · ${rec.ignitionDate}`,
+      ignitedDate: rec.ignitionDate,
+      tested10: dayLow <= ema10 * 1.015,
+      ema10,
+      ema20,
+      ema50,
+      ema150,
+      dist10Pct,
+      weeklyTop: Number((rec.ignitedTop || u.darvasGreen_daily || 0).toFixed(2)),
+      weeklyBottom: null,
+      rvol,
+      volume: Number(lq.volume || u.volume || 0),
+      stopLoss,
+      riskPct,
+      target3R,
+      mcOver1000Cr: Boolean(isOver1000),
+      mcOver2000Cr: Boolean(isOver2000),
+      fno: Boolean(u.fno || item.fno),
+      marketCap: u.marketCap || item.marketCap || 0
+    });
+  }
+
+  matches.sort((a, b) => {
+    const dCmp = String(b.ignitedDate || '').localeCompare(String(a.ignitedDate || ''));
+    if (dCmp !== 0) return dCmp;
+    return Math.abs(a.dist10Pct) - Math.abs(b.dist10Pct);
+  });
+
+  return {
+    success: true,
+    totalScanned: uniqueList.length,
+    matchesCount: matches.length,
+    count: matches.length,
+    stage: 'ignited',
+    scope,
+    results: matches
+  };
+}
+
+// =============================================================
 // STRONG START RVOL DASHBOARD (SS_RVOL) SCANNER ENGINE
 // =============================================================
 
@@ -7323,6 +7622,10 @@ async function scanSsRvol(scope = 'current', stockList = [], lookback = 20, inte
 
     case 'fno':
       targetSymbols = sortedUniverse.filter(u => u.fno && u.symbol !== 'NIFTY' && u.symbol !== 'BANKNIFTY' && u.symbol !== 'FINNIFTY' && u.symbol !== 'MIDCPNIFTY').map(u => ({ symbol: u.symbol, name: u.name, exchange: u.exchange || 'NSE', marketCap: u.marketCap, mcOver1000Cr: u.mcOver1000Cr, mcOver2000Cr: u.mcOver2000Cr }));
+      break;
+
+    case 'ipo':
+      targetSymbols = sortedUniverse.filter(u => u.isIpo).map(u => ({ symbol: u.symbol, name: u.name, exchange: u.exchange || 'NSE', marketCap: u.marketCap, mcOver1000Cr: u.mcOver1000Cr, mcOver2000Cr: u.mcOver2000Cr }));
       break;
 
     case 'universe':
@@ -7830,6 +8133,26 @@ function getUserIndicatorPreferences(user) {
       showP: true,
       showBs: true,
       showPv: true
+    },
+    axisLabels: {
+      ema10: true,
+      ema20: true,
+      ema50: true,
+      ema150: true,
+      ema200: true,
+      vwap: true,
+      darvasTop: true,
+      darvasBottom: true,
+      rsi: true,
+      rsiSma: true
+    },
+    rsiSettings: {
+      upper: 70,
+      mid: 50,
+      lower: 30,
+      showRefLabels: false,
+      scaleMin: null,
+      scaleMax: null
     }
   };
 
@@ -7847,7 +8170,9 @@ function getUserIndicatorPreferences(user) {
     colors: { ...defaultPrefs.colors, ...(saved.colors || {}) },
     lineWidths: { ...defaultPrefs.lineWidths, ...(saved.lineWidths || {}) },
     customThemeColors: { ...defaultPrefs.customThemeColors, ...(saved.customThemeColors || {}) },
-    volIntelSettings: { ...defaultPrefs.volIntelSettings, ...(saved.volIntelSettings || {}) }
+    volIntelSettings: { ...defaultPrefs.volIntelSettings, ...(saved.volIntelSettings || {}) },
+    axisLabels: { ...defaultPrefs.axisLabels, ...(saved.axisLabels || {}) },
+    rsiSettings: { ...defaultPrefs.rsiSettings, ...(saved.rsiSettings || {}) }
   };
 }
 
@@ -7867,7 +8192,9 @@ function saveUserIndicatorPreferences(user, preferences) {
     colors: { ...(existing.colors || {}), ...(preferences.colors || {}) },
     lineWidths: { ...(existing.lineWidths || {}), ...(preferences.lineWidths || {}) },
     customThemeColors: { ...(existing.customThemeColors || {}), ...(preferences.customThemeColors || {}) },
-    volIntelSettings: { ...(existing.volIntelSettings || {}), ...(preferences.volIntelSettings || {}) }
+    volIntelSettings: { ...(existing.volIntelSettings || {}), ...(preferences.volIntelSettings || {}) },
+    axisLabels: { ...(existing.axisLabels || {}), ...(preferences.axisLabels || {}) },
+    rsiSettings: { ...(existing.rsiSettings || {}), ...(preferences.rsiSettings || {}) }
   };
 
   const targetUsername = typeof user === 'string' ? user : (user.username || '');
@@ -8648,11 +8975,13 @@ function computeDailyMarketBreadthRecord(targetDate = null) {
   // 2. MidSmall 400 constituent stocks (strictly 400)
   const ms400Stocks = cleanUniverse.filter(s => s.isMidSmall400 === true || (Array.isArray(s.tags) && s.tags.includes('MIDSML400i')));
 
-  // Advances, Declines, 4% Up, 4% Down across clean operating universe
+  // Advances, Declines, 4.5%+ Up, 4.5%+ Down, 52WH, 52WL across clean operating universe
   let advances = 0;
   let declines = 0;
-  let up4pct = 0;
-  let down4pct = 0;
+  let up45pct = 0;
+  let down45pct = 0;
+  let high52wCount = 0;
+  let low52wCount = 0;
 
   // Universe MA counts
   let uAbove10 = 0, uAbove20 = 0, uAbove50 = 0, uAbove150 = 0, uAbove200 = 0;
@@ -8662,11 +8991,18 @@ function computeDailyMarketBreadthRecord(targetDate = null) {
     const chg = typeof s.changePercent === 'number' ? s.changePercent : 0;
     if (chg > 0) advances++;
     else if (chg < 0) declines++;
-    if (chg >= 4.0) up4pct++;
-    if (chg <= -4.0) down4pct++;
+    if (chg >= 4.5) up45pct++;
+    if (chg <= -4.5) down45pct++;
 
     const price = typeof s.price === 'number' && s.price > 0 ? s.price : (typeof s.ltp === 'number' ? s.ltp : 0);
     if (price <= 0) continue;
+
+    const dayH = (typeof s.dayHigh === 'number' && s.dayHigh > 0) ? s.dayHigh : price;
+    const dayL = (typeof s.dayLow === 'number' && s.dayLow > 0) ? s.dayLow : price;
+    const h52 = Number(s.high52w || s.fiftyTwoWeekHigh || 0);
+    const l52 = Number(s.low52w || s.fiftyTwoWeekLow || 0);
+    if (h52 > 0 && Math.max(price, dayH) >= h52) high52wCount++;
+    if (l52 > 0 && Math.min(price, dayL) <= l52) low52wCount++;
 
     if (typeof s.ema10 === 'number' && s.ema10 > 0) { uValid10++; if (price > s.ema10) uAbove10++; }
     if (typeof s.ema20 === 'number' && s.ema20 > 0) { uValid20++; if (price > s.ema20) uAbove20++; }
@@ -8707,23 +9043,28 @@ function computeDailyMarketBreadthRecord(targetDate = null) {
   const msTot150 = msValid150 || ms400Stocks.length || 1;
   const msTot200 = msValid200 || ms400Stocks.length || 1;
 
+  const ratio45 = down45pct > 0
+    ? Math.round((up45pct / down45pct) * 100)
+    : (up45pct > 0 ? up45pct * 100 : 0);
+
   return {
     date: dateStr,
     day: dayName,
     advances,
     declines,
-    up4pct,
-    down4pct,
+    up45pct,
+    down45pct,
+    high52wCount,
+    low52wCount,
+    ratio45,
     universe_pctAbove10: Number(((uAbove10 / uTot10) * 100).toFixed(1)),
     universe_pctAbove20: Number(((uAbove20 / uTot20) * 100).toFixed(1)),
     universe_pctAbove50: Number(((uAbove50 / uTot50) * 100).toFixed(1)),
     universe_pctAbove150: Number(((uAbove150 / uTot150) * 100).toFixed(1)),
-    universe_pctAbove200: Number(((uAbove200 / uTot200) * 100).toFixed(1)),
     ms400_pctAbove10: Number(((msAbove10 / msTot10) * 100).toFixed(1)),
     ms400_pctAbove20: Number(((msAbove20 / msTot20) * 100).toFixed(1)),
     ms400_pctAbove50: Number(((msAbove50 / msTot50) * 100).toFixed(1)),
-    ms400_pctAbove150: Number(((msAbove150 / msTot150) * 100).toFixed(1)),
-    ms400_pctAbove200: Number(((msAbove200 / msTot200) * 100).toFixed(1))
+    ms400_pctAbove150: Number(((msAbove150 / msTot150) * 100).toFixed(1))
   };
 }
 
@@ -8919,7 +9260,7 @@ function calculateMarketBreadth(sectorFilter = 'all') {
       advances: universeAdvances,
       declines: universeDeclines,
       advanceDeclineRatio: universeDeclines > 0 ? Number((universeAdvances / universeDeclines).toFixed(2)) : (universeAdvances > 0 ? 10.0 : 1.0),
-      new52wHighs: latest ? latest.up4pct : (highs52w || 42),
+      new52wHighs: latest ? (latest.high52wCount ?? latest.up45pct ?? 0) : (highs52w || 0),
       new52wLows: latest ? latest.down4pct : (lows52w || 8)
     },
     sentiment: {
@@ -9318,6 +9659,7 @@ async function computeExploreStocksData(forceRefresh = false) {
       symbol,
       name,
       isIndex: Boolean(stk.is_index || isIndexSymbol(symbol)),
+      isIpo: Boolean(stk.isIpo),
       sector: stk.sector || 'General',
       industry: stk.industry || '',
       mcap,
@@ -11270,6 +11612,32 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
+      // 8a2b. POST /api/scan/ignited - Independent Persistent Ignited Scanner (Daily High > DarvasTop, exit Daily Close < 10 EMA)
+      if (pathname === '/api/scan/ignited' && method === 'POST') {
+        const authUser = getAuthenticatedUser(req);
+        if (!authUser) {
+          return sendJson(res, 401, { success: false, error: 'Authentication required. Please log in or register to access the Ignited Scanner.' });
+        }
+
+        try {
+          const body = await parseJsonBody(req);
+          let { scope = 'universe', scopes = [], stockList = [] } = body;
+          const targetScope = (Array.isArray(scopes) && scopes.length > 0) ? scopes : scope;
+          if (String(scope).startsWith('wl_') && (!Array.isArray(stockList) || stockList.length === 0)) {
+            const userWls = getUserWatchlists(authUser);
+            const targetWl = userWls.find(w => w.id === scope);
+            if (targetWl && Array.isArray(targetWl.stocks)) {
+              stockList = targetWl.stocks.map(s => s.symbol);
+            }
+          }
+          const scanResults = await scanDarvasW('ignited', targetScope, stockList);
+          return sendJson(res, 200, scanResults);
+        } catch (scanErr) {
+          console.error('Error during Ignited scan:', scanErr.message);
+          return sendJson(res, 500, { success: false, error: scanErr.message });
+        }
+      }
+
       // 8a2b. POST /api/scan/vcp - Minervini Volatility Contraction Pattern (VCP) Scanner (Registered Users Only)
       if (pathname === '/api/scan/vcp' && method === 'POST') {
         const authUser = getAuthenticatedUser(req);
@@ -11325,7 +11693,8 @@ const server = http.createServer(async (req, res) => {
       // 8b. GET /api/stocks/search?q=:query - Predictive Autocomplete Stock Search
       if (pathname === '/api/universe/count' && method === 'GET') {
         const u = getUniverseStocks();
-        return sendJson(res, 200, { success: true, count: u.length });
+        const ipoCount = u.filter(s => s && s.isIpo).length;
+        return sendJson(res, 200, { success: true, count: u.length, ipoCount });
       }
 
       if (pathname === '/api/stocks/search' && method === 'GET') {
@@ -11572,18 +11941,19 @@ const server = http.createServer(async (req, res) => {
           'Day',
           'Advances',
           'Declines',
-          '4%+ Up',
-          '4%+ Down',
+          '52WH',
+          '52WL',
+          '4.5%+ Up',
+          '4.5%+ Down',
+          '4.5 R',
           'Universe % > 10 MA',
           'Universe % > 20 MA',
           'Universe % > 50 MA',
           'Universe % > 150 MA',
-          'Universe % > 200 MA',
           'MS400 % > 10 MA',
           'MS400 % > 20 MA',
           'MS400 % > 50 MA',
-          'MS400 % > 150 MA',
-          'MS400 % > 200 MA'
+          'MS400 % > 150 MA'
         ];
 
         const rows = history.map(r => [
@@ -11591,18 +11961,19 @@ const server = http.createServer(async (req, res) => {
           r.day,
           r.advances,
           r.declines,
-          r.up4pct,
-          r.down4pct,
+          r.high52wCount ?? 0,
+          r.low52wCount ?? 0,
+          r.up45pct ?? 0,
+          r.down45pct ?? 0,
+          r.ratio45 ?? 0,
           r.universe_pctAbove10,
           r.universe_pctAbove20,
           r.universe_pctAbove50,
           r.universe_pctAbove150,
-          r.universe_pctAbove200,
           r.ms400_pctAbove10,
           r.ms400_pctAbove20,
           r.ms400_pctAbove50,
-          r.ms400_pctAbove150,
-          r.ms400_pctAbove200
+          r.ms400_pctAbove150
         ].join(','));
 
         const csvContent = [headers.join(','), ...rows].join('\r\n');
@@ -12890,6 +13261,7 @@ async function runDailyEodBaselineSync() {
     cachedExploreData = null; // Invalidate explore data cache
     await recordDailyMarketBreadthSnapshot(syncedTradingDate);
     await computeUniverseRsRatings().catch(e => console.warn('[RS-ENGINE] Post-EOD RS notice:', e.message));
+    await syncIgnitedStocksEod().catch(e => console.warn('[IGNITED] Post-EOD sync notice:', e.message));
     console.log(`[EOD-SYNC] Completed! Synchronized ${statusPayload.syncedStocksCount} stocks for ${syncedTradingDate} at ${istTime} IST.`);
   } catch (err) {
     console.error('[EOD-SYNC] Error during EOD sync execution:', err.message);

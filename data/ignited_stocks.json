@@ -1,0 +1,3338 @@
+[
+  {
+    "symbol": "CUPID",
+    "ignitionDate": "2026-11-11",
+    "ignitedTop": 352.85,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8145e"
+  },
+  {
+    "symbol": "BAJAJHLDNG",
+    "ignitionDate": "2026-11-12",
+    "ignitedTop": 11420,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8145f"
+  },
+  {
+    "symbol": "FILATEX",
+    "ignitionDate": "2026-11-17",
+    "ignitedTop": 114.58,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81460"
+  },
+  {
+    "symbol": "MANAKSTEEL",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 132.3,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81461"
+  },
+  {
+    "symbol": "HUHTAMAKI",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 232.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81462"
+  },
+  {
+    "symbol": "GSPCROP",
+    "ignitionDate": "2026-11-25",
+    "ignitedTop": 451.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81463"
+  },
+  {
+    "symbol": "MCX",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 3774,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81464"
+  },
+  {
+    "symbol": "VGUARD",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 311.75,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81465"
+  },
+  {
+    "symbol": "BALRAMCHIN",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 691.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81466"
+  },
+  {
+    "symbol": "ANURAS",
+    "ignitionDate": "2026-11-09",
+    "ignitedTop": 1188,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81467"
+  },
+  {
+    "symbol": "CAMPUS",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 209.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81468"
+  },
+  {
+    "symbol": "PPLPHARMA",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 253.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81469"
+  },
+  {
+    "symbol": "ROUTE",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 439.95,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8146a"
+  },
+  {
+    "symbol": "ZOTA",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 1349,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8146b"
+  },
+  {
+    "symbol": "APOLLOHOSP",
+    "ignitionDate": "2026-10-28",
+    "ignitedTop": 8100,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8146c"
+  },
+  {
+    "symbol": "BBOX",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 950,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8146d"
+  },
+  {
+    "symbol": "FINEORG",
+    "ignitionDate": "2026-11-18",
+    "ignitedTop": 5424,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8146e"
+  },
+  {
+    "symbol": "RATNAVEER",
+    "ignitionDate": "2026-11-23",
+    "ignitedTop": 389.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8146f"
+  },
+  {
+    "symbol": "SKMEGGPROD",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 245.25,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81470"
+  },
+  {
+    "symbol": "SIGMAADV",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 972,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81471"
+  },
+  {
+    "symbol": "BELRISE",
+    "ignitionDate": "2026-11-16",
+    "ignitedTop": 225.8,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81472"
+  },
+  {
+    "symbol": "COFFEEDAY",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 29.23,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81473"
+  },
+  {
+    "symbol": "EVONILE",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 1625,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81474"
+  },
+  {
+    "symbol": "EMUDHRA",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 390,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81475"
+  },
+  {
+    "symbol": "NITINSPIN",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 724.95,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81476"
+  },
+  {
+    "symbol": "SUNTECK",
+    "ignitionDate": "2026-11-05",
+    "ignitedTop": 299.3,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81477"
+  },
+  {
+    "symbol": "GRAPHITE",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 807.7,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81478"
+  },
+  {
+    "symbol": "TRENT",
+    "ignitionDate": "2026-10-30",
+    "ignitedTop": 3004.7,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81479"
+  },
+  {
+    "symbol": "VMART",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 805,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8147a"
+  },
+  {
+    "symbol": "TRITONV",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 1189,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8147b"
+  },
+  {
+    "symbol": "BHEL",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 438.3,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8147c"
+  },
+  {
+    "symbol": "AARTIPHARM",
+    "ignitionDate": "2026-11-12",
+    "ignitedTop": 970,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8147d"
+  },
+  {
+    "symbol": "ARYAMAN",
+    "ignitionDate": "2026-10-27",
+    "ignitedTop": 633.6,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8147e"
+  },
+  {
+    "symbol": "BRAHMVIRAT",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 442,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8147f"
+  },
+  {
+    "symbol": "DBOL",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 153.99,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81480"
+  },
+  {
+    "symbol": "MAFATIND",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 114.77,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81481"
+  },
+  {
+    "symbol": "SANGHVIMOV",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 392,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81482"
+  },
+  {
+    "symbol": "TIMEX",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 766.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81483"
+  },
+  {
+    "symbol": "KOTAKBANK",
+    "ignitionDate": "2026-10-29",
+    "ignitedTop": 453.1,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81484"
+  },
+  {
+    "symbol": "JSWHL",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 11642,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81485"
+  },
+  {
+    "symbol": "AXISBANK",
+    "ignitionDate": "2026-11-06",
+    "ignitedTop": 1293.8,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81486"
+  },
+  {
+    "symbol": "DODLA",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 990.15,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81487"
+  },
+  {
+    "symbol": "TECHNOCRAF",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 533.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81488"
+  },
+  {
+    "symbol": "ACI",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 454.05,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81489"
+  },
+  {
+    "symbol": "ORCHPHARMA",
+    "ignitionDate": "2026-11-16",
+    "ignitedTop": 920.85,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8148a"
+  },
+  {
+    "symbol": "QPOWER",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 1632.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8148b"
+  },
+  {
+    "symbol": "BPLPHARMA",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 2492.8,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8148c"
+  },
+  {
+    "symbol": "COCKERILL",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 7350,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8148d"
+  },
+  {
+    "symbol": "MATRIMONY",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 542.45,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8148e"
+  },
+  {
+    "symbol": "CHOICEIN",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 765.15,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8148f"
+  },
+  {
+    "symbol": "SNOWMAN",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 35,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81490"
+  },
+  {
+    "symbol": "JKLAKSHMI",
+    "ignitionDate": "2026-11-12",
+    "ignitedTop": 484.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81491"
+  },
+  {
+    "symbol": "BHARATSE",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 221.98,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81492"
+  },
+  {
+    "symbol": "FLUOROCHEM",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 5018.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81493"
+  },
+  {
+    "symbol": "SEDEMAC",
+    "ignitionDate": "2026-11-25",
+    "ignitedTop": 3201,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81494"
+  },
+  {
+    "symbol": "TEJASNET",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 436.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81495"
+  },
+  {
+    "symbol": "SANSERA",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 4849.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81496"
+  },
+  {
+    "symbol": "ECLERX",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 1565,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81497"
+  },
+  {
+    "symbol": "TORNTPHARM",
+    "ignitionDate": "2026-11-23",
+    "ignitedTop": 4835,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81498"
+  },
+  {
+    "symbol": "PANACHE",
+    "ignitionDate": "2026-11-06",
+    "ignitedTop": 682.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81499"
+  },
+  {
+    "symbol": "MACPOWER",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 2450,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8149a"
+  },
+  {
+    "symbol": "HAL",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 5119,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8149b"
+  },
+  {
+    "symbol": "LTTS",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 4316.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8149c"
+  },
+  {
+    "symbol": "BOSCHLTD",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 52475,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8149d"
+  },
+  {
+    "symbol": "RUSTOMJEE",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 382,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8149e"
+  },
+  {
+    "symbol": "RELINFRA",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 60.13,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8149f"
+  },
+  {
+    "symbol": "SUDEEPPHRM",
+    "ignitionDate": "2026-11-05",
+    "ignitedTop": 1162.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814a0"
+  },
+  {
+    "symbol": "GODREJCP",
+    "ignitionDate": "2026-11-05",
+    "ignitedTop": 877.35,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814a1"
+  },
+  {
+    "symbol": "INDOMIM",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 1322,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814a2"
+  },
+  {
+    "symbol": "WEALTH",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 844.75,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814a3"
+  },
+  {
+    "symbol": "INOXINDIA",
+    "ignitionDate": "2026-11-17",
+    "ignitedTop": 2008.3,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814a4"
+  },
+  {
+    "symbol": "CUMMINSIND",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 4425.6,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814a5"
+  },
+  {
+    "symbol": "ANDHRSUGAR",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 80.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814a6"
+  },
+  {
+    "symbol": "BDL",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 1132.65,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814a7"
+  },
+  {
+    "symbol": "TIL",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 216.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814a8"
+  },
+  {
+    "symbol": "SHRJAGP",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 710,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814a9"
+  },
+  {
+    "symbol": "DRREDDY",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 1408.3,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814aa"
+  },
+  {
+    "symbol": "NINSYS",
+    "ignitionDate": "2026-11-23",
+    "ignitedTop": 991,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814ab"
+  },
+  {
+    "symbol": "SHYAMMETL",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 1381.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814ac"
+  },
+  {
+    "symbol": "CONSOFINVT",
+    "ignitionDate": "2026-10-29",
+    "ignitedTop": 301.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814ad"
+  },
+  {
+    "symbol": "SHAILY",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 3188.7,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814ae"
+  },
+  {
+    "symbol": "KCP",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 152.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814af"
+  },
+  {
+    "symbol": "SYRMA",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 1535,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814b0"
+  },
+  {
+    "symbol": "AEGISLOG",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 1269,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814b1"
+  },
+  {
+    "symbol": "KABRAEXTRU",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 750,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814b2"
+  },
+  {
+    "symbol": "AHCL",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 28.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814b3"
+  },
+  {
+    "symbol": "URBANCO",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 178,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814b4"
+  },
+  {
+    "symbol": "NIITMTS",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 180,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814b5"
+  },
+  {
+    "symbol": "CHEMPLASTS",
+    "ignitionDate": "2026-11-04",
+    "ignitedTop": 208.85,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814b6"
+  },
+  {
+    "symbol": "UNIENTER",
+    "ignitionDate": "2026-11-25",
+    "ignitedTop": 101,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814b7"
+  },
+  {
+    "symbol": "EIDPARRY",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 674.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814b8"
+  },
+  {
+    "symbol": "MOTILALOFS",
+    "ignitionDate": "2026-11-05",
+    "ignitedTop": 1074.1,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814b9"
+  },
+  {
+    "symbol": "ANANTAM",
+    "ignitionDate": "2026-11-18",
+    "ignitedTop": 103.38,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814ba"
+  },
+  {
+    "symbol": "MTARTECH",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 6086,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814bb"
+  },
+  {
+    "symbol": "SEKURITIND",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 112.24,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814bc"
+  },
+  {
+    "symbol": "AETHER",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 1722.1,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814bd"
+  },
+  {
+    "symbol": "ROSSTECH",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 1603.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814be"
+  },
+  {
+    "symbol": "SBCL",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 1144,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814bf"
+  },
+  {
+    "symbol": "ZETWERK",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 188.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814c0"
+  },
+  {
+    "symbol": "MAGADSUGAR",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 583.95,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814c1"
+  },
+  {
+    "symbol": "CFF",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 1142,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814c2"
+  },
+  {
+    "symbol": "SCPL",
+    "ignitionDate": "2026-11-23",
+    "ignitedTop": 697,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814c3"
+  },
+  {
+    "symbol": "RUNWALENTR",
+    "ignitionDate": "2026-11-19",
+    "ignitedTop": 241.34,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814c4"
+  },
+  {
+    "symbol": "SYNCOMF",
+    "ignitionDate": "2026-11-16",
+    "ignitedTop": 21.58,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814c5"
+  },
+  {
+    "symbol": "ABREL",
+    "ignitionDate": "2026-11-12",
+    "ignitedTop": 1123.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814c6"
+  },
+  {
+    "symbol": "PRANAV",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 86.79,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814c7"
+  },
+  {
+    "symbol": "TATVA",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 1730.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814c8"
+  },
+  {
+    "symbol": "AEROPLANE",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 250.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814c9"
+  },
+  {
+    "symbol": "SGRL",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 677.7,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814ca"
+  },
+  {
+    "symbol": "NETWEB",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 4285,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814cb"
+  },
+  {
+    "symbol": "SUNSHIEL",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 969,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814cc"
+  },
+  {
+    "symbol": "RAINBOW",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 1308.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814cd"
+  },
+  {
+    "symbol": "NIFTYMIDSELECT",
+    "ignitionDate": "2026-11-04",
+    "ignitedTop": 17075.8,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814ce"
+  },
+  {
+    "symbol": "SHK",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 137.61,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814cf"
+  },
+  {
+    "symbol": "MODINSU",
+    "ignitionDate": "2026-11-17",
+    "ignitedTop": 489,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814d0"
+  },
+  {
+    "symbol": "MEESHO",
+    "ignitionDate": "2026-11-05",
+    "ignitedTop": 232.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814d1"
+  },
+  {
+    "symbol": "KARAMTARA",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 395.8,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814d2"
+  },
+  {
+    "symbol": "LAURUSLABS",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 2488,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814d3"
+  },
+  {
+    "symbol": "FORTIS",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 822.55,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814d4"
+  },
+  {
+    "symbol": "SUVEN",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 293.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814d5"
+  },
+  {
+    "symbol": "AEGISVOPAK",
+    "ignitionDate": "2026-11-19",
+    "ignitedTop": 287.99,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814d6"
+  },
+  {
+    "symbol": "SRF",
+    "ignitionDate": "2026-11-20",
+    "ignitedTop": 2535,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814d7"
+  },
+  {
+    "symbol": "INDGN",
+    "ignitionDate": "2026-11-02",
+    "ignitedTop": 607.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814d8"
+  },
+  {
+    "symbol": "PARASHLTH",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 917.45,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814d9"
+  },
+  {
+    "symbol": "MAZDOCK",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 1927.3,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814da"
+  },
+  {
+    "symbol": "REMAGNET",
+    "ignitionDate": "2026-11-25",
+    "ignitedTop": 264.7,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814db"
+  },
+  {
+    "symbol": "NIFTYJR",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 73611.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814dc"
+  },
+  {
+    "symbol": "MOIL",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 225.8,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814dd"
+  },
+  {
+    "symbol": "VIJAYA",
+    "ignitionDate": "2026-11-18",
+    "ignitedTop": 1505,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814de"
+  },
+  {
+    "symbol": "AMBER",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 6980,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814df"
+  },
+  {
+    "symbol": "AGIIL",
+    "ignitionDate": "2026-11-02",
+    "ignitedTop": 258.8,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814e0"
+  },
+  {
+    "symbol": "SHREEJISPG",
+    "ignitionDate": "2026-10-29",
+    "ignitedTop": 847.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814e1"
+  },
+  {
+    "symbol": "SAATVIKGL",
+    "ignitionDate": "2026-11-25",
+    "ignitedTop": 378.65,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814e2"
+  },
+  {
+    "symbol": "EPACKPEB",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 213.74,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814e3"
+  },
+  {
+    "symbol": "WELCORP",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 2319.2,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814e4"
+  },
+  {
+    "symbol": "HALDYNGL",
+    "ignitionDate": "2026-11-20",
+    "ignitedTop": 145,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814e5"
+  },
+  {
+    "symbol": "ELEVATE",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 323.65,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814e6"
+  },
+  {
+    "symbol": "DEEPAKFERT",
+    "ignitionDate": "2026-11-17",
+    "ignitedTop": 1421,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814e7"
+  },
+  {
+    "symbol": "WEL",
+    "ignitionDate": "2026-11-19",
+    "ignitedTop": 79.06,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814e8"
+  },
+  {
+    "symbol": "BEML",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 2236,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814e9"
+  },
+  {
+    "symbol": "KELLTONTEC",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 12.48,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814ea"
+  },
+  {
+    "symbol": "ORBTEXP",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 252,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814eb"
+  },
+  {
+    "symbol": "GLAND",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 3429,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814ec"
+  },
+  {
+    "symbol": "JPL",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 1414,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814ed"
+  },
+  {
+    "symbol": "JAYNECOIND",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 92.95,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814ee"
+  },
+  {
+    "symbol": "ACUTAAS",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 4130,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814ef"
+  },
+  {
+    "symbol": "INDIQUBE",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 194.23,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814f0"
+  },
+  {
+    "symbol": "BLS",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 232.93,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814f1"
+  },
+  {
+    "symbol": "WOCKPHARMA",
+    "ignitionDate": "2026-11-05",
+    "ignitedTop": 1960.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814f2"
+  },
+  {
+    "symbol": "SHADOWFAX",
+    "ignitionDate": "2026-11-17",
+    "ignitedTop": 301.75,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814f3"
+  },
+  {
+    "symbol": "GESHIP",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 1582,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814f4"
+  },
+  {
+    "symbol": "GOKEX",
+    "ignitionDate": "2026-11-20",
+    "ignitedTop": 755.6,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814f5"
+  },
+  {
+    "symbol": "VEEGALAND",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 148.7,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814f6"
+  },
+  {
+    "symbol": "DWARKESH",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 46.72,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814f7"
+  },
+  {
+    "symbol": "INDIGOPNTS",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 1009,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814f8"
+  },
+  {
+    "symbol": "RACLGEAR",
+    "ignitionDate": "2026-11-05",
+    "ignitedTop": 1439.8,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814f9"
+  },
+  {
+    "symbol": "CARRARO",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 514.95,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814fa"
+  },
+  {
+    "symbol": "INDNIPPON",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 1275.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814fb"
+  },
+  {
+    "symbol": "NRBBEARING",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 488.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814fc"
+  },
+  {
+    "symbol": "YATHARTH",
+    "ignitionDate": "2026-11-25",
+    "ignitedTop": 1129.55,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814fd"
+  },
+  {
+    "symbol": "ORIENTHOT",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 184.7,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814fe"
+  },
+  {
+    "symbol": "SIKA",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 934.95,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd814ff"
+  },
+  {
+    "symbol": "AURUM",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 223,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81500"
+  },
+  {
+    "symbol": "CNXREALTY",
+    "ignitionDate": "2026-11-05",
+    "ignitedTop": 878.2,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81501"
+  },
+  {
+    "symbol": "DLF",
+    "ignitionDate": "2026-10-29",
+    "ignitedTop": 685.85,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81502"
+  },
+  {
+    "symbol": "JINDRILL",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 533.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81503"
+  },
+  {
+    "symbol": "TCPLPACK",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 4681.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81504"
+  },
+  {
+    "symbol": "JYOTICNC",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 1110.2,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81505"
+  },
+  {
+    "symbol": "ACE",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 1258,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81506"
+  },
+  {
+    "symbol": "DHOOTTRANS",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 1708.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81507"
+  },
+  {
+    "symbol": "CRAFTSMAN",
+    "ignitionDate": "2026-11-18",
+    "ignitedTop": 11353,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81508"
+  },
+  {
+    "symbol": "BLSPOLY",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 303.7,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81509"
+  },
+  {
+    "symbol": "KUANTUM",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 68.88,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8150a"
+  },
+  {
+    "symbol": "DOMS",
+    "ignitionDate": "2026-11-19",
+    "ignitedTop": 2115.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8150b"
+  },
+  {
+    "symbol": "NEPHROPLUS",
+    "ignitionDate": "2026-11-13",
+    "ignitedTop": 639.6,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8150c"
+  },
+  {
+    "symbol": "TRIVENI",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 255.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8150d"
+  },
+  {
+    "symbol": "NSIL",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 5142.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8150e"
+  },
+  {
+    "symbol": "TIMETECHNO",
+    "ignitionDate": "2026-11-09",
+    "ignitedTop": 188.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8150f"
+  },
+  {
+    "symbol": "KRN",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 1056.6,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81510"
+  },
+  {
+    "symbol": "SANOFICONR",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 3643.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81511"
+  },
+  {
+    "symbol": "ZIMLAB",
+    "ignitionDate": "2026-11-19",
+    "ignitedTop": 145.08,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81512"
+  },
+  {
+    "symbol": "AONESTEELS",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 496,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81513"
+  },
+  {
+    "symbol": "HINDOILEXP",
+    "ignitionDate": "2026-11-12",
+    "ignitedTop": 178,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81514"
+  },
+  {
+    "symbol": "ANTHEM",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 989.1,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81515"
+  },
+  {
+    "symbol": "SCILAL",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 37.8,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81516"
+  },
+  {
+    "symbol": "EIMCOELECO",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 2740,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81517"
+  },
+  {
+    "symbol": "BIOCON",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 375.45,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81518"
+  },
+  {
+    "symbol": "KALAMANDIR",
+    "ignitionDate": "2026-11-05",
+    "ignitedTop": 81.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81519"
+  },
+  {
+    "symbol": "NAVINFLUOR",
+    "ignitionDate": "2026-10-28",
+    "ignitedTop": 8605,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8151a"
+  },
+  {
+    "symbol": "EIHOTEL",
+    "ignitionDate": "2026-11-13",
+    "ignitedTop": 318.65,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8151b"
+  },
+  {
+    "symbol": "SANGAMIND",
+    "ignitionDate": "2026-11-12",
+    "ignitedTop": 647,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8151c"
+  },
+  {
+    "symbol": "BAJAJHCARE",
+    "ignitionDate": "2026-11-25",
+    "ignitedTop": 330,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8151d"
+  },
+  {
+    "symbol": "NBIFIN",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 1840,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8151e"
+  },
+  {
+    "symbol": "ALLDIGI",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 841.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8151f"
+  },
+  {
+    "symbol": "CIEINDIA",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 380,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81520"
+  },
+  {
+    "symbol": "ENRIN",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 3222.3,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81521"
+  },
+  {
+    "symbol": "IMPAL",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 1032.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81522"
+  },
+  {
+    "symbol": "KNAGRI",
+    "ignitionDate": "2026-11-20",
+    "ignitedTop": 224.99,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81523"
+  },
+  {
+    "symbol": "RKFORGE",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 804,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81524"
+  },
+  {
+    "symbol": "SENORES",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 1227,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81525"
+  },
+  {
+    "symbol": "NCLIND",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 174.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81526"
+  },
+  {
+    "symbol": "SAMBHV",
+    "ignitionDate": "2026-11-23",
+    "ignitedTop": 178.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81527"
+  },
+  {
+    "symbol": "RAYMOND",
+    "ignitionDate": "2026-11-17",
+    "ignitedTop": 1199.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81528"
+  },
+  {
+    "symbol": "VELJAN",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 2062.2,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81529"
+  },
+  {
+    "symbol": "ARFIN",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 96.6,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8152a"
+  },
+  {
+    "symbol": "AUROPHARMA",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 1859.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8152b"
+  },
+  {
+    "symbol": "SWARAJ",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 375.45,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8152c"
+  },
+  {
+    "symbol": "MIIL",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 717.85,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8152d"
+  },
+  {
+    "symbol": "DATAPATTNS",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 4324.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8152e"
+  },
+  {
+    "symbol": "MOL",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 58.49,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8152f"
+  },
+  {
+    "symbol": "MADRASFERT",
+    "ignitionDate": "2026-11-11",
+    "ignitedTop": 60,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81530"
+  },
+  {
+    "symbol": "IVALUE",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 239.67,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81531"
+  },
+  {
+    "symbol": "BANKBARODA",
+    "ignitionDate": "2026-10-29",
+    "ignitedTop": 240.99,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81532"
+  },
+  {
+    "symbol": "KAMAHOLD",
+    "ignitionDate": "2026-11-18",
+    "ignitedTop": 2250,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81533"
+  },
+  {
+    "symbol": "CMPDI",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 196.95,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81534"
+  },
+  {
+    "symbol": "SASKEN",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 1992.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81535"
+  },
+  {
+    "symbol": "TSFINV",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 440,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81536"
+  },
+  {
+    "symbol": "KAPSTON",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 556.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81537"
+  },
+  {
+    "symbol": "ANGELONE",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 379.15,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81538"
+  },
+  {
+    "symbol": "CORDELIA",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 95.2,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81539"
+  },
+  {
+    "symbol": "TPLPLASTEH",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 75.98,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8153a"
+  },
+  {
+    "symbol": "UNIVPHOTO",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 505,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8153b"
+  },
+  {
+    "symbol": "GCSL",
+    "ignitionDate": "2026-10-22",
+    "ignitedTop": 616.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8153c"
+  },
+  {
+    "symbol": "RUBICON",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 1777.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8153d"
+  },
+  {
+    "symbol": "MASTERTR",
+    "ignitionDate": "2026-11-17",
+    "ignitedTop": 82,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8153e"
+  },
+  {
+    "symbol": "GREAVESCOT",
+    "ignitionDate": "2026-11-17",
+    "ignitedTop": 240.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8153f"
+  },
+  {
+    "symbol": "SFCTECH",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 486.8,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81540"
+  },
+  {
+    "symbol": "SPORTKING",
+    "ignitionDate": "2026-11-23",
+    "ignitedTop": 231.38,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81541"
+  },
+  {
+    "symbol": "MARSONS",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 172.78,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81542"
+  },
+  {
+    "symbol": "NEOGEN",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 2970,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81543"
+  },
+  {
+    "symbol": "DALMIASUG",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 502.1,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81544"
+  },
+  {
+    "symbol": "UBL",
+    "ignitionDate": "2026-11-19",
+    "ignitedTop": 1246.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81545"
+  },
+  {
+    "symbol": "NAHARSPING",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 274,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81546"
+  },
+  {
+    "symbol": "EICHERMOT",
+    "ignitionDate": "2026-11-03",
+    "ignitedTop": 7438.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81547"
+  },
+  {
+    "symbol": "SBC",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 71.29,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81548"
+  },
+  {
+    "symbol": "MGEL",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 18.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81549"
+  },
+  {
+    "symbol": "BEL",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 406.7,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8154a"
+  },
+  {
+    "symbol": "UTTAMSUGAR",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 387.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8154b"
+  },
+  {
+    "symbol": "PROSTARM",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 140.18,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8154c"
+  },
+  {
+    "symbol": "POLICYBZR",
+    "ignitionDate": "2026-11-25",
+    "ignitedTop": 1121.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8154d"
+  },
+  {
+    "symbol": "SHARDAMOTR",
+    "ignitionDate": "2026-11-17",
+    "ignitedTop": 1024.95,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8154e"
+  },
+  {
+    "symbol": "CNXPHARMA",
+    "ignitionDate": "2026-10-30",
+    "ignitedTop": 27255.05,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8154f"
+  },
+  {
+    "symbol": "ARVSMART",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 648.15,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81550"
+  },
+  {
+    "symbol": "AVTNPL",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 108.45,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81551"
+  },
+  {
+    "symbol": "FRONTSP",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 1549,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81552"
+  },
+  {
+    "symbol": "MANKIND",
+    "ignitionDate": "2026-11-05",
+    "ignitedTop": 2549,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81553"
+  },
+  {
+    "symbol": "BANKNIFTY",
+    "ignitionDate": "2026-11-05",
+    "ignitedTop": 56065.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81554"
+  },
+  {
+    "symbol": "BALAMINES",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 1984,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81555"
+  },
+  {
+    "symbol": "PRIMESECU",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 318.95,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81556"
+  },
+  {
+    "symbol": "PDSL",
+    "ignitionDate": "2026-11-03",
+    "ignitedTop": 351.6,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81557"
+  },
+  {
+    "symbol": "RHIM",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 358.95,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81558"
+  },
+  {
+    "symbol": "BAFNAPH",
+    "ignitionDate": "2026-11-25",
+    "ignitedTop": 501.65,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81559"
+  },
+  {
+    "symbol": "STUDDS",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 420.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8155a"
+  },
+  {
+    "symbol": "PRESTIGE",
+    "ignitionDate": "2026-11-03",
+    "ignitedTop": 1505,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8155b"
+  },
+  {
+    "symbol": "RSL",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 174.52,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8155c"
+  },
+  {
+    "symbol": "SHREMINVIT",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 107.95,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8155d"
+  },
+  {
+    "symbol": "CONTROLPR",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 626.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8155e"
+  },
+  {
+    "symbol": "UNOMINDA",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 1409.7,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8155f"
+  },
+  {
+    "symbol": "TRIVENIPT",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 497,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81560"
+  },
+  {
+    "symbol": "ETERNAL",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 378,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81561"
+  },
+  {
+    "symbol": "GROWW",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 233.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81562"
+  },
+  {
+    "symbol": "MAXHEALTH",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 1107.7,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81563"
+  },
+  {
+    "symbol": "SIGNATURE",
+    "ignitionDate": "2026-11-05",
+    "ignitedTop": 751.55,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81564"
+  },
+  {
+    "symbol": "NIFTY",
+    "ignitionDate": "2026-11-02",
+    "ignitedTop": 23175.25,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81565"
+  },
+  {
+    "symbol": "RPEL",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 2050.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81566"
+  },
+  {
+    "symbol": "EPIGRAL",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 962.75,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81567"
+  },
+  {
+    "symbol": "ASHIKAG",
+    "ignitionDate": "2026-11-20",
+    "ignitedTop": 389.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81568"
+  },
+  {
+    "symbol": "LMW",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 17919,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81569"
+  },
+  {
+    "symbol": "ABBOTINDIA",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 27450,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8156a"
+  },
+  {
+    "symbol": "UNITECH",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 4.2,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8156b"
+  },
+  {
+    "symbol": "TINNARUBR",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 993.3,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8156c"
+  },
+  {
+    "symbol": "ABB",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 7120,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8156d"
+  },
+  {
+    "symbol": "FOSECOIND",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 6423.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8156e"
+  },
+  {
+    "symbol": "THOMASCOOK",
+    "ignitionDate": "2026-11-11",
+    "ignitedTop": 105.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8156f"
+  },
+  {
+    "symbol": "SHINDL",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 160,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81570"
+  },
+  {
+    "symbol": "KECL",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 115.57,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81571"
+  },
+  {
+    "symbol": "STEL",
+    "ignitionDate": "2026-11-05",
+    "ignitedTop": 544.05,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81572"
+  },
+  {
+    "symbol": "RPTECH",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 667.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81573"
+  },
+  {
+    "symbol": "TI",
+    "ignitionDate": "2026-11-25",
+    "ignitedTop": 560.2,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81574"
+  },
+  {
+    "symbol": "NSE",
+    "ignitionDate": "2026-10-27",
+    "ignitedTop": 1785,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81575"
+  },
+  {
+    "symbol": "CNXFINANCE",
+    "ignitionDate": "2026-11-04",
+    "ignitedTop": 25429.85,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81576"
+  },
+  {
+    "symbol": "NH",
+    "ignitionDate": "2026-11-20",
+    "ignitedTop": 1952.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81577"
+  },
+  {
+    "symbol": "AKUMS",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 806.45,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81578"
+  },
+  {
+    "symbol": "CAPINVIT",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 81.84,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81579"
+  },
+  {
+    "symbol": "DMART",
+    "ignitionDate": "2026-11-25",
+    "ignitedTop": 3484.1,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8157a"
+  },
+  {
+    "symbol": "VIKRAMSOLR",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 146,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8157b"
+  },
+  {
+    "symbol": "MARICO",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 925,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8157c"
+  },
+  {
+    "symbol": "SPAL",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 985.8,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8157d"
+  },
+  {
+    "symbol": "OBEROIRLTY",
+    "ignitionDate": "2026-11-25",
+    "ignitedTop": 1882.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8157e"
+  },
+  {
+    "symbol": "KOPRAN",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 303.49,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8157f"
+  },
+  {
+    "symbol": "HEGAM",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 317.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81580"
+  },
+  {
+    "symbol": "BSE",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 4003.3,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81581"
+  },
+  {
+    "symbol": "TEXRAIL",
+    "ignitionDate": "2026-11-25",
+    "ignitedTop": 115.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81582"
+  },
+  {
+    "symbol": "JAYBARMARU",
+    "ignitionDate": "2026-11-20",
+    "ignitedTop": 130.28,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81583"
+  },
+  {
+    "symbol": "SONA",
+    "ignitionDate": "2026-11-03",
+    "ignitedTop": 102,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81584"
+  },
+  {
+    "symbol": "KITEX",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 138.99,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81585"
+  },
+  {
+    "symbol": "ITCHOTELS",
+    "ignitionDate": "2026-10-26",
+    "ignitedTop": 163.41,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81586"
+  },
+  {
+    "symbol": "JYOTHYLAB",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 205.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81587"
+  },
+  {
+    "symbol": "RSWM",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 205.59,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81588"
+  },
+  {
+    "symbol": "TFCILTD",
+    "ignitionDate": "2026-11-03",
+    "ignitedTop": 161.95,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81589"
+  },
+  {
+    "symbol": "ZENSARTECH",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 557,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8158a"
+  },
+  {
+    "symbol": "MOMSBELIEF",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 307.88,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8158b"
+  },
+  {
+    "symbol": "GLENMARK",
+    "ignitionDate": "2026-11-04",
+    "ignitedTop": 2482.6,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8158c"
+  },
+  {
+    "symbol": "SETL",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 368.8,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8158d"
+  },
+  {
+    "symbol": "KOLTEPATIL",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 454,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8158e"
+  },
+  {
+    "symbol": "ARIS",
+    "ignitionDate": "2026-11-19",
+    "ignitedTop": 147.75,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8158f"
+  },
+  {
+    "symbol": "STYLEBAAZA",
+    "ignitionDate": "2026-11-09",
+    "ignitedTop": 416.7,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81590"
+  },
+  {
+    "symbol": "SOBHA",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 1317.3,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81591"
+  },
+  {
+    "symbol": "QUICKHEAL",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 156.18,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81592"
+  },
+  {
+    "symbol": "HINDUNILVR",
+    "ignitionDate": "2026-11-03",
+    "ignitedTop": 1926.8,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81593"
+  },
+  {
+    "symbol": "JLHL",
+    "ignitionDate": "2026-11-20",
+    "ignitedTop": 296,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81594"
+  },
+  {
+    "symbol": "SAFARI",
+    "ignitionDate": "2026-11-20",
+    "ignitedTop": 1422,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81595"
+  },
+  {
+    "symbol": "LUPIN",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 2062.1,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81596"
+  },
+  {
+    "symbol": "ONEPOINT",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 78.21,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81597"
+  },
+  {
+    "symbol": "PETRONET",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 336.3,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81598"
+  },
+  {
+    "symbol": "MANIPALHOS",
+    "ignitionDate": "2026-11-09",
+    "ignitedTop": 673.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd81599"
+  },
+  {
+    "symbol": "SUBEXLTD",
+    "ignitionDate": "2026-11-23",
+    "ignitedTop": 18.3,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8159a"
+  },
+  {
+    "symbol": "VAML",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 407.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8159b"
+  },
+  {
+    "symbol": "MOSCHIP",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 175.94,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8159c"
+  },
+  {
+    "symbol": "POWERMECH",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 2468.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8159d"
+  },
+  {
+    "symbol": "SYSTMTXC",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 83,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8159e"
+  },
+  {
+    "symbol": "DELHIVERY",
+    "ignitionDate": "2026-11-05",
+    "ignitedTop": 424.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd8159f"
+  },
+  {
+    "symbol": "NHPC",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 77.11,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815a0"
+  },
+  {
+    "symbol": "PWL",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 141.1,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815a1"
+  },
+  {
+    "symbol": "PRECWIRE",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 402.2,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815a2"
+  },
+  {
+    "symbol": "ICIL",
+    "ignitionDate": "2026-11-03",
+    "ignitedTop": 476.25,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815a3"
+  },
+  {
+    "symbol": "IGIL",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 453.65,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815a4"
+  },
+  {
+    "symbol": "AVADHSUGAR",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 888.8,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815a5"
+  },
+  {
+    "symbol": "DIVISLAB",
+    "ignitionDate": "2026-10-28",
+    "ignitedTop": 9660,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815a6"
+  },
+  {
+    "symbol": "SIGACHI",
+    "ignitionDate": "2026-11-20",
+    "ignitedTop": 29,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815a7"
+  },
+  {
+    "symbol": "RENUKA",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 19.25,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815a8"
+  },
+  {
+    "symbol": "ANANDRATHI",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 2410,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815a9"
+  },
+  {
+    "symbol": "GREENPANEL",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 157.79,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815aa"
+  },
+  {
+    "symbol": "HUBTOWN",
+    "ignitionDate": "2026-11-25",
+    "ignitedTop": 195.14,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815ab"
+  },
+  {
+    "symbol": "ICICIBANK",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 1616,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815ac"
+  },
+  {
+    "symbol": "GREENLAM",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 240,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815ad"
+  },
+  {
+    "symbol": "NAHARINDUS",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 130.99,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815ae"
+  },
+  {
+    "symbol": "SHALPAINTS",
+    "ignitionDate": "2026-11-11",
+    "ignitedTop": 83.69,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815af"
+  },
+  {
+    "symbol": "SUNSHINE",
+    "ignitionDate": "2026-11-16",
+    "ignitedTop": 481,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815b0"
+  },
+  {
+    "symbol": "DHANBANK",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 44.74,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815b1"
+  },
+  {
+    "symbol": "GFLLIMITED",
+    "ignitionDate": "2026-11-19",
+    "ignitedTop": 59.49,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815b2"
+  },
+  {
+    "symbol": "SYNGENE",
+    "ignitionDate": "2026-10-28",
+    "ignitedTop": 405.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815b3"
+  },
+  {
+    "symbol": "SPMLINFRA",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 141.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815b4"
+  },
+  {
+    "symbol": "HDFCBANK",
+    "ignitionDate": "2026-11-04",
+    "ignitedTop": 734.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815b5"
+  },
+  {
+    "symbol": "ZENTEC",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 1794.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815b6"
+  },
+  {
+    "symbol": "PROZONER",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 56.87,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815b7"
+  },
+  {
+    "symbol": "SUKHJITS",
+    "ignitionDate": "2026-11-17",
+    "ignitedTop": 160,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815b8"
+  },
+  {
+    "symbol": "REDTAPE",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 110.81,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815b9"
+  },
+  {
+    "symbol": "MAXESTATES",
+    "ignitionDate": "2026-11-09",
+    "ignitedTop": 530.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815ba"
+  },
+  {
+    "symbol": "POWERINDIA",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 32250,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815bb"
+  },
+  {
+    "symbol": "FINNIFTY",
+    "ignitionDate": "2026-11-04",
+    "ignitedTop": 25429.85,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815bc"
+  },
+  {
+    "symbol": "STARHEALTH",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 581.1,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815bd"
+  },
+  {
+    "symbol": "HMAAGRO",
+    "ignitionDate": "2026-11-20",
+    "ignitedTop": 30.1,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815be"
+  },
+  {
+    "symbol": "DHAMPURSUG",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 176,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815bf"
+  },
+  {
+    "symbol": "JUSTDIAL",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 700,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815c0"
+  },
+  {
+    "symbol": "CHALET",
+    "ignitionDate": "2026-11-23",
+    "ignitedTop": 839.7,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815c1"
+  },
+  {
+    "symbol": "GHCLTEXTIL",
+    "ignitionDate": "2026-11-05",
+    "ignitedTop": 125.75,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815c2"
+  },
+  {
+    "symbol": "BLUEDART",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 4620.3,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815c3"
+  },
+  {
+    "symbol": "SHALBY",
+    "ignitionDate": "2026-11-25",
+    "ignitedTop": 129.79,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815c4"
+  },
+  {
+    "symbol": "LEAPIND",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 136.3,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815c5"
+  },
+  {
+    "symbol": "STEAMHOUSE",
+    "ignitionDate": "2026-11-12",
+    "ignitedTop": 151.71,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815c6"
+  },
+  {
+    "symbol": "ABINFRA",
+    "ignitionDate": "2026-11-23",
+    "ignitedTop": 13.15,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815c7"
+  },
+  {
+    "symbol": "RAMCOIND",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 322.95,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815c8"
+  },
+  {
+    "symbol": "FREDUN",
+    "ignitionDate": "2026-11-04",
+    "ignitedTop": 1483.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815c9"
+  },
+  {
+    "symbol": "SONACOMS",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 934.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815ca"
+  },
+  {
+    "symbol": "METROPOLIS",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 591,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815cb"
+  },
+  {
+    "symbol": "DYNAMATECH",
+    "ignitionDate": "2026-11-18",
+    "ignitedTop": 13394,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815cc"
+  },
+  {
+    "symbol": "KSHINTL",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 1091.8,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815cd"
+  },
+  {
+    "symbol": "MAHSCOOTER",
+    "ignitionDate": "2026-11-23",
+    "ignitedTop": 12500,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815ce"
+  },
+  {
+    "symbol": "HATSUN",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 1092.7,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815cf"
+  },
+  {
+    "symbol": "COHANCE",
+    "ignitionDate": "2026-11-23",
+    "ignitedTop": 475.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815d0"
+  },
+  {
+    "symbol": "TATAINVEST",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 618.35,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815d1"
+  },
+  {
+    "symbol": "GLAXO",
+    "ignitionDate": "2026-11-09",
+    "ignitedTop": 2573.2,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815d2"
+  },
+  {
+    "symbol": "PTCIL",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 25415,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815d3"
+  },
+  {
+    "symbol": "BANKINDIA",
+    "ignitionDate": "2026-11-09",
+    "ignitedTop": 140.49,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815d4"
+  },
+  {
+    "symbol": "MAHABANK",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 100.7,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815d5"
+  },
+  {
+    "symbol": "LODHA",
+    "ignitionDate": "2026-11-05",
+    "ignitedTop": 1177.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815d6"
+  },
+  {
+    "symbol": "ABDL",
+    "ignitionDate": "2026-11-11",
+    "ignitedTop": 728.4,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815d7"
+  },
+  {
+    "symbol": "NESCO",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 1073.65,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815d8"
+  },
+  {
+    "symbol": "PARAS",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 1329.3,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815d9"
+  },
+  {
+    "symbol": "HINDWAREAP",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 180,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815da"
+  },
+  {
+    "symbol": "JKTYRE",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 374.35,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815db"
+  },
+  {
+    "symbol": "NEULANDLAB",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 21720,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815dc"
+  },
+  {
+    "symbol": "HONASA",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 554.95,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815dd"
+  },
+  {
+    "symbol": "RBLBANK",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 403.05,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815de"
+  },
+  {
+    "symbol": "PRIVISCL",
+    "ignitionDate": "2026-11-19",
+    "ignitedTop": 3575,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815df"
+  },
+  {
+    "symbol": "KRONOX",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 203.46,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815e0"
+  },
+  {
+    "symbol": "VSSL",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 388.75,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815e1"
+  },
+  {
+    "symbol": "CIPLA",
+    "ignitionDate": "2026-11-25",
+    "ignitedTop": 1435,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815e2"
+  },
+  {
+    "symbol": "NELCAST",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 154.71,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815e3"
+  },
+  {
+    "symbol": "SKFINDUS",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 2592,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815e4"
+  },
+  {
+    "symbol": "GATEWAY",
+    "ignitionDate": "2026-11-23",
+    "ignitedTop": 49.22,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815e5"
+  },
+  {
+    "symbol": "VINATIORGA",
+    "ignitionDate": "2026-11-19",
+    "ignitedTop": 1167.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815e6"
+  },
+  {
+    "symbol": "SALSTEEL",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 93.74,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815e7"
+  },
+  {
+    "symbol": "SOLEX",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 695.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815e8"
+  },
+  {
+    "symbol": "CYIENT",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 1277,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815e9"
+  },
+  {
+    "symbol": "RPGLIFE",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 2650,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815ea"
+  },
+  {
+    "symbol": "AMRUTANJAN",
+    "ignitionDate": "2026-12-02",
+    "ignitedTop": 529.8,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815eb"
+  },
+  {
+    "symbol": "STAR",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 991.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815ec"
+  },
+  {
+    "symbol": "SAKSOFT",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 138.8,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815ed"
+  },
+  {
+    "symbol": "AUGMONT",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 968.8,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815ee"
+  },
+  {
+    "symbol": "IDEAFORGE",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 733.9,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815ef"
+  },
+  {
+    "symbol": "MERCURYEV",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 35.36,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815f0"
+  },
+  {
+    "symbol": "GMMPFAUDLR",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 1348,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815f1"
+  },
+  {
+    "symbol": "RAMCOSYS",
+    "ignitionDate": "2026-11-26",
+    "ignitedTop": 565,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815f2"
+  },
+  {
+    "symbol": "TREL",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 25.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815f3"
+  },
+  {
+    "symbol": "IREDA",
+    "ignitionDate": "2026-12-04",
+    "ignitedTop": 123.99,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815f4"
+  },
+  {
+    "symbol": "FORCEMOT",
+    "ignitionDate": "2026-11-02",
+    "ignitedTop": 17953,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815f5"
+  },
+  {
+    "symbol": "BLUESTARCO",
+    "ignitionDate": "2026-11-19",
+    "ignitedTop": 1673,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815f6"
+  },
+  {
+    "symbol": "KRISHNADEF",
+    "ignitionDate": "2026-12-01",
+    "ignitedTop": 1360,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815f7"
+  },
+  {
+    "symbol": "PARAGMILK",
+    "ignitionDate": "2026-12-03",
+    "ignitedTop": 351,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815f8"
+  },
+  {
+    "symbol": "ARIES",
+    "ignitionDate": "2026-11-16",
+    "ignitedTop": 519,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815f9"
+  },
+  {
+    "symbol": "AXISCADES",
+    "ignitionDate": "2026-11-30",
+    "ignitedTop": 1955,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815fa"
+  },
+  {
+    "symbol": "GEOJITFSL",
+    "ignitionDate": "2026-11-27",
+    "ignitedTop": 74.77,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815fb"
+  },
+  {
+    "symbol": "WELSPUNLIV",
+    "ignitionDate": "2026-11-03",
+    "ignitedTop": 245.5,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815fc"
+  },
+  {
+    "symbol": "KRT",
+    "ignitionDate": "2026-11-18",
+    "ignitedTop": 112.48,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815fd"
+  },
+  {
+    "symbol": "PGIL",
+    "ignitionDate": "2026-11-18",
+    "ignitedTop": 1413.3,
+    "active": true,
+    "updatedAt": "2026-12-06T19:06:08.154Z",
+    "_id": "6b15b2205b9292f47bd815fe"
+  }
+]

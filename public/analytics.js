@@ -227,6 +227,7 @@ const state = {
   exploreFilteredStocks: [],
   exploreFilters: { showStocks: true, showIndices: true,
     segment: 'all',
+    sector: 'all',
     search: '',
     rsiMin: null,
     rvolPeriod: 'd20',
@@ -979,59 +980,87 @@ async function handleLogout() {
 // -------------------------------------------------------------
 
 async function loadAnalyticsData() {
-  // Allow authenticated members and guest visitors to view market breadth & sector analytics
-  try {
-    const [breadthRes, sectorsRes, indicesRes, sectoralBreadthRes, exploreRes, feedRes] = await Promise.all([
-      fetch(`/api/analytics/breadth?sector=${encodeURIComponent(state.activeBreadthSector || 'all')}`),
-      fetch('/api/analytics/sectors', { headers: getAuthHeaders() }),
-      fetch('/api/analytics/indices'),
-      fetch('/api/analytics/sectoral-breadth'),
-      fetch('/api/analytics/explore'),
-      fetch('/api/feed/status')
-    ]);
+  // Progressive parallel loading: render fast pre-computed sections (Breadth, Sub-Sectors) immediately
+  // without waiting for heavier endpoints like Explore (5s cold) or Sectoral Breadth (2s).
+  const breadthPromise = fetch(`/api/analytics/breadth?sector=${encodeURIComponent(state.activeBreadthSector || 'all')}`)
+    .then(r => r.json())
+    .then(breadthData => {
+      if (breadthData.success) {
+        state.breadthData = breadthData;
+      }
+    })
+    .catch(err => console.warn('Breadth load error:', err.message));
 
-    const breadthData = await breadthRes.json();
-    const sectorsData = await sectorsRes.json();
-    const indicesData = await indicesRes.json();
-    const sectoralBreadthData = await sectoralBreadthRes.json();
-    const exploreData = await exploreRes.json();
-    const feedData = await feedRes.json();
+  const breadthHistoryPromise = fetchAndRenderBreadthHistory()
+    .catch(err => console.warn('Breadth history load error:', err.message));
 
-    if (breadthData.success) {
-      state.breadthData = breadthData;
-    }
-    await fetchAndRenderBreadthHistory();
+  const sectorsPromise = fetch('/api/analytics/sectors', { headers: getAuthHeaders() })
+    .then(r => r.json())
+    .then(sectorsData => {
+      if (sectorsData.success) {
+        state.subSectors = sectorsData.subSectors || [];
+        state.analyticsPreferences = sectorsData.preferences || state.analyticsPreferences;
+        renderSubSectorsGrid();
+      }
+    })
+    .catch(err => console.warn('Sectors load error:', err.message));
 
-    if (sectoralBreadthData.success) {
-      state.sectoralBreadthData = sectoralBreadthData.sectors || [];
-      renderSectoralBreadthGrid();
-    }
+  const indicesPromise = fetch('/api/analytics/indices')
+    .then(r => r.json())
+    .then(indicesData => {
+      if (indicesData.success) {
+        state.indicesData = indicesData.indices || [];
+        renderIndicesRibbon(state.indicesData);
+      }
+    })
+    .catch(err => console.warn('Indices load error:', err.message));
 
-    if (sectorsData.success) {
-      state.subSectors = sectorsData.subSectors || [];
-      state.analyticsPreferences = sectorsData.preferences || state.analyticsPreferences;
-      renderSubSectorsGrid();
-    }
+  const sectoralBreadthPromise = fetch('/api/analytics/sectoral-breadth')
+    .then(r => r.json())
+    .then(sectoralBreadthData => {
+      if (sectoralBreadthData.success) {
+        state.sectoralBreadthData = sectoralBreadthData.sectors || [];
+        renderSectoralBreadthGrid();
+      }
+    })
+    .catch(err => console.warn('Sectoral breadth load error:', err.message));
 
-    if (indicesData.success) {
-      state.indicesData = indicesData.indices || [];
-      renderIndicesRibbon(state.indicesData);
-    }
+  const feedPromise = fetch('/api/feed/status')
+    .then(r => r.json())
+    .then(feedData => {
+      if (feedData && (feedData.dhanActive || feedData.dhanConfigured)) {
+        state.dhanActive = Boolean(feedData.dhanActive || feedData.dhanConfigured);
+        updateDhanHeaderBadge();
+      }
+    })
+    .catch(() => {});
 
-    if (feedData && (feedData.dhanActive || feedData.dhanConfigured)) {
-      state.dhanActive = Boolean(feedData.dhanActive || feedData.dhanConfigured);
-    } else if (exploreData.success) {
-      state.dhanActive = Boolean(exploreData.dhanActive);
-    }
-    updateDhanHeaderBadge();
+  const explorePromise = fetch('/api/analytics/explore')
+    .then(r => r.json())
+    .then(exploreData => {
+      if (exploreData.success) {
+        if (!state.dhanActive && exploreData.dhanActive) {
+          state.dhanActive = true;
+          updateDhanHeaderBadge();
+        }
+        if (Array.isArray(exploreData.stocks)) {
+          state.exploreStocks = exploreData.stocks;
+          populateExploreSectorOptions();
+          applyExploreFilters();
+        }
+      }
+    })
+    .catch(err => console.warn('Explore load error:', err.message));
 
-    if (exploreData.success && Array.isArray(exploreData.stocks)) {
-      state.exploreStocks = exploreData.stocks;
-      applyExploreFilters();
-    }
-  } catch (err) {
-    showToast('Failed to load market analytics: ' + err.message, 'error');
-  }
+  await Promise.allSettled([
+    breadthPromise,
+    breadthHistoryPromise,
+    sectorsPromise,
+    indicesPromise,
+    sectoralBreadthPromise,
+    feedPromise,
+    explorePromise
+  ]);
 }
 
 // -------------------------------------------------------------
@@ -1145,6 +1174,26 @@ async function fetchAndRenderBreadthHistory() {
   }
 }
 
+function getRatio45Badge(ratioVal) {
+  if (typeof ratioVal !== 'number' || isNaN(ratioVal)) {
+    return '<span class="text-slate-500">--</span>';
+  }
+  const val = Math.round(ratioVal);
+  let label = 'weak';
+  let cls = 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+  if (val >= 400) {
+    label = 'Strong';
+    cls = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+  } else if (val >= 200) {
+    label = 'okGood';
+    cls = 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+  } else if (val >= 50) {
+    label = 'weakOk';
+    cls = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+  }
+  return `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold font-mono border ${cls}">${val} (${label})</span>`;
+}
+
 function renderMarketBreadthQuickSummary(latest) {
   const badgeDate = document.getElementById('badge-breadth-latest-date');
   if (badgeDate && latest) {
@@ -1183,15 +1232,15 @@ function renderMarketBreadthQuickSummary(latest) {
       <span class="text-[10px] text-slate-400 font-mono">A/D Ratio: <strong class="${adColor}">${adRatio}</strong></span>
     </div>
 
-    <!-- Card 2: 4% Thrust Activity -->
+    <!-- Card 2: 4.5% Thrust & 4.5 R -->
     <div class="p-3 rounded-xl bg-dark-bg/60 border border-dark-border flex flex-col gap-1">
-      <span class="text-[10px] uppercase font-bold text-slate-400">4%+ Momentum Thrust</span>
+      <span class="text-[10px] uppercase font-bold text-slate-400">4.5%+ Momentum &amp; 4.5 R</span>
       <div class="flex items-baseline gap-1.5 font-mono">
-        <span class="text-base font-bold text-emerald-400">+${latest.up4pct?.toLocaleString()}</span>
+        <span class="text-base font-bold text-emerald-400">+${(latest.up45pct ?? 0).toLocaleString()}</span>
         <span class="text-xs text-slate-500">/</span>
-        <span class="text-base font-bold text-rose-400">-${latest.down4pct?.toLocaleString()}</span>
+        <span class="text-base font-bold text-rose-400">-${(latest.down45pct ?? 0).toLocaleString()}</span>
       </div>
-      <span class="text-[10px] text-slate-400">Day Velocity Movers</span>
+      <div class="text-[10px] text-slate-400">4.5 R: ${getRatio45Badge(latest.ratio45)}</div>
     </div>
 
     <!-- Card 3: Universe 20 & 50 MA -->
@@ -1201,16 +1250,19 @@ function renderMarketBreadthQuickSummary(latest) {
         <span class="text-base font-bold text-slate-100">${latest.universe_pctAbove20}%</span>
         <span class="text-xs text-slate-400">/ ${latest.universe_pctAbove50}%</span>
       </div>
-      <span class="text-[10px] text-slate-400">3,321 Clean Operating Stocks</span>
+      <span class="text-[10px] text-slate-400">Clean Operating Universe</span>
     </div>
 
-    <!-- Card 4: Universe 200 MA -->
+    <!-- Card 4: 52W Highs / Lows -->
     <div class="p-3 rounded-xl bg-dark-bg/60 border border-dark-border flex flex-col gap-1">
-      <span class="text-[10px] uppercase font-bold text-slate-400">Universe % &gt; 200 MA</span>
-      <span class="text-base font-bold font-mono text-slate-100">${latest.universe_pctAbove200}%</span>
-      <span class="text-[10px] text-slate-400">Long-Term Market Floor</span>
+      <span class="text-[10px] uppercase font-bold text-slate-400">52WH / 52WL Touched</span>
+      <div class="flex items-baseline gap-1.5 font-mono">
+        <span class="text-base font-bold text-emerald-400">${(latest.high52wCount ?? 0).toLocaleString()}</span>
+        <span class="text-xs text-slate-500">/</span>
+        <span class="text-base font-bold text-rose-400">${(latest.low52wCount ?? 0).toLocaleString()}</span>
+      </div>
+      <span class="text-[10px] text-slate-400">52-Week Highs vs Lows</span>
     </div>
-
 
     <!-- Card 6: Market Regime -->
     <div class="p-3 rounded-xl bg-dark-bg/60 border border-dark-border flex flex-col justify-between gap-1">
@@ -1251,7 +1303,7 @@ function renderMarketBreadthRows() {
   if (pageRows.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="11" class="px-4 py-8 text-center text-slate-500 font-sans">
+        <td colspan="13" class="px-4 py-8 text-center text-slate-500 font-sans">
           No market breadth records found matching "${query}".
         </td>
       </tr>
@@ -1278,11 +1330,20 @@ function renderMarketBreadthRows() {
           <td class="px-3 py-2 text-right text-rose-400 font-semibold">
             ${r.declines?.toLocaleString() ?? '--'}
           </td>
-          <td class="px-3 py-2 text-right text-emerald-400 font-mono">
-            ${r.up4pct?.toLocaleString() ?? '--'}
+          <td class="px-3 py-2 text-right text-emerald-300 font-mono font-semibold">
+            ${r.high52wCount?.toLocaleString() ?? '--'}
           </td>
-          <td class="px-3 py-2 text-right text-rose-400 font-mono border-r border-dark-border/50">
-            ${r.down4pct?.toLocaleString() ?? '--'}
+          <td class="px-3 py-2 text-right text-rose-300 font-mono font-semibold">
+            ${r.low52wCount?.toLocaleString() ?? '--'}
+          </td>
+          <td class="px-3 py-2 text-right text-emerald-400 font-mono">
+            ${r.up45pct?.toLocaleString() ?? '--'}
+          </td>
+          <td class="px-3 py-2 text-right text-rose-400 font-mono">
+            ${r.down45pct?.toLocaleString() ?? '--'}
+          </td>
+          <td class="px-3 py-2 text-center border-r border-dark-border/50">
+            ${getRatio45Badge(r.ratio45)}
           </td>
 
           <!-- Clean Universe Breadth -->
@@ -1290,7 +1351,6 @@ function renderMarketBreadthRows() {
           <td class="px-2.5 py-2 text-center">${getBreadthPctBadge(r.universe_pctAbove20)}</td>
           <td class="px-2.5 py-2 text-center">${getBreadthPctBadge(r.universe_pctAbove50)}</td>
           <td class="px-2.5 py-2 text-center">${getBreadthPctBadge(r.universe_pctAbove150)}</td>
-          <td class="px-2.5 py-2 text-center ">${getBreadthPctBadge(r.universe_pctAbove200)}</td>
         </tr>
       `;
     }).join('');
@@ -1627,6 +1687,8 @@ function openSectoralStocksModal(sectorId, filterType = 'all') {
 
   const inputSearch = document.getElementById('ssm-stock-search');
   if (inputSearch) inputSearch.value = '';
+  const selSector = document.getElementById('select-explore-sector');
+  if (selSector) selSector.value = 'all';
 
   if (filterType === 'advance') {
     state.sectoralModalSortField = 'changePercent';
@@ -7690,6 +7752,38 @@ function handleExploreCustomGainDatePicked(dateStr) {
   applyExploreFilters();
 }
 
+function populateExploreSectorOptions() {
+  const sel = document.getElementById('select-explore-sector');
+  if (!sel) return;
+  const counts = {};
+  let ipoCount = 0;
+  for (const s of state.exploreStocks || []) {
+    const sec = s.sector || 'General';
+    counts[sec] = (counts[sec] || 0) + 1;
+    if (s.isIpo) ipoCount++;
+  }
+  const sectors = Object.keys(counts).sort((a, b) => a.localeCompare(b));
+  const currentVal = state.exploreFilters?.sector || 'all';
+  sel.innerHTML = `<option value="all">All Sectors (${sectors.length})</option>`;
+  const ipoOpt = document.createElement('option');
+  ipoOpt.value = '__IPO__';
+  ipoOpt.textContent = `🆕 IPO (${ipoCount})`;
+  sel.appendChild(ipoOpt);
+  for (const sec of sectors) {
+    const opt = document.createElement('option');
+    opt.value = sec;
+    opt.textContent = `${sec} (${counts[sec]})`;
+    sel.appendChild(opt);
+  }
+  sel.value = (currentVal === '__IPO__' || counts[currentVal]) ? currentVal : 'all';
+}
+
+function handleExploreSectorChange(val) {
+  state.exploreFilters.sector = val || 'all';
+  state.explorePage = 1;
+  applyExploreFilters();
+}
+
 function handleExploreFilterChange() {
   const inputRsi = document.getElementById('input-filter-rsi');
   const selRvolPeriod = document.getElementById('select-filter-rvol-period');
@@ -7762,6 +7856,7 @@ function handleExploreFilterChange() {
 function resetExploreFilters() {
   state.exploreFilters = { showStocks: true, showIndices: true,
     segment: 'all',
+    sector: 'all',
     search: '',
     rsiMin: null,
     rvolPeriod: 'd20',
@@ -7784,6 +7879,8 @@ function resetExploreFilters() {
 
   const inputSearch = document.getElementById('input-explore-search');
   if (inputSearch) inputSearch.value = '';
+  const selSector = document.getElementById('select-explore-sector');
+  if (selSector) selSector.value = 'all';
 
   const inputRsi = document.getElementById('input-filter-rsi');
   if (inputRsi) inputRsi.value = '';
@@ -7885,6 +7982,15 @@ function applyExploreFilters() {
       list = list.filter(s => s.capCategory === 'mid' || s.capCategory === 'small');
     } else {
       list = list.filter(s => s.capCategory === f.segment);
+    }
+  }
+
+  // 1b. Sector Dropdown Filter
+  if (f.sector && f.sector !== 'all') {
+    if (f.sector === '__IPO__') {
+      list = list.filter(s => Boolean(s.isIpo));
+    } else {
+      list = list.filter(s => (s.sector || 'General') === f.sector);
     }
   }
 

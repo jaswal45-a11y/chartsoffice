@@ -15,7 +15,12 @@
     "universe_pctAbove20": 45.8,
     "universe_pctAbove200": 41,
     "universe_pctAbove50": 41.8,
-    "up4pct": 79
+    "up4pct": 79,
+    "down45pct": 27,
+    "high52wCount": 93,
+    "low52wCount": 121,
+    "ratio45": 233,
+    "up45pct": 63
   },
   {
     "date": "2026-12-03",

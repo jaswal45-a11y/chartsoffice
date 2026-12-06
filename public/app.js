@@ -555,12 +555,14 @@ const el = {
   tabBtnPricescan: document.getElementById('tab-btn-pricescan'),
   tabBtnSsrvol: document.getElementById('tab-btn-ssrvol'),
   tabBtnDarvasw: document.getElementById('tab-btn-darvasw') || document.getElementById('tab-btn-vcpscan'),
+  tabBtnIgnited: document.getElementById('tab-btn-ignited'),
   tabBtnVcpscan: document.getElementById('tab-btn-darvasw') || document.getElementById('tab-btn-vcpscan'),
   sidebarScreenersView: document.getElementById('sidebar-screeners-view'),
   sidebarWatchlistsView: document.getElementById('sidebar-watchlists-view'),
   sidebarPricescanView: document.getElementById('sidebar-pricescan-view'),
   sidebarSsrvolView: document.getElementById('sidebar-ssrvol-view'),
   sidebarDarvaswView: document.getElementById('sidebar-darvasw-view') || document.getElementById('sidebar-vcpscan-view'),
+  sidebarIgnitedView: document.getElementById('sidebar-ignited-view'),
   sidebarVcpscanView: document.getElementById('sidebar-darvasw-view') || document.getElementById('sidebar-vcpscan-view'),
   selectActiveWatchlist: document.getElementById('select-active-watchlist'),
   btnRenameWatchlist: document.getElementById('btn-rename-watchlist'),
@@ -2941,14 +2943,14 @@ function switchSidebarTab(tab) {
   state.activeSidebarTab = tab;
 
   // Reset tab button states
-  [el.tabBtnScreeners, el.tabBtnWatchlists, el.tabBtnPricescan, el.tabBtnSsrvol, el.tabBtnDarvasw, el.tabBtnVcpscan].forEach(btn => {
+  [el.tabBtnScreeners, el.tabBtnWatchlists, el.tabBtnPricescan, el.tabBtnSsrvol, el.tabBtnDarvasw, el.tabBtnIgnited, el.tabBtnVcpscan].forEach(btn => {
     if (!btn) return;
-    btn.classList.remove('active', 'bg-blue-600', 'bg-amber-500', 'bg-emerald-600', 'bg-purple-600', 'text-white', 'text-black', 'shadow-sm');
+    btn.classList.remove('active', 'bg-blue-600', 'bg-amber-500', 'bg-emerald-600', 'bg-orange-600', 'bg-purple-600', 'text-white', 'text-black', 'shadow-sm');
     btn.classList.add('bg-dark-bg', 'text-slate-400', 'border', 'border-dark-border');
   });
 
   // Reset views
-  [el.sidebarScreenersView, el.sidebarWatchlistsView, el.sidebarPricescanView, el.sidebarSsrvolView, el.sidebarDarvaswView, el.sidebarVcpscanView].forEach(v => {
+  [el.sidebarScreenersView, el.sidebarWatchlistsView, el.sidebarPricescanView, el.sidebarSsrvolView, el.sidebarDarvaswView, el.sidebarIgnitedView, el.sidebarVcpscanView].forEach(v => {
     if (!v) return;
     v.classList.add('hidden');
     v.classList.remove('flex');
@@ -3016,6 +3018,23 @@ function switchSidebarTab(tab) {
     populateDarvaswScopeOptions();
     if (!state.darvaswResults || state.darvaswResults.length === 0) {
       runDarvaswScan();
+    }
+  } else if (tab === 'ignited') {
+    if (!state.user) {
+      showToast('Please log in or register to access the Ignited Scanner.', 'info');
+      openAuthModal('login');
+      return;
+    }
+
+    el.tabBtnIgnited?.classList.add('active', 'bg-orange-600', 'text-white', 'shadow-sm');
+    el.tabBtnIgnited?.classList.remove('bg-dark-bg', 'text-slate-400', 'border', 'border-dark-border');
+    el.sidebarIgnitedView?.classList.remove('hidden');
+    el.sidebarIgnitedView?.classList.add('flex');
+
+    if (typeof populateScopePicker === 'function') populateScopePicker('ignited');
+    if (typeof updateScopePickerLabel === 'function') updateScopePickerLabel('ignited');
+    if (!state.ignitedResults || state.ignitedResults.length === 0) {
+      runIgnitedScan();
     }
   }
 }
@@ -8330,6 +8349,7 @@ const OFFICIAL_INDICES = [
 
 const MARKET_SEGMENTS = [
   { id: 'fno', label: '🎯 F&O Stocks (~200)', short: 'F&O', approxCount: 200 },
+  { id: 'ipo', label: '🆕 IPO Stocks', short: 'IPO', approxCount: 106 },
   { id: 'large', label: '🏢 Large Cap (Top 100)', short: 'Large Cap', approxCount: 100 },
   { id: 'mid', label: '📈 Mid Cap (150)', short: 'Mid Cap', approxCount: 150 },
   { id: 'small', label: '🚀 Small Cap (250)', short: 'Small Cap', approxCount: 250 },
@@ -8349,7 +8369,12 @@ async function refreshUniverseScopeCount() {
         seg.approxCount = data.count;
         seg.label = `🌍 Full Universe (All ${data.count.toLocaleString()} Stocks)`;
       }
-      ['pricescan', 'ssrvol', 'darvasw', 'vcpscan'].forEach(p => {
+      const ipoSeg = MARKET_SEGMENTS.find(s => s.id === 'ipo');
+      if (ipoSeg && typeof data.ipoCount === 'number') {
+        ipoSeg.approxCount = data.ipoCount;
+        ipoSeg.label = `🆕 IPO Stocks (${data.ipoCount.toLocaleString()})`;
+      }
+      ['pricescan', 'ssrvol', 'darvasw', 'ignited', 'vcpscan'].forEach(p => {
         if (typeof updateScopePickerLabel === 'function') updateScopePickerLabel(p);
       });
     }
@@ -8365,8 +8390,8 @@ function getSelectedScopes(prefix) {
   if (!Array.isArray(state[prefix + 'Scopes'])) {
     if (prefix === 'pricescan') {
       state.pricescanScopes = ['fno'];
-    } else if (prefix === 'darvasw') {
-      state.darvaswScopes = ['universe'];
+    } else if (prefix === 'darvasw' || prefix === 'ignited') {
+      state[prefix + 'Scopes'] = ['universe'];
     } else {
       state.ssrvolScopes = ['current'];
       state.vcpscanScopes = ['current'];
@@ -8401,7 +8426,7 @@ function toggleScopeDropdown(prefix, e) {
   const isHidden = dropdown.classList.contains('hidden');
   
   // Close other scope dropdowns
-  ['pricescan', 'ssrvol', 'darvasw', 'vcpscan'].forEach(p => {
+  ['pricescan', 'ssrvol', 'darvasw', 'ignited', 'vcpscan'].forEach(p => {
     const d = document.getElementById(`dropdown-${p}-scope`);
     if (d) d.classList.add('hidden');
   });
@@ -8416,7 +8441,7 @@ function toggleScopeDropdown(prefix, e) {
 
 // Global click outside to dismiss popover
 window.addEventListener('click', (e) => {
-  ['pricescan', 'ssrvol', 'darvasw', 'vcpscan'].forEach(prefix => {
+  ['pricescan', 'ssrvol', 'darvasw', 'ignited', 'vcpscan'].forEach(prefix => {
     const wrap = document.getElementById(`wrapper-${prefix}-scope`);
     const dd = document.getElementById(`dropdown-${prefix}-scope`);
     if (wrap && dd && !wrap.contains(e.target)) {
@@ -9620,7 +9645,8 @@ function renderDarvaswTable() {
       ready_tested: "🟢 Stage 3 (Tested 10 EMA): Day low dipped to or below 10 EMA + 1.5% (dayLow <= 10 EMA * 1.015) & Close >= PrevClose. Strong reversal candle allowed up to +4.0% above the 10 EMA line.",
       ready_shallow: "🔵 Stage 3 (Near 10 / Mid-Air): Bullish reversal candle (close >= prevClose) near 10 EMA without touching line. Reversal candle allowed up to +3.0% above 10 EMA line.",
       pullback: "⏳ Stage 2 (Pullback 10 EMA): Price resting in 10 EMA pullback zone (-2.5% to +3.0%), waiting for green reversal day (close < prevClose).",
-      weekly: "🚀 Stage 1 (Weekly Crossed): Price holding above Weekly Darvas Box Top, but currently extended above 10 EMA (> +3.0% or > +4.0%). Watchlist only, do not chase."
+      weekly: "🚀 Stage 1 (Weekly Crossed): Price holding above Weekly Darvas Box Top, but currently extended above 10 EMA (> +3.0% or > +4.0%). Watchlist only, do not chase.",
+      ignited: "🔥 Ignited (Daily): Price crossed Daily Darvas Top from inside to up (even if it pulled back inside on the same day) and has NOT closed below Daily 10 EMA since."
     };
     if (stageTooltips[stageFilter]) {
       el.selectDarvaswStage.title = stageTooltips[stageFilter];
@@ -9647,6 +9673,8 @@ function renderDarvaswTable() {
       if (stock.stage !== 2) return false;
     } else if (stageFilter === 'weekly' || stageFilter === 'stage1') {
       if (stock.stage !== 1) return false;
+    } else if (stageFilter === 'ignited') {
+      if (stock.stageCode !== 'ignited') return false;
     }
     return true;
   });
@@ -9829,6 +9857,8 @@ function handleCopyDarvaswStocks() {
       if (stock.stage !== 2) return false;
     } else if (stageFilter === 'weekly' || stageFilter === 'stage1') {
       if (stock.stage !== 1) return false;
+    } else if (stageFilter === 'ignited') {
+      if (stock.stageCode !== 'ignited') return false;
     }
     return true;
   });
@@ -9848,6 +9878,233 @@ function handleCopyDarvaswStocks() {
 
 function handleCopyVcpscanStocks() {
   return handleCopyDarvaswStocks();
+}
+
+// -------------------------------------------------------------
+// IGNITED PERSISTENT SCANNER ENGINE
+// -------------------------------------------------------------
+function setIgnitedFilter(filterType) {
+  state.ignitedFilter = filterType || 'all';
+  const bar = document.getElementById('ignited-filter-pills-bar');
+  if (bar) {
+    bar.querySelectorAll('.rec-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.igfilter === state.ignitedFilter);
+    });
+  }
+  renderIgnitedTable();
+}
+
+function sortIgnitedBy(field) {
+  if (state.ignitedSortField === field) {
+    state.ignitedSortAscending = !state.ignitedSortAscending;
+  } else {
+    state.ignitedSortField = field;
+    state.ignitedSortAscending = (field === 'symbol' || field === 'dist10Pct' || field === 'riskPct');
+  }
+  renderIgnitedTable();
+}
+
+async function runIgnitedScan() {
+  const btn = document.getElementById('btn-run-ignited');
+  const tbody = document.getElementById('ignited-tbody');
+  const countBadge = document.getElementById('ignited-results-count-badge');
+
+  const scopes = getSelectedScopes('ignited');
+  if (scopes.length === 0) {
+    showToast('Please select at least one scope to scan.', 'warning');
+    return;
+  }
+
+  let stockList = [];
+  const scopeNames = [];
+  for (const sc of scopes) {
+    if (sc === 'current') {
+      const scr = (state.currentStocks || []).map(s => s.symbol).filter(Boolean);
+      for (const s of scr) { if (!stockList.includes(s)) stockList.push(s); }
+      scopeNames.push(`Screener (${scr.length})`);
+    } else if (sc.startsWith('wl_') || sc === 'watchlist') {
+      const targetWl = (state.watchlists || []).find(w => w.id === sc) || getActiveWatchlist();
+      if (targetWl) {
+        const wl = (targetWl.stocks || []).map(s => s.symbol).filter(Boolean);
+        for (const s of wl) { if (!stockList.includes(s)) stockList.push(s); }
+        scopeNames.push(`"${targetWl.name}" (${wl.length})`);
+      }
+    } else {
+      scopeNames.push(getScopeFriendlyInfo(sc).short);
+    }
+  }
+  const scanScopeLabel = scopeNames.join(' + ');
+
+  if (btn) {
+    btn.disabled = true;
+    btn.classList.add('opacity-70', 'cursor-not-allowed');
+    btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Scanning...</span>`;
+    if (window.lucide) lucide.createIcons();
+  }
+
+  if (tbody) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="8" class="p-8 text-center text-slate-400">
+          <div class="flex flex-col items-center justify-center gap-3">
+            <i data-lucide="loader-2" class="w-8 h-8 text-orange-400 animate-spin"></i>
+            <p class="text-xs font-semibold text-slate-200">Scanning ${scanScopeLabel} for Ignited Stocks...</p>
+            <p class="text-[11px] text-slate-500">Checking Daily High &gt; Darvas Top &amp; Daily Close &ge; 10 EMA</p>
+          </div>
+        </td>
+      </tr>
+    `;
+    if (window.lucide) lucide.createIcons();
+  }
+
+  try {
+    const res = await fetch('/api/scan/ignited', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders()
+      },
+      body: JSON.stringify({
+        scope: scopes.join(','),
+        scopes,
+        stockList
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || 'Ignited scan failed');
+    }
+    state.ignitedResults = data.results || [];
+    renderIgnitedTable();
+    const footer = document.getElementById('ignited-footer-info');
+    if (footer) {
+      footer.textContent = `Scanned ${data.totalScanned || 0} stocks in ${scanScopeLabel} · ${state.ignitedResults.length} Active Ignited`;
+    }
+  } catch (err) {
+    showToast('Ignited Scan error: ' + err.message, 'error');
+    if (tbody) {
+      tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-rose-400 text-xs">${err.message}</td></tr>`;
+    }
+    if (countBadge) countBadge.textContent = '0';
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.classList.remove('opacity-70', 'cursor-not-allowed');
+      btn.innerHTML = `<i data-lucide="play" class="w-3 h-3 fill-current"></i><span>RUN</span>`;
+      if (window.lucide) lucide.createIcons();
+    }
+  }
+}
+
+function getFilteredIgnitedResults() {
+  const searchFilter = (document.getElementById('input-ignited-search')?.value || '').trim().toLowerCase();
+  const matches = [...(state.ignitedResults || [])].filter(stock => {
+    if (searchFilter) {
+      const cleanSearch = searchFilter.replace(/[\s\-_]+/g, '');
+      const cleanSym = (stock.symbol || '').toLowerCase().replace(/[\s\-_]+/g, '');
+      const cleanNm = (stock.name || '').toLowerCase().replace(/[\s\-_]+/g, '');
+      if (!cleanSym.includes(cleanSearch) && !cleanNm.includes(cleanSearch)) return false;
+    }
+    if (state.ignitedFilterMc2000 && stock.mcOver2000Cr !== true) return false;
+    if (state.ignitedFilterMc1000 && stock.mcOver1000Cr !== true && stock.mcOver2000Cr !== true) return false;
+    if (state.ignitedFilter === 'emas-aligned' && !isStockEmaAligned(stock)) return false;
+    return true;
+  });
+
+  const sortField = state.ignitedSortField || 'ignitedDate';
+  const isAsc = Boolean(state.ignitedSortAscending);
+  matches.sort((a, b) => {
+    let va = a[sortField];
+    let vb = b[sortField];
+    if (sortField === 'symbol' || sortField === 'ignitedDate') {
+      const cmp = String(va || '').localeCompare(String(vb || ''));
+      return isAsc ? cmp : -cmp;
+    }
+    va = Number(va ?? 0);
+    vb = Number(vb ?? 0);
+    return isAsc ? va - vb : vb - va;
+  });
+  return matches;
+}
+
+function renderIgnitedTable() {
+  const tbody = document.getElementById('ignited-tbody');
+  if (!tbody) return;
+
+  const matches = getFilteredIgnitedResults();
+  const countBadge = document.getElementById('ignited-results-count-badge');
+  if (countBadge) countBadge.textContent = matches.length;
+
+  if (matches.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="8" class="p-10 text-center text-slate-500">
+          <p class="text-xs font-semibold text-slate-400">No Ignited stocks match the current filter criteria</p>
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  tbody.innerHTML = matches.map(m => {
+    const chgPos = Number(m.changePercent || 0) >= 0;
+    const chgCls = chgPos ? 'text-emerald-400' : 'text-rose-400';
+    const chgSign = chgPos ? '+' : '';
+    const distPos = Number(m.dist10Pct || 0) >= 0;
+    return `
+      <tr class="ignited-stock-row hover:bg-orange-500/10 cursor-pointer transition-colors" data-symbol="${m.symbol}">
+        <td class="py-2.5 px-3">
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-slate-100 font-mono">${m.symbol}</span>
+            ${m.fno ? '<span class="px-1 py-0.2 text-[9px] rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 font-mono">F&amp;O</span>' : ''}
+          </div>
+          <div class="text-[10px] text-slate-400 truncate max-w-[140px]">${m.name || m.symbol}</div>
+        </td>
+        <td class="py-2.5 px-2 text-right font-mono font-semibold text-slate-100">₹${Number(m.close || 0).toFixed(2)}</td>
+        <td class="py-2.5 px-2 text-right font-mono font-semibold ${chgCls}">${chgSign}${Number(m.changePercent || 0).toFixed(2)}%</td>
+        <td class="py-2.5 px-2 text-center">
+          <span class="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-orange-500/15 text-orange-300 border border-orange-500/30">${m.ignitedDate || '--'}</span>
+        </td>
+        <td class="py-2.5 px-2 text-right font-mono">
+          <div class="text-slate-200">₹${Number(m.ema10 || 0).toFixed(2)}</div>
+          <div class="text-[10px] ${distPos ? 'text-emerald-400' : 'text-amber-400'}">${distPos ? '+' : ''}${Number(m.dist10Pct || 0).toFixed(2)}%</div>
+        </td>
+        <td class="py-2.5 px-2 text-right font-mono text-slate-300">${Number(m.rvol || 1).toFixed(2)}x</td>
+        <td class="py-2.5 px-2 text-right font-mono text-emerald-300">₹${Number(m.weeklyTop || 0).toFixed(2)}</td>
+        <td class="py-2.5 px-2 text-right font-mono text-xs">
+          <div class="flex flex-col items-end">
+            <span class="text-slate-200">₹${m.stopLoss}</span>
+            <span class="text-[10px] text-rose-400 font-semibold">-${m.riskPct}%</span>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  tbody.querySelectorAll('.ignited-stock-row').forEach(row => {
+    row.addEventListener('click', () => {
+      const sym = row.dataset.symbol;
+      if (sym) {
+        tbody.querySelectorAll('.ignited-stock-row').forEach(r => r.classList.remove('selected', 'bg-orange-600/20'));
+        row.classList.add('selected', 'bg-orange-600/20');
+        selectStock({ symbol: sym, name: sym });
+      }
+    });
+  });
+}
+
+function handleCopyIgnitedStocks() {
+  const matches = getFilteredIgnitedResults();
+  if (matches.length === 0) {
+    showToast('No Ignited stocks to copy.', 'info');
+    return;
+  }
+  const symbols = matches.map(s => s.symbol).join(', ');
+  navigator.clipboard.writeText(symbols).then(() => {
+    showToast(`Copied ${matches.length} Ignited stock symbols to clipboard.`, 'success');
+  }).catch(() => {
+    showToast('Failed to copy to clipboard.', 'error');
+  });
 }
 
 // -------------------------------------------------------------
