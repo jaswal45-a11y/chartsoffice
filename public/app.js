@@ -7898,6 +7898,27 @@ function applyChartPayload(data, cleanSymbol) {
     }
   }
 
+  // Update Market Cap badge beside RS Rating
+  const mcapValEl = document.getElementById('chart-mcap-val');
+  const mcapBadge = document.getElementById('chart-mcap-badge');
+  if (mcapValEl && mcapBadge) {
+    const mcap = typeof data.marketCap === 'number' && data.marketCap > 0
+      ? data.marketCap
+      : (typeof state.selectedStock?.marketCap === 'number' && state.selectedStock.marketCap > 0 ? state.selectedStock.marketCap : null);
+    if (mcap !== null) {
+      const formatted = mcap >= 1000
+        ? `₹${Math.round(mcap).toLocaleString('en-IN')} Cr`
+        : `₹${mcap.toFixed(0)} Cr`;
+      mcapValEl.textContent = formatted;
+      mcapValEl.className = 'text-slate-200';
+      mcapBadge.title = `Market Cap: ${formatted}`;
+    } else {
+      mcapValEl.textContent = '--';
+      mcapValEl.className = 'text-slate-400';
+      mcapBadge.title = 'Market Capitalization (₹ Cr)';
+    }
+  }
+
   // Update Sector Name & Sectoral RS badge beside Darvas / Ray
   const secBadge = document.getElementById('chart-sector-rs-badge');
   const secNameEl = document.getElementById('chart-sector-name');

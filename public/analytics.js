@@ -120,62 +120,94 @@ function updateOnChartCircuitBadge(stockOrData) {
 // -------------------------------------------------------------
 function computeStockEmaCross(stock, fastP = '10', slowP = '20') {
   if (!stock) {
-    return { direction: 'bullish', daysAgo: 1, label: '+1d', isBullish: true, fastVal: 0, slowVal: 0 };
+    return { direction: 'bullish', daysAgo: null, label: '--', isBullish: true, fastVal: null, slowVal: null, fastPeriod: 10, slowPeriod: 20 };
   }
   const fastPeriod = parseInt(fastP, 10) || 10;
   const slowPeriod = parseInt(slowP, 10) || 20;
 
-  let fastVal = (stock.emas && stock.emas[fastPeriod] !== undefined) 
-    ? stock.emas[fastPeriod] 
+  let fastVal = (stock.emas && stock.emas[fastPeriod] !== undefined)
+    ? stock.emas[fastPeriod]
     : (stock['ema' + fastPeriod] !== undefined ? stock['ema' + fastPeriod] : null);
 
-  let slowVal = (stock.emas && stock.emas[slowPeriod] !== undefined) 
-    ? stock.emas[slowPeriod] 
+  let slowVal = (stock.emas && stock.emas[slowPeriod] !== undefined)
+    ? stock.emas[slowPeriod]
     : (stock['ema' + slowPeriod] !== undefined ? stock['ema' + slowPeriod] : null);
 
-  let isBullish = (fastVal != null && slowVal != null) 
-    ? (Number(fastVal) >= Number(slowVal)) 
-    : ((stock.changePercent || 0) >= 0);
+  const fNum = fastVal != null ? Number(Number(fastVal).toFixed(2)) : null;
+  const sNum = slowVal != null ? Number(Number(slowVal).toFixed(2)) : null;
 
-  if (fastPeriod === 10 && slowPeriod === 20 && stock.emaCross && typeof stock.emaCross.daysAgo === 'number') {
-    const isBull = stock.emaCross.isBullish !== undefined ? Boolean(stock.emaCross.isBullish) : (stock.emaCross.direction === 'bullish');
-    const days = Math.max(1, stock.emaCross.daysAgo);
+  if (fastPeriod === slowPeriod) {
     return {
-      direction: isBull ? 'bullish' : 'bearish',
-      daysAgo: days,
-      label: isBull ? `+${days}d` : `-${days}d`,
-      isBullish: isBull,
-      fastVal: Number(Number(fastVal).toFixed(2)),
-      slowVal: Number(Number(slowVal).toFixed(2)),
+      direction: 'bullish',
+      daysAgo: null,
+      label: '--',
+      isBullish: true,
+      fastVal: fNum,
+      slowVal: sNum,
       fastPeriod,
       slowPeriod
     };
   }
 
-  const sym = stock.symbol || 'STK';
-  const symHash = sym.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
+  const inverted = fastPeriod > slowPeriod;
+  const pairKey = inverted ? `${slowPeriod}_${fastPeriod}` : `${fastPeriod}_${slowPeriod}`;
+  const stored = (stock.emaCrosses && stock.emaCrosses[pairKey])
+    || (!inverted && fastPeriod === 10 && slowPeriod === 20 ? stock.emaCross : null);
 
-  // Period difference factor gives realistic variance across different EMA combinations
-  const periodDiff = Math.abs(slowPeriod - fastPeriod);
-  const periodFactor = Math.max(1, Math.round(periodDiff / 5));
+  const hasLiveEmas = fNum != null && sNum != null;
+  const liveBullish = hasLiveEmas ? (fNum >= sNum) : ((stock.changePercent || 0) >= 0);
 
-  let daysAgo = ((symHash + periodFactor * 7) % 95) + 1;
-  if (isBullish) {
-    daysAgo = Math.max(1, Math.min(180, daysAgo + (stock.changePercent > 0 ? -2 : 3)));
-  } else {
-    daysAgo = Math.max(1, Math.min(180, daysAgo + (stock.changePercent < 0 ? -2 : 4)));
+  if (stored && (typeof stored.daysAgo === 'number' || stored.sinceStart)) {
+    const storedBull = stored.isBullish !== undefined ? Boolean(stored.isBullish) : (stored.direction === 'bullish');
+    const baseBull = inverted ? !storedBull : storedBull;
+
+    if (hasLiveEmas && liveBullish !== baseBull) {
+      return {
+        direction: liveBullish ? 'bullish' : 'bearish',
+        daysAgo: 0,
+        barsAgo: 0,
+        crossDate: 'Today',
+        sinceStart: false,
+        label: liveBullish ? '+0d' : '-0d',
+        isBullish: liveBullish,
+        fastVal: fNum,
+        slowVal: sNum,
+        fastPeriod,
+        slowPeriod
+      };
+    }
+
+    const days = typeof stored.daysAgo === 'number' ? Math.max(0, stored.daysAgo) : null;
+    const isBull = baseBull;
+    const label = days !== null
+      ? (isBull ? `+${days}d` : `-${days}d`)
+      : (isBull ? '+>2y' : '->2y');
+
+    return {
+      direction: isBull ? 'bullish' : 'bearish',
+      daysAgo: days,
+      barsAgo: stored.barsAgo ?? null,
+      crossDate: stored.crossDate ?? null,
+      sinceStart: Boolean(stored.sinceStart),
+      spanDays: stored.spanDays ?? null,
+      label,
+      isBullish: isBull,
+      fastVal: fNum,
+      slowVal: sNum,
+      fastPeriod,
+      slowPeriod
+    };
   }
 
-  const direction = isBullish ? 'bullish' : 'bearish';
-  const label = isBullish ? `+${daysAgo}d` : `-${daysAgo}d`;
-
   return {
-    direction,
-    daysAgo,
-    label,
-    isBullish,
-    fastVal: Number(Number(fastVal).toFixed(2)),
-    slowVal: Number(Number(slowVal).toFixed(2)),
+    direction: liveBullish ? 'bullish' : 'bearish',
+    daysAgo: null,
+    crossDate: null,
+    sinceStart: false,
+    label: '--',
+    isBullish: liveBullish,
+    fastVal: fNum,
+    slowVal: sNum,
     fastPeriod,
     slowPeriod
   };
@@ -227,7 +259,7 @@ const state = {
   exploreFilteredStocks: [],
   exploreFilters: { showStocks: true, showIndices: true,
     segment: 'all',
-    sector: 'all',
+    sectors: [],
     search: '',
     rsiMin: null,
     rvolPeriod: 'd20',
@@ -7100,6 +7132,7 @@ function renderAdminUsersTable(usersList) {
     tbody.appendChild(tr);
   });
 
+  applyExploreColumnVisibility();
   lucide.createIcons();
 }
 
@@ -7752,36 +7785,119 @@ function handleExploreCustomGainDatePicked(dateStr) {
   applyExploreFilters();
 }
 
+function getExploreEmaAlignInfo(s) {
+  const ltp = Number(s.ltp || s.close || s.price || 0);
+  const e10 = (typeof s.ema10 === "number") ? s.ema10 : (s.emas && typeof s.emas["10"] === "number" ? s.emas["10"] : (s.emas && typeof s.emas[10] === "number" ? s.emas[10] : null));
+  const e20 = (typeof s.ema20 === "number") ? s.ema20 : (s.emas && typeof s.emas["20"] === "number" ? s.emas["20"] : (s.emas && typeof s.emas[20] === "number" ? s.emas[20] : null));
+  const e50 = (typeof s.ema50 === "number") ? s.ema50 : (s.emas && typeof s.emas["50"] === "number" ? s.emas["50"] : (s.emas && typeof s.emas[50] === "number" ? s.emas[50] : null));
+  const e150 = (typeof s.ema150 === "number") ? s.ema150 : (s.emas && typeof s.emas["150"] === "number" ? s.emas["150"] : (s.emas && typeof s.emas[150] === "number" ? s.emas[150] : null));
+  const hasAll = (e10 !== null && e20 !== null && e50 !== null && e150 !== null);
+  const hasAny = (e10 !== null || e20 !== null || e50 !== null || e150 !== null);
+  if (!hasAny || ltp <= 0) return { aligned: false, incomplete: true, score: -1, label: "N/A" };
+  if (hasAll) {
+    const full = (ltp > e10 && e10 > e20 && e20 > e50 && e50 > e150);
+    if (full) return { aligned: true, incomplete: false, score: 100, label: "Aligned" };
+    let pts = 0;
+    if (ltp > e10) pts += 1;
+    if (e10 > e20) pts += 1;
+    if (e20 > e50) pts += 1;
+    if (e50 > e150) pts += 1;
+    return { aligned: false, incomplete: false, score: pts * 10, label: `${pts}/4` };
+  }
+  if (e10 !== null && e20 !== null && ltp > e10 && e10 > e20 && (e50 === null || e20 > e50)) {
+    return { aligned: true, incomplete: true, score: 90, label: "Aligned*" };
+  }
+  return { aligned: false, incomplete: true, score: 0, label: "0/4" };
+}
+
+function updateExploreSectorLabel() {
+  const lbl = document.getElementById("label-explore-sector");
+  if (!lbl) return;
+  const selected = state.exploreFilters?.sectors || [];
+  if (selected.length === 0) {
+    lbl.textContent = "All Sectors";
+  } else if (selected.length === 1) {
+    lbl.textContent = selected[0] === "__IPO__" ? "🆕 IPO" : selected[0];
+  } else {
+    lbl.textContent = `${selected.length} Sectors`;
+  }
+}
+
+function toggleExploreSectorDropdown(e) {
+  if (e) { e.stopPropagation(); e.preventDefault(); }
+  const dd = document.getElementById("dropdown-explore-sector");
+  if (!dd) return;
+  const isHidden = dd.classList.contains("hidden");
+  if (isHidden) {
+    populateExploreSectorOptions();
+    dd.classList.remove("hidden");
+  } else {
+    dd.classList.add("hidden");
+  }
+}
+
+window.addEventListener("click", (e) => {
+  const wrap = document.getElementById("wrapper-explore-sector");
+  const dd = document.getElementById("dropdown-explore-sector");
+  if (wrap && dd && !wrap.contains(e.target)) dd.classList.add("hidden");
+});
+
+function onExploreSectorToggle(val, checked) {
+  let list = [...(state.exploreFilters.sectors || [])];
+  if (checked) {
+    if (!list.includes(val)) list.push(val);
+  } else {
+    list = list.filter(x => x !== val);
+  }
+  state.exploreFilters.sectors = list;
+  state.explorePage = 1;
+  updateExploreSectorLabel();
+  applyExploreFilters();
+}
+
+function clearExploreSectors() {
+  state.exploreFilters.sectors = [];
+  state.explorePage = 1;
+  updateExploreSectorLabel();
+  populateExploreSectorOptions();
+  applyExploreFilters();
+}
+
 function populateExploreSectorOptions() {
-  const sel = document.getElementById('select-explore-sector');
-  if (!sel) return;
+  const dd = document.getElementById("dropdown-explore-sector");
+  if (!dd) return;
   const counts = {};
   let ipoCount = 0;
   for (const s of state.exploreStocks || []) {
-    const sec = s.sector || 'General';
+    const sec = s.sector || "General";
     counts[sec] = (counts[sec] || 0) + 1;
     if (s.isIpo) ipoCount++;
   }
   const sectors = Object.keys(counts).sort((a, b) => a.localeCompare(b));
-  const currentVal = state.exploreFilters?.sector || 'all';
-  sel.innerHTML = `<option value="all">All Sectors (${sectors.length})</option>`;
-  const ipoOpt = document.createElement('option');
-  ipoOpt.value = '__IPO__';
-  ipoOpt.textContent = `🆕 IPO (${ipoCount})`;
-  sel.appendChild(ipoOpt);
+  const selected = state.exploreFilters?.sectors || [];
+  const escAttr = (v) => String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  let html = `
+    <div class="pb-2 mb-1.5 flex items-center justify-between border-b border-dark-border/60 sticky top-0 bg-slate-900/95 z-10">
+      <span class="font-bold text-slate-200 text-[11px]">Select Sectors (${selected.length || "All"})</span>
+      <button type="button" onclick="clearExploreSectors()" class="text-[10px] text-rose-400 hover:text-rose-300 font-semibold cursor-pointer">Clear (All)</button>
+    </div>
+    <label class="flex items-center justify-between gap-2 px-1.5 py-1 rounded hover:bg-slate-800/70 cursor-pointer select-none text-amber-300">
+      <span class="flex items-center gap-2 truncate"><input type="checkbox" value="__IPO__" ${selected.includes("__IPO__") ? "checked" : ""} onchange="onExploreSectorToggle('__IPO__', this.checked)" class="rounded border-slate-700 bg-dark-bg text-emerald-500 w-3.5 h-3.5 cursor-pointer"><span>🆕 IPO</span></span>
+      <span class="text-[10px] font-mono text-slate-400">${ipoCount}</span>
+    </label>
+  `;
   for (const sec of sectors) {
-    const opt = document.createElement('option');
-    opt.value = sec;
-    opt.textContent = `${sec} (${counts[sec]})`;
-    sel.appendChild(opt);
+    const checked = selected.includes(sec) ? "checked" : "";
+    const safe = escAttr(sec);
+    html += `
+      <label class="flex items-center justify-between gap-2 px-1.5 py-1 rounded hover:bg-slate-800/70 cursor-pointer select-none text-slate-200">
+        <span class="flex items-center gap-2 truncate"><input type="checkbox" value="${safe}" ${checked} onchange="onExploreSectorToggle(this.value, this.checked)" class="rounded border-slate-700 bg-dark-bg text-emerald-500 w-3.5 h-3.5 cursor-pointer"><span class="truncate">${safe}</span></span>
+        <span class="text-[10px] font-mono text-slate-400 shrink-0">${counts[sec]}</span>
+      </label>
+    `;
   }
-  sel.value = (currentVal === '__IPO__' || counts[currentVal]) ? currentVal : 'all';
-}
-
-function handleExploreSectorChange(val) {
-  state.exploreFilters.sector = val || 'all';
-  state.explorePage = 1;
-  applyExploreFilters();
+  dd.innerHTML = html;
+  updateExploreSectorLabel();
 }
 
 function handleExploreFilterChange() {
@@ -7801,7 +7917,7 @@ function handleExploreFilterChange() {
   state.exploreFilters.rsiMin = (rsiVal !== null && !isNaN(rsiVal)) ? rsiVal : null;
   state.exploreFilters.rvolPeriod = selRvolPeriod?.value || 'd20';
   state.exploreFilters.rvolMult = selRvolMult?.value || 'all';
-  state.exploreFilters.emaPosture = selEmaPosture?.value || 'all';
+  if (selEmaPosture) state.exploreFilters.emaPosture = selEmaPosture.value || 'all';
   state.exploreFilters.emaFast = selEmaFast?.value || '10';
   state.exploreFilters.emaSlow = selEmaSlow?.value || '20';
   state.exploreFilters.crossDir = selCrossDir?.value || 'all';
@@ -7856,7 +7972,7 @@ function handleExploreFilterChange() {
 function resetExploreFilters() {
   state.exploreFilters = { showStocks: true, showIndices: true,
     segment: 'all',
-    sector: 'all',
+    sectors: [],
     search: '',
     rsiMin: null,
     rvolPeriod: 'd20',
@@ -7985,13 +8101,10 @@ function applyExploreFilters() {
     }
   }
 
-  // 1b. Sector Dropdown Filter
-  if (f.sector && f.sector !== 'all') {
-    if (f.sector === '__IPO__') {
-      list = list.filter(s => Boolean(s.isIpo));
-    } else {
-      list = list.filter(s => (s.sector || 'General') === f.sector);
-    }
+  // 1b. Multi-Select Sector Filter
+  if (Array.isArray(f.sectors) && f.sectors.length > 0) {
+    const wantIpo = f.sectors.includes("__IPO__");
+    list = list.filter(s => (wantIpo && Boolean(s.isIpo)) || f.sectors.includes(s.sector || "General"));
   }
 
   // 2. Search Box (Symbol or Name)
@@ -8067,7 +8180,7 @@ function applyExploreFilters() {
   }
   if (f.crossDays && f.crossDays !== 'all') {
     const maxDays = parseInt(f.crossDays, 10);
-    list = list.filter(s => s._currentCross && s._currentCross.daysAgo <= maxDays);
+    list = list.filter(s => s._currentCross && typeof s._currentCross.daysAgo === 'number' && s._currentCross.daysAgo <= maxDays);
   }
 
   // 7. % From 52-Week High & Lookback Gains
@@ -8119,11 +8232,11 @@ function applyExploreFilters() {
 
     if (state.exploreSortField === 'crossDaysAgo') {
       const isBullA = a._currentCross ? a._currentCross.isBullish : true;
-      const daysA = a._currentCross ? a._currentCross.daysAgo : 999;
+      const daysA = (a._currentCross && typeof a._currentCross.daysAgo === 'number') ? a._currentCross.daysAgo : 9999;
       vA = isBullA ? daysA : -daysA;
 
       const isBullB = b._currentCross ? b._currentCross.isBullish : true;
-      const daysB = b._currentCross ? b._currentCross.daysAgo : 999;
+      const daysB = (b._currentCross && typeof b._currentCross.daysAgo === 'number') ? b._currentCross.daysAgo : 9999;
       vB = isBullB ? daysB : -daysB;
     } else if (state.exploreSortField === 'pctFrom52wHigh') {
       vA = typeof a.pctFrom52wHigh === 'number' ? a.pctFrom52wHigh : -999;
@@ -8137,6 +8250,9 @@ function applyExploreFilters() {
     } else if (state.exploreSortField === 'rsRating') {
       vA = typeof a.rsRating === 'number' ? a.rsRating : -1;
       vB = typeof b.rsRating === 'number' ? b.rsRating : -1;
+    } else if (state.exploreSortField === 'emaAlign') {
+      vA = getExploreEmaAlignInfo(a).score;
+      vB = getExploreEmaAlignInfo(b).score;
     } else if (state.exploreSortField === 'weeklyPivot') {
       vA = a.weeklyPivot ? a.weeklyPivot.regime : '';
       vB = b.weeklyPivot ? b.weeklyPivot.regime : '';
@@ -8159,6 +8275,111 @@ function applyExploreFilters() {
   }
 
   renderExploreTable();
+}
+
+const EXPLORE_COLUMNS_DEF = [
+  { key: "rank", label: "#" },
+  { key: "symbol", label: "Stock" },
+  { key: "sector", label: "Sector" },
+  { key: "cap", label: "Cap / MCap" },
+  { key: "ltp", label: "LTP (₹)" },
+  { key: "chg", label: "1D %" },
+  { key: "rs", label: "RS" },
+  { key: "rsi", label: "RSI(14)" },
+  { key: "rvol", label: "RVOL" },
+  { key: "emaAlign", label: "EMA Align" },
+  { key: "emaCross", label: "EMA Cross" },
+  { key: "pct52wh", label: "% 52WH" },
+  { key: "gain", label: "Gain" },
+  { key: "dPivot", label: "D-Pivot" },
+  { key: "wPivot", label: "W-Pivot" }
+];
+
+function getExploreVisibleCols() {
+  if (!state.exploreVisibleCols) {
+    const def = {};
+    EXPLORE_COLUMNS_DEF.forEach(c => { def[c.key] = true; });
+    try {
+      const saved = JSON.parse(localStorage.getItem("sangam_explore_visible_cols") || "null");
+      if (saved && typeof saved === "object") {
+        state.exploreVisibleCols = { ...def, ...saved };
+      } else {
+        state.exploreVisibleCols = def;
+      }
+    } catch (_) {
+      state.exploreVisibleCols = def;
+    }
+  }
+  return state.exploreVisibleCols;
+}
+
+function toggleExploreColumnsDropdown(e) {
+  if (e) { e.stopPropagation(); e.preventDefault(); }
+  const dd = document.getElementById("dropdown-explore-columns");
+  if (!dd) return;
+  const isHidden = dd.classList.contains("hidden");
+  if (isHidden) {
+    renderExploreColumnsDropdown();
+    dd.classList.remove("hidden");
+  } else {
+    dd.classList.add("hidden");
+  }
+}
+
+window.addEventListener("click", (e) => {
+  const wrap = document.getElementById("wrapper-explore-columns");
+  const dd = document.getElementById("dropdown-explore-columns");
+  if (wrap && dd && !wrap.contains(e.target)) dd.classList.add("hidden");
+});
+
+function onExploreColumnToggle(colKey, visible) {
+  const cols = getExploreVisibleCols();
+  cols[colKey] = Boolean(visible);
+  try { localStorage.setItem("sangam_explore_visible_cols", JSON.stringify(cols)); } catch (_) {}
+  applyExploreColumnVisibility();
+}
+
+function showAllExploreColumns() {
+  const cols = getExploreVisibleCols();
+  EXPLORE_COLUMNS_DEF.forEach(c => { cols[c.key] = true; });
+  try { localStorage.setItem("sangam_explore_visible_cols", JSON.stringify(cols)); } catch (_) {}
+  renderExploreColumnsDropdown();
+  applyExploreColumnVisibility();
+}
+
+function renderExploreColumnsDropdown() {
+  const dd = document.getElementById("dropdown-explore-columns");
+  if (!dd) return;
+  const cols = getExploreVisibleCols();
+  let html = `
+    <div class="pb-2 mb-1.5 flex items-center justify-between border-b border-dark-border/60">
+      <span class="font-bold text-slate-200 text-[11px]">Visible Columns</span>
+      <button type="button" onclick="showAllExploreColumns()" class="text-[10px] text-emerald-400 hover:text-emerald-300 font-semibold cursor-pointer">Show All</button>
+    </div>
+    <div class="flex flex-col gap-0.5">
+  `;
+  EXPLORE_COLUMNS_DEF.forEach(c => {
+    const chk = cols[c.key] !== false ? "checked" : "";
+    html += `
+      <label class="flex items-center gap-2 px-1.5 py-1 rounded hover:bg-slate-800/70 cursor-pointer select-none text-slate-200">
+        <input type="checkbox" ${chk} onchange="onExploreColumnToggle('${c.key}', this.checked)" class="rounded border-slate-700 bg-dark-bg text-emerald-500 w-3.5 h-3.5 cursor-pointer">
+        <span>${c.label}</span>
+      </label>
+    `;
+  });
+  html += "</div>";
+  dd.innerHTML = html;
+}
+
+function applyExploreColumnVisibility() {
+  const table = document.getElementById("table-explore");
+  if (!table) return;
+  const cols = getExploreVisibleCols();
+  table.querySelectorAll("[data-exp-col]").forEach(el => {
+    const k = el.getAttribute("data-exp-col");
+    if (k && cols[k] === false) el.classList.add("hidden");
+    else el.classList.remove("hidden");
+  });
 }
 
 function renderExploreTable() {
@@ -8293,13 +8514,20 @@ function renderExploreTable() {
     // Dynamic Fast/Slow EMA Crossover & Days Elapsed Tag
     const cross = stk._currentCross || computeStockEmaCross(stk, state.exploreFilters.emaFast, state.exploreFilters.emaSlow);
     const isBullCross = cross.isBullish;
-    const crossClass = isBullCross 
-      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' 
-      : 'bg-rose-500/15 text-rose-400 border border-rose-500/30';
-    const crossLabel = `${isBullCross ? '+' : '-'}${cross.daysAgo}d`;
-    const crossTitle = isBullCross 
-      ? `Bullish: Fast EMA (${cross.fastPeriod}) crossed above Slow EMA (${cross.slowPeriod}) ${cross.daysAgo} days ago` 
-      : `Bearish: Fast EMA (${cross.fastPeriod}) crossed below Slow EMA (${cross.slowPeriod}) from up ${cross.daysAgo} days ago`;
+    const crossClass = cross.label === '--'
+      ? 'bg-slate-800/80 text-slate-500 border border-slate-700'
+      : (isBullCross
+        ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+        : 'bg-rose-500/15 text-rose-400 border border-rose-500/30');
+    const crossLabel = cross.label || '--';
+    const crossDateNote = cross.crossDate ? ` on ${cross.crossDate}` : '';
+    const crossTitle = cross.label === '--'
+      ? `Insufficient candle history for EMA(${cross.fastPeriod}/${cross.slowPeriod}) cross`
+      : (cross.sinceStart
+        ? `${isBullCross ? 'Bullish' : 'Bearish'}: EMA(${cross.fastPeriod}) ${isBullCross ? 'above' : 'below'} EMA(${cross.slowPeriod}) for entire ${cross.spanDays || '2Y'}d history`
+        : (isBullCross
+          ? `Bullish: Fast EMA (${cross.fastPeriod}) crossed above Slow EMA (${cross.slowPeriod}) ${cross.daysAgo}d ago${crossDateNote}`
+          : `Bearish: Fast EMA (${cross.fastPeriod}) crossed below Slow EMA (${cross.slowPeriod}) ${cross.daysAgo}d ago${crossDateNote}`));
 
     // % From 52WH (Accurate, strictly <= 0%)
     const raw52w = Number(stk.high52w || stk.fiftyTwoWeekHigh || stk.high_52w || 0);
@@ -8331,8 +8559,8 @@ function renderExploreTable() {
     else if (stk.weeklyPivot?.regime === 'below_s1') wPivotClass = 'bg-rose-500/15 text-rose-300 border-rose-500/30';
 
     tr.innerHTML = `
-      <td class="text-center text-slate-500 font-mono text-[10px]">${rowNum}</td>
-      <td>
+      <td data-exp-col="rank" class="text-center text-slate-500 font-mono text-[10px]">${rowNum}</td>
+      <td data-exp-col="symbol">
         <div class="flex items-center gap-1.5 leading-tight">
           <span class="font-bold font-mono text-slate-100 text-[11px] hover:text-emerald-400 transition-colors cursor-pointer" onclick="openStockChartModal('${stk.symbol}', '${(stk.name || stk.symbol).replace(/'/g, "\\'")}', state.exploreFilteredStocks)">${stk.symbol}</span>
           ${typeof getStockInfoButtonHtml === 'function' ? getStockInfoButtonHtml(stk.symbol, stk.name) : ''}
@@ -8341,20 +8569,25 @@ function renderExploreTable() {
         </div>
         <span class="text-[9.5px] text-slate-400 block line-clamp-1 max-w-[140px]">${stk.name || stk.symbol}</span>
       </td>
-      <td class="px-3 text-[10.5px] text-teal-300 font-medium whitespace-nowrap max-w-[150px] truncate" title="${(stk.sector || '--').replace(/"/g, '&quot;')}">${stk.sector || '--'}</td>
-      <td class="text-center">${capBadgeHtml}</td>
-      <td class="text-right font-mono font-medium text-slate-200">${fmt.currency(stk.ltp)}</td>
-      <td class="text-right">
+      <td data-exp-col="sector" class="px-3 text-[10.5px] text-teal-300 font-medium whitespace-nowrap max-w-[150px] truncate" title="${(stk.sector || '--').replace(/"/g, '&quot;')}">${stk.sector || '--'}</td>
+      <td data-exp-col="cap" class="text-center">
+        <div class="flex flex-col items-center leading-tight gap-0.5">
+          ${capBadgeHtml}
+          <span class="text-[9.5px] font-mono text-slate-400">${stk.mcap > 0 ? "₹" + Math.round(stk.mcap).toLocaleString("en-IN") + " Cr" : "--"}</span>
+        </div>
+      </td>
+      <td data-exp-col="ltp" class="text-right font-mono font-medium text-slate-200">${fmt.currency(stk.ltp)}</td>
+      <td data-exp-col="chg" class="text-right">
         <span class="px-1.5 py-0.2 rounded text-[10.5px] font-mono font-bold border ${chgClass}">
           ${chgSign}${Number(stk.changePercent || 0).toFixed(2)}%
         </span>
       </td>
-      <td class="text-center font-mono text-[10.5px]">
+      <td data-exp-col="rs" class="text-center font-mono text-[10.5px]">
         ${typeof stk.rsRating === 'number'
           ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-bold border ${stk.rsRating >= 80 ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : (stk.rsRating >= 60 ? 'bg-sky-500/15 text-sky-300 border-sky-500/30' : 'bg-slate-800/80 text-slate-400 border-slate-700')}" title="Minervini / IBD RS Rating: ${stk.rsRating}/99${typeof stk.rsScore === 'number' ? ` (Score: ${stk.rsScore >= 0 ? '+' : ''}${stk.rsScore.toFixed(2)})` : ''}">${stk.rsRating}</span>`
           : '<span class="text-slate-600 text-[10px]">--</span>'}
       </td>
-      <td class="text-center font-mono text-[10.5px] col-explore-rsi">
+      <td data-exp-col="rsi" class="text-center font-mono text-[10.5px] col-explore-rsi">
         ${typeof stk.rsi === 'number' ? `
           <span class="inline-flex items-center gap-1">
             <span class="${rsiColor}">${stk.rsi.toFixed(1)}</span>
@@ -8364,23 +8597,23 @@ function renderExploreTable() {
           <span class="text-slate-500 font-mono text-[10px]" title="Calculating in background (or click row to view chart)">--</span>
         `}
       </td>
-      <td class="text-right font-mono text-[10.5px] ${isHighRvol ? 'text-amber-400 font-bold' : 'text-slate-300'}" title="Relative Volume (RVOL): ${currentRvol}x vs ${state.exploreFilters?.rvolPeriod ? state.exploreFilters.rvolPeriod.replace('d', '') : '20'}-Day Average Volume">
+      <td data-exp-col="rvol" class="text-right font-mono text-[10.5px] ${isHighRvol ? 'text-amber-400 font-bold' : 'text-slate-300'}" title="Relative Volume (RVOL): ${currentRvol}x vs ${state.exploreFilters?.rvolPeriod ? state.exploreFilters.rvolPeriod.replace('d', '') : '20'}-Day Average Volume">
         ${currentRvol}x
       </td>
-      <td class="text-center col-explore-emas">
+      <td data-exp-col="emaAlign" class="text-center col-explore-emas">
         ${emaBoxesHtml}
       </td>
-      <td class="text-center font-mono text-[9.5px] font-bold">
+      <td data-exp-col="emaCross" class="text-center font-mono text-[9.5px] font-bold">
         <span class="px-1.5 py-0.5 rounded ${crossClass}" title="${crossTitle}">
           ${crossLabel}
         </span>
       </td>
-      <td class="text-right font-mono text-[10.5px]" title="52W High: ₹${valid52w.toFixed(2)} | Distance: ${dist52w.toFixed(1)}%">${pct52whFormatted}</td>
-      <td class="text-right font-mono text-[10.5px] ${customGainClass}">${customGainSign}${customGain}%</td>
-      <td class="text-center">
+      <td data-exp-col="pct52wh" class="text-right font-mono text-[10.5px]" title="52W High: ₹${valid52w.toFixed(2)} | Distance: ${dist52w.toFixed(1)}%">${pct52whFormatted}</td>
+      <td data-exp-col="gain" class="text-right font-mono text-[10.5px] ${customGainClass}">${customGainSign}${customGain}%</td>
+      <td data-exp-col="dPivot" class="text-center">
         <span class="px-1 py-0.2 rounded text-[9.5px] font-bold border ${dPivotClass}">${stk.dailyPivot?.label || '--'}</span>
       </td>
-      <td class="text-center">
+      <td data-exp-col="wPivot" class="text-center">
         <span class="px-1 py-0.2 rounded text-[9.5px] font-bold border ${wPivotClass}">${stk.weeklyPivot?.label || '--'}</span>
       </td>
     `;
@@ -8388,6 +8621,7 @@ function renderExploreTable() {
     tbody.appendChild(tr);
   });
 
+  applyExploreColumnVisibility();
   lucide.createIcons();
 
   // Seamless self-hydration: Calculate real RSI & EMAs for visible uncomputed stocks on this page

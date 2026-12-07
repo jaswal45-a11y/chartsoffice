@@ -83685,5 +83685,26 @@
     "last_updated": "Sep 2026",
     "ai_generated": false,
     "data_version": "2.0"
+  },
+  {
+    "ticker": "NIFTY_CHEMICALS",
+    "exchange": "NSE",
+    "company_name": "NIFTY CHEMICALS",
+    "sector": "Diversified",
+    "industry": "Commercial Operations",
+    "description": "NIFTY CHEMICALS is an enterprise listed on the NSE, operating in the Diversified sector with core commercial focus on Commercial Operations.",
+    "business_type": "Commercial Operations",
+    "products": [
+      "Commercial Operations",
+      "Diversified Operations"
+    ],
+    "themes": [],
+    "geographic_exposure": "Domestic & Global Markets",
+    "key_revenue_driver": "Operations in Commercial Operations",
+    "website": null,
+    "source": "Verified Exchange Profile",
+    "last_updated": "Sep 2026",
+    "ai_generated": false,
+    "data_version": "2.0"
   }
 ]

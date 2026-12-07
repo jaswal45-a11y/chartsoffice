@@ -175,7 +175,7 @@
   },
   "BANKNIFTY": {
     "dates": [],
-    "lastUpdated": 1796404632621
+    "lastUpdated": 1796666234486
   },
   "ICICIBANK": {
     "dates": [
@@ -188,7 +188,7 @@
   },
   "NIFTY": {
     "dates": [],
-    "lastUpdated": 1796404632436
+    "lastUpdated": 1796666234446
   },
   "LICI": {
     "dates": [
@@ -536,7 +536,7 @@
   },
   "DIVISLAB": {
     "dates": [],
-    "lastUpdated": 1796404644427
+    "lastUpdated": 1796664523694
   },
   "EICHERMOT": {
     "dates": [
@@ -669,7 +669,7 @@
   },
   "ICICIPRULI": {
     "dates": [],
-    "lastUpdated": 1796404696130
+    "lastUpdated": 1796666288486
   },
   "DABUR": {
     "dates": [
@@ -925,11 +925,11 @@
   },
   "TIMEX": {
     "dates": [],
-    "lastUpdated": 1796405553128
+    "lastUpdated": 1796665307415
   },
   "GRAUWEIL": {
     "dates": [],
-    "lastUpdated": 1796405736766
+    "lastUpdated": 1796665429675
   },
   "ICICIAMC": {
     "dates": [
@@ -1294,7 +1294,7 @@
   },
   "MARICO": {
     "dates": [],
-    "lastUpdated": 1796404664136
+    "lastUpdated": 1796666270717
   },
   "IDEA": {
     "dates": [
@@ -1688,7 +1688,7 @@
   },
   "KEI": {
     "dates": [],
-    "lastUpdated": 1796404710373
+    "lastUpdated": 1796666299998
   },
   "BSE": {
     "dates": [
@@ -1992,11 +1992,11 @@
   },
   "MCX": {
     "dates": [],
-    "lastUpdated": 1796404677317
+    "lastUpdated": 1796664530169
   },
   "PFC": {
     "dates": [],
-    "lastUpdated": 1796404676641
+    "lastUpdated": 1796664530217
   },
   "FORCEMOT": {
     "dates": [
@@ -2087,7 +2087,7 @@
   },
   "ETERNAL": {
     "dates": [],
-    "lastUpdated": 1796404644406
+    "lastUpdated": 1796664523935
   },
   "HYUNDAI": {
     "dates": [
@@ -2100,7 +2100,7 @@
   },
   "TMPV": {
     "dates": [],
-    "lastUpdated": 1796404675636
+    "lastUpdated": 1796666277814
   },
   "COALINDIA": {
     "dates": [
@@ -2345,7 +2345,7 @@
   },
   "KFINTECH": {
     "dates": [],
-    "lastUpdated": 1796404730644
+    "lastUpdated": 1796666307210
   },
   "AMBER": {
     "dates": [
@@ -2428,7 +2428,7 @@
   },
   "HORIZONIND": {
     "dates": [],
-    "lastUpdated": 1796584842411
+    "lastUpdated": 1796664582241
   },
   "PTCIL": {
     "dates": [
@@ -4359,7 +4359,7 @@
   },
   "KPL": {
     "dates": [],
-    "lastUpdated": 1796405667188
+    "lastUpdated": 1796665374451
   },
   "ZOMATO": {
     "dates": [],
@@ -4466,7 +4466,7 @@
   },
   "CNXENERGY": {
     "dates": [],
-    "lastUpdated": 1796404737308
+    "lastUpdated": 1796666310196
   },
   "VAML": {
     "dates": [
@@ -4486,11 +4486,11 @@
   },
   "CNXIT": {
     "dates": [],
-    "lastUpdated": 1796404739615
+    "lastUpdated": 1796666311376
   },
   "CNXPHARMA": {
     "dates": [],
-    "lastUpdated": 1796404739587
+    "lastUpdated": 1796666311958
   },
   "TATACAP": {
     "dates": [
@@ -4540,7 +4540,7 @@
   },
   "SBIFUNDS": {
     "dates": [],
-    "lastUpdated": 1796584841167
+    "lastUpdated": 1796666179126
   },
   "LLOYDSME": {
     "dates": [
@@ -4560,7 +4560,7 @@
   },
   "MANIPALHOS": {
     "dates": [],
-    "lastUpdated": 1796584841111
+    "lastUpdated": 1796666178213
   },
   "NIFTY100LOWVOL30": {
     "dates": [],
@@ -4665,11 +4665,11 @@
   },
   "ELANTAS": {
     "dates": [],
-    "lastUpdated": 1796405515708
+    "lastUpdated": 1796665293009
   },
   "MOLBIO": {
     "dates": [],
-    "lastUpdated": 1796584841233
+    "lastUpdated": 1796666180727
   },
   "PACEDIGITK": {
     "dates": [
@@ -4785,11 +4785,11 @@
   },
   "SIKA": {
     "dates": [],
-    "lastUpdated": 1796405896217
+    "lastUpdated": 1796666186223
   },
   "WPIL": {
     "dates": [],
-    "lastUpdated": 1796405701721
+    "lastUpdated": 1796665419956
   },
   "SKFINDUS": {
     "dates": [
@@ -4815,7 +4815,7 @@
   },
   "MPIMANIPAL": {
     "dates": [],
-    "lastUpdated": 1796584842400
+    "lastUpdated": 1796666180999
   },
   "ELLEN": {
     "dates": [
@@ -4884,7 +4884,7 @@
   },
   "BONDADA": {
     "dates": [],
-    "lastUpdated": 1796405765731
+    "lastUpdated": 1796665458638
   },
   "AEROPLANE": {
     "dates": [
@@ -4898,11 +4898,11 @@
   },
   "KMCSHIL": {
     "dates": [],
-    "lastUpdated": 1796405758201
+    "lastUpdated": 1796665439948
   },
   "GLASSWALL": {
     "dates": [],
-    "lastUpdated": 1796584843117
+    "lastUpdated": 1796665510798
   },
   "CYIENT": {
     "dates": [
@@ -4915,11 +4915,11 @@
   },
   "KARAMTARA": {
     "dates": [],
-    "lastUpdated": 1796584843236
+    "lastUpdated": 1796666191749
   },
   "ASMTEC": {
     "dates": [],
-    "lastUpdated": 1796493310480
+    "lastUpdated": 1796664593140
   },
   "SPECTRUM": {
     "dates": [
@@ -5053,7 +5053,7 @@
   },
   "KIRLFER": {
     "dates": [],
-    "lastUpdated": 1796405573025
+    "lastUpdated": 1796665329989
   },
   "EPACKPEB": {
     "dates": [
@@ -5089,7 +5089,7 @@
   },
   "KOVAI": {
     "dates": [],
-    "lastUpdated": 1796405553156
+    "lastUpdated": 1796665307340
   },
   "INDORAMA": {
     "dates": [
@@ -5728,7 +5728,7 @@
   },
   "KLBRENG-B": {
     "dates": [],
-    "lastUpdated": 1796405764295
+    "lastUpdated": 1796665450133
   },
   "RITES": {
     "dates": [
@@ -5917,7 +5917,7 @@
   },
   "HAWKINCOOK": {
     "dates": [],
-    "lastUpdated": 1796405694943
+    "lastUpdated": 1796665373181
   },
   "STYLEBAAZA": {
     "dates": [
@@ -6413,11 +6413,11 @@
   },
   "PERNIASPOP": {
     "dates": [],
-    "lastUpdated": 1796584841612
+    "lastUpdated": 1796666178653
   },
   "SUNSHINE": {
     "dates": [],
-    "lastUpdated": 1796584843650
+    "lastUpdated": 1796666190161
   },
   "PNGSREVA": {
     "dates": [
@@ -6496,7 +6496,7 @@
   },
   "ULTRAMAR": {
     "dates": [],
-    "lastUpdated": 1796405992030
+    "lastUpdated": 1796666209752
   },
   "LXCHEM": {
     "dates": [
@@ -6516,7 +6516,7 @@
   },
   "LEAPIND": {
     "dates": [],
-    "lastUpdated": 1796584842752
+    "lastUpdated": 1796666180934
   },
   "DEEPA": {
     "dates": [
@@ -6534,11 +6534,11 @@
   },
   "GYFTR": {
     "dates": [],
-    "lastUpdated": 1796405977468
+    "lastUpdated": 1796666196665
   },
   "SEIL": {
     "dates": [],
-    "lastUpdated": 1796405763445
+    "lastUpdated": 1796665439099
   },
   "SMCGLOBAL": {
     "dates": [
@@ -6578,11 +6578,11 @@
   },
   "GNRL": {
     "dates": [],
-    "lastUpdated": 1796493441494
+    "lastUpdated": 1796666193286
   },
   "BLIL": {
     "dates": [],
-    "lastUpdated": 1796405945267
+    "lastUpdated": 1796666203219
   },
   "GRANDOAK": {
     "dates": [],
@@ -7222,7 +7222,7 @@
   },
   "LUMINO": {
     "dates": [],
-    "lastUpdated": 1796584843131
+    "lastUpdated": 1796666181775
   },
   "IRCON": {
     "dates": [
@@ -7292,7 +7292,7 @@
   },
   "FRONTSP": {
     "dates": [],
-    "lastUpdated": 1796405909624
+    "lastUpdated": 1796666191710
   },
   "KSHINTL": {
     "dates": [
@@ -7378,11 +7378,11 @@
   },
   "GAJA": {
     "dates": [],
-    "lastUpdated": 1796584843160
+    "lastUpdated": 1796666181816
   },
   "SKYWAYS": {
     "dates": [],
-    "lastUpdated": 1796584843222
+    "lastUpdated": 1796666193202
   },
   "AYE": {
     "dates": [
@@ -7399,7 +7399,7 @@
   },
   "ARDEE": {
     "dates": [],
-    "lastUpdated": 1796584843789
+    "lastUpdated": 1796666208169
   },
   "VISL": {
     "dates": [
@@ -7410,11 +7410,11 @@
   },
   "FEDDERSHOL": {
     "dates": [],
-    "lastUpdated": 1796405978822
+    "lastUpdated": 1796666211061
   },
   "WELSPLSOL": {
     "dates": [],
-    "lastUpdated": 1796405768093
+    "lastUpdated": 1796665458821
   },
   "AGL": {
     "dates": [
@@ -8320,11 +8320,11 @@
   },
   "KAMATHOTEL": {
     "dates": [],
-    "lastUpdated": 1796406135452
+    "lastUpdated": 1796666229941
   },
   "ESDS": {
     "dates": [],
-    "lastUpdated": 1796584842375
+    "lastUpdated": 1796666180789
   },
   "NEAGI": {
     "dates": [],
@@ -8336,7 +8336,7 @@
   },
   "TAALTECH": {
     "dates": [],
-    "lastUpdated": 1796405953733
+    "lastUpdated": 1796666206545
   },
   "INDPRUD": {
     "dates": [],
@@ -8344,7 +8344,7 @@
   },
   "ELITECON": {
     "dates": [],
-    "lastUpdated": 1796584844227
+    "lastUpdated": 1796666232667
   },
   "VOGL": {
     "dates": [
@@ -8655,7 +8655,7 @@
   },
   "CELLO": {
     "dates": [],
-    "lastUpdated": 1796405529604
+    "lastUpdated": 1796665302998
   },
   "HNDFDS": {
     "dates": [
@@ -8874,7 +8874,7 @@
   },
   "HEROMOTORS": {
     "dates": [],
-    "lastUpdated": 1796584852922
+    "lastUpdated": 1796664188531
   },
   "CELLECOR": {
     "dates": [],
@@ -9129,7 +9129,7 @@
   },
   "SSRETAIL": {
     "dates": [],
-    "lastUpdated": 1796584854664
+    "lastUpdated": 1796664191416
   },
   "ELIQUID": {
     "dates": [],
@@ -9137,7 +9137,7 @@
   },
   "ADROITIND": {
     "dates": [],
-    "lastUpdated": 1796584843620
+    "lastUpdated": 1796666223063
   },
   "LIQUIDBETA": {
     "dates": [],
@@ -9145,7 +9145,7 @@
   },
   "GSPLTRANS": {
     "dates": [],
-    "lastUpdated": 1796584859916
+    "lastUpdated": 1796664196755
   },
   "NITYAS": {
     "dates": [],
@@ -9153,11 +9153,11 @@
   },
   "SRIT": {
     "dates": [],
-    "lastUpdated": 1796584843635
+    "lastUpdated": 1796666224978
   },
   "SWASTIKAIN": {
     "dates": [],
-    "lastUpdated": 1796584861337
+    "lastUpdated": 1796664199493
   },
   "QUINTEGRA": {
     "dates": [
@@ -9177,23 +9177,23 @@
   },
   "AONESTEELS": {
     "dates": [],
-    "lastUpdated": 1796584843105
+    "lastUpdated": 1796666181749
   },
   "RUNWALENTR": {
     "dates": [],
-    "lastUpdated": 1796584859884
+    "lastUpdated": 1796664196671
   },
   "ACEVECTOR": {
     "dates": [],
-    "lastUpdated": 1796584860611
+    "lastUpdated": 1796664198519
   },
   "ORIENTCABL": {
     "dates": [],
-    "lastUpdated": 1796584859550
+    "lastUpdated": 1796664195613
   },
   "JAYKAYPP": {
     "dates": [],
-    "lastUpdated": 1796584854095
+    "lastUpdated": 1796664190364
   },
   "INSURADD": {
     "dates": [],
@@ -9201,19 +9201,19 @@
   },
   "ELEVATE": {
     "dates": [],
-    "lastUpdated": 1796584853026
+    "lastUpdated": 1796664188580
   },
   "MONEYVIEW": {
     "dates": [],
-    "lastUpdated": 1796584842346
+    "lastUpdated": 1796666180755
   },
   "GERMAN": {
     "dates": [],
-    "lastUpdated": 1796584861402
+    "lastUpdated": 1796664198694
   },
   "VARMORA": {
     "dates": [],
-    "lastUpdated": 1796584859894
+    "lastUpdated": 1796664197286
   },
   "ARMEE": {
     "dates": [],
@@ -9221,11 +9221,11 @@
   },
   "PRASOLCHEM": {
     "dates": [],
-    "lastUpdated": 1796584858359
+    "lastUpdated": 1796664195418
   },
   "ARCIL": {
     "dates": [],
-    "lastUpdated": 1796584858283
+    "lastUpdated": 1796664195439
   },
   "JENBURPH": {
     "dates": [],
@@ -9233,7 +9233,7 @@
   },
   "KANOHAR": {
     "dates": [],
-    "lastUpdated": 1796584842386
+    "lastUpdated": 1796666180960
   },
   "TEMPSENS": {
     "dates": [
@@ -9243,11 +9243,11 @@
   },
   "LCCPROJECT": {
     "dates": [],
-    "lastUpdated": 1796584859943
+    "lastUpdated": 1796664197702
   },
   "DECNGOLD": {
     "dates": [],
-    "lastUpdated": 1796405694183
+    "lastUpdated": 1796665429840
   },
   "ANZEN": {
     "dates": [],
@@ -9259,11 +9259,11 @@
   },
   "CAPINVIT": {
     "dates": [],
-    "lastUpdated": 1796584853038
+    "lastUpdated": 1796664188493
   },
   "STEAMHOUSE": {
     "dates": [],
-    "lastUpdated": 1796584860003
+    "lastUpdated": 1796664196723
   },
   "ASHIKAG": {
     "dates": [],
@@ -9334,7 +9334,7 @@
   },
   "BLEL": {
     "dates": [],
-    "lastUpdated": 1796405890408
+    "lastUpdated": 1796666186077
   },
   "DAICHI": {
     "dates": [],
@@ -9346,7 +9346,7 @@
   },
   "MMWL": {
     "dates": [],
-    "lastUpdated": 1796405924948
+    "lastUpdated": 1796666190210
   },
   "EQUAL50": {
     "dates": [],
@@ -11470,7 +11470,7 @@
   },
   "PRADPME": {
     "dates": [],
-    "lastUpdated": 1796406056188
+    "lastUpdated": 1796666212935
   },
   "MERCURYEV": {
     "dates": [
@@ -11497,7 +11497,7 @@
   },
   "HALDYNGL": {
     "dates": [],
-    "lastUpdated": 1796406095181
+    "lastUpdated": 1796666217528
   },
   "AASTHA": {
     "dates": [
@@ -11524,11 +11524,11 @@
   },
   "SHINDL": {
     "dates": [],
-    "lastUpdated": 1796406163818
+    "lastUpdated": 1796666231013
   },
   "PRAVEG": {
     "dates": [],
-    "lastUpdated": 1796406149888
+    "lastUpdated": 1796666232636
   },
   "OMPOWER": {
     "dates": [
@@ -11546,7 +11546,7 @@
   },
   "BLACKROSE": {
     "dates": [],
-    "lastUpdated": 1796406171406
+    "lastUpdated": 1796666232261
   },
   "AEPL": {
     "dates": [
@@ -12399,7 +12399,7 @@
   },
   "PRANAV": {
     "dates": [],
-    "lastUpdated": 1796584860850
+    "lastUpdated": 1796664198499
   },
   "BNALTD": {
     "dates": [],
@@ -12545,7 +12545,7 @@
   },
   "TRIVENIPT": {
     "dates": [],
-    "lastUpdated": 1796584851794
+    "lastUpdated": 1796664187763
   },
   "NATCO-RE": {
     "dates": [],
@@ -12560,7 +12560,7 @@
   },
   "VEEGALAND": {
     "dates": [],
-    "lastUpdated": 1796584861259
+    "lastUpdated": 1796664199535
   },
   "TUTIALKA": {
     "dates": [],
@@ -12584,7 +12584,7 @@
   },
   "SHRJAGP": {
     "dates": [],
-    "lastUpdated": 1796406173146
+    "lastUpdated": 1796666229242
   },
   "SHRADDHA": {
     "dates": [],
@@ -12608,7 +12608,7 @@
   },
   "KSE": {
     "dates": [],
-    "lastUpdated": 1796584865877
+    "lastUpdated": 1796664205050
   },
   "LAKSHMIMIL": {
     "dates": [],
@@ -12620,7 +12620,7 @@
   },
   "SONA": {
     "dates": [],
-    "lastUpdated": 1796584861250
+    "lastUpdated": 1796664199473
   },
   "KIRANVYPAR": {
     "dates": [],
@@ -14530,7 +14530,7 @@
   },
   "BONFIG": {
     "dates": [],
-    "lastUpdated": 1796584844577
+    "lastUpdated": 1796664184433
   },
   "TIKONA": {
     "dates": [
@@ -14543,11 +14543,11 @@
   },
   "FUSIONCX": {
     "dates": [],
-    "lastUpdated": 1796584858378
+    "lastUpdated": 1796664196479
   },
   "HDFIRE": {
     "dates": [],
-    "lastUpdated": 1796584851814
+    "lastUpdated": 1796664187794
   },
   "INDTONER": {
     "dates": [],
@@ -14567,11 +14567,11 @@
   },
   "JPL": {
     "dates": [],
-    "lastUpdated": 1796584843959
+    "lastUpdated": 1796666308595
   },
   "TONBO": {
     "dates": [],
-    "lastUpdated": 1796584851836
+    "lastUpdated": 1796664187701
   },
   "KHAZANCHI": {
     "dates": [],
@@ -14579,11 +14579,11 @@
   },
   "SMT": {
     "dates": [],
-    "lastUpdated": 1796584852952
+    "lastUpdated": 1796664189319
   },
   "PARASHLTH": {
     "dates": [],
-    "lastUpdated": 1796584851825
+    "lastUpdated": 1796664187841
   },
   "FARBEES": {
     "dates": [],
@@ -14603,7 +14603,7 @@
   },
   "ZETWERK": {
     "dates": [],
-    "lastUpdated": 1796584844602
+    "lastUpdated": 1796664184392
   },
   "ICICILIFE": {
     "dates": [
@@ -23607,7 +23607,7 @@
   },
   "EDELALTS": {
     "dates": [],
-    "lastUpdated": 1796584844545
+    "lastUpdated": 1796664187729
   },
   "ABCIND": {
     "dates": [
@@ -23695,27 +23695,27 @@
   },
   "SFCTECH": {
     "dates": [],
-    "lastUpdated": 1796584858262
+    "lastUpdated": 1796664195588
   },
   "BRAHMVIRAT": {
     "dates": [],
-    "lastUpdated": 1796584861275
+    "lastUpdated": 1796664199555
   },
   "BLSPOLY": {
     "dates": [],
-    "lastUpdated": 1796584860440
+    "lastUpdated": 1796664198436
   },
   "BCSSL": {
     "dates": [],
-    "lastUpdated": 1796584865547
+    "lastUpdated": 1796664199515
   },
   "JKSHAH": {
     "dates": [],
-    "lastUpdated": 1796584860891
+    "lastUpdated": 1796664198458
   },
   "BRIGHTOUTD": {
     "dates": [],
-    "lastUpdated": 1796584854717
+    "lastUpdated": 1796664191505
   },
   "MELSTAR": {
     "dates": [],
@@ -23731,35 +23731,35 @@
   },
   "IGLSPIRITS": {
     "dates": [],
-    "lastUpdated": 1796584852750
+    "lastUpdated": 1796664188466
   },
   "MKJEWELS": {
     "dates": [],
-    "lastUpdated": 1796584860427
+    "lastUpdated": 1796664198478
   },
   "SHUKRAMED": {
     "dates": [],
-    "lastUpdated": 1796584859963
+    "lastUpdated": 1796664195689
   },
   "VEEFIN": {
     "dates": [],
-    "lastUpdated": 1796584854628
+    "lastUpdated": 1796664191395
   },
   "OLAPP": {
     "dates": [],
-    "lastUpdated": 1796584855603
+    "lastUpdated": 1796664192830
   },
   "NSE": {
     "dates": [],
-    "lastUpdated": 1796584841183
+    "lastUpdated": 1796666178878
   },
   "MITSU": {
     "dates": [],
-    "lastUpdated": 1796584854692
+    "lastUpdated": 1796664191374
   },
   "CRYSTALCP": {
     "dates": [],
-    "lastUpdated": 1796584857702
+    "lastUpdated": 1796664195383
   },
   "MROTEK": {
     "dates": [],
@@ -23771,11 +23771,11 @@
   },
   "HEGRAPHITE": {
     "dates": [],
-    "lastUpdated": 1796584851649
+    "lastUpdated": 1796664187818
   },
   "MAHACOAL": {
     "dates": [],
-    "lastUpdated": 1796584844487
+    "lastUpdated": 1796666312962
   },
   "PRAXIS-RE3": {
     "dates": [],
@@ -23835,7 +23835,7 @@
   },
   "CNXMEDIA": {
     "dates": [],
-    "lastUpdated": 1796584867116
+    "lastUpdated": 1796664209570
   },
   "CNXPSUBANK": {
     "dates": [],
@@ -23847,7 +23847,7 @@
   },
   "NIFTY_CONSR_DURBL": {
     "dates": [],
-    "lastUpdated": 1796584866427
+    "lastUpdated": 1796665941145
   },
   "CNXFINANCE": {
     "dates": [],
@@ -23855,19 +23855,19 @@
   },
   "NIFTYHEALTHCARE": {
     "dates": [],
-    "lastUpdated": 1796584862899
+    "lastUpdated": 1796665941958
   },
   "NIFTYPVTBANK": {
     "dates": [],
-    "lastUpdated": 1796584850703
+    "lastUpdated": 1796666318321
   },
   "NIFTYOILANDGAS": {
     "dates": [],
-    "lastUpdated": 1796584850367
+    "lastUpdated": 1796665941943
   },
   "CNXCOMMODITIES": {
     "dates": [],
-    "lastUpdated": 1796584867119
+    "lastUpdated": 1796665941786
   },
   "NIFTYMIDSELECT": {
     "dates": [],
@@ -23887,6 +23887,6 @@
   },
   "NIFTY_HEALTHCARE": {
     "dates": [],
-    "lastUpdated": 1796584856857
+    "lastUpdated": 1796665940694
   }
 }

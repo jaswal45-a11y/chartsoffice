@@ -1,6 +1,62 @@
 {
   "items": [
     {
+      "symbol": "SINGERIND",
+      "name": "Singer India Ltd",
+      "status": "ADDED",
+      "reason": "Verified Equity + Live Quote",
+      "price": 86.32,
+      "volume": 54535,
+      "sector": "Diversified Industrials",
+      "industry": "Diversified Commercial Operations",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-07T08:53:26.103Z",
+      "lastSeenAt": "2026-12-07T08:53:26.103Z",
+      "seenCount": 1
+    },
+    {
+      "symbol": "HILINFRA",
+      "name": "HILINFRA",
+      "status": "ADDED",
+      "reason": "Verified Equity + Live Quote",
+      "price": 88.4,
+      "volume": 117131,
+      "sector": "Industrials",
+      "industry": "Infrastructure Operations",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-07T08:53:26.102Z",
+      "lastSeenAt": "2026-12-07T08:53:26.102Z",
+      "seenCount": 1
+    },
+    {
+      "symbol": "HEALTHAXIS",
+      "name": "HEALTHAXIS",
+      "status": "ADDED",
+      "reason": "Verified Equity + Live Quote",
+      "price": 187.3,
+      "volume": 8991,
+      "sector": "Diversified Industrials",
+      "industry": "Diversified Commercial Operations",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-07T08:53:26.100Z",
+      "lastSeenAt": "2026-12-07T08:53:26.100Z",
+      "seenCount": 1
+    },
+    {
+      "symbol": "MENNPIS",
+      "name": "Menon Pistons Ltd",
+      "status": "BLOCKED",
+      "reason": "Market Cap below ₹500 Cr minimum threshold (₹353.79 Cr)",
+      "price": 69.37,
+      "volume": 12866,
+      "sector": "Consumer Cyclical",
+      "industry": "Auto Parts",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-07T08:52:18.504Z",
+      "lastSeenAt": "2026-12-07T08:52:18.504Z",
+      "seenCount": 1
+    },
+    {
       "symbol": "DCMSRIND",
       "name": "DCM Shriram Industries Ltd",
       "status": "ADDED",
@@ -34,13 +90,13 @@
       "status": "ADDED",
       "reason": "Verified Equity + Live Quote",
       "price": 284.95,
-      "volume": 516652,
+      "volume": 44127,
       "sector": "Consumer Cyclical",
       "industry": "Textile Manufacturing",
       "source": "Screener Scan",
       "firstSeenAt": "2026-12-05T08:34:31.357Z",
-      "lastSeenAt": "2026-12-05T08:34:31.357Z",
-      "seenCount": 1
+      "lastSeenAt": "2026-12-07T08:53:25.432Z",
+      "seenCount": 2
     },
     {
       "symbol": "THOMASCOTT",
@@ -919,6 +975,17 @@
     "ABSLLIQUID",
     "KESORAMIND",
     "CUBEXTUB",
-    "KMSUGAR"
+    "KMSUGAR",
+    "CLCIND",
+    "FOODSIN",
+    "VGCL",
+    "AERONEU",
+    "JMA",
+    "SAB",
+    "NIFTY50DIVPOINT",
+    "OMAXAUTO",
+    "NIFTY50PR2XLEV",
+    "NIFTY50TR2XLEV",
+    "TRANSWORLD"
   ]
 }

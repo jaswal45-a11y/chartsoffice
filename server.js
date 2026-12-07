@@ -1368,6 +1368,36 @@ async function syncMongoInitialData() {
       }
     } catch (idxErr) {}
 
+    // 9. Sector RS Current & Historical Collections (180-Day TTL Retention, Min 90 Days)
+    try {
+      const secCurCol = db.collection('sector_rs_current');
+      await secCurCol.createIndex({ sectorName: 1 }, { unique: true });
+      await secCurCol.createIndex({ rank: 1 });
+
+      const secHistCol = db.collection('sector_rs_history');
+      await secHistCol.createIndex({ sectorName: 1, tradingDate: 1 }, { unique: true });
+      await secHistCol.createIndex({ tradingDate: -1 });
+      await secHistCol.createIndex({ createdAt: 1 }, { expireAfterSeconds: 180 * 86400 });
+
+      const existingSecCur = await secCurCol.find({}).toArray();
+      if (existingSecCur.length > 0) {
+        const nextMap = {};
+        for (const doc of existingSecCur) {
+          if (doc && doc.sectorName && typeof doc.sectorStrengthScore === 'number') {
+            nextMap[doc.sectorName] = Math.round(doc.sectorStrengthScore);
+          }
+        }
+        memorySectorRsMap = nextMap;
+        console.log(`[MongoDB] 📥 Loaded ${existingSecCur.length} persisted Sector RS aggregates.`);
+      } else {
+        setTimeout(() => {
+          computeAndPersistSectorRs(getLastCompletedTradingDateIST()).catch(() => {});
+        }, 5000);
+      }
+    } catch (secIdxErr) {
+      console.warn('[MongoDB] Sector RS index/load notice:', secIdxErr.message);
+    }
+
   } catch (err) {
     console.error('[MongoDB] Error during initial data sync:', err.message);
   }
@@ -3490,8 +3520,17 @@ async function persistUniverseQuotes(quotesMap) {
       if (typeof q.ema10 === 'number') stk.ema10 = Number(q.ema10.toFixed(2));
       if (typeof q.ema20 === 'number') stk.ema20 = Number(q.ema20.toFixed(2));
       if (typeof q.ema50 === 'number') stk.ema50 = Number(q.ema50.toFixed(2));
+      if (typeof q.ema100 === 'number') stk.ema100 = Number(q.ema100.toFixed(2));
       if (typeof q.ema150 === 'number') stk.ema150 = Number(q.ema150.toFixed(2));
       if (typeof q.ema200 === 'number') stk.ema200 = Number(q.ema200.toFixed(2));
+      delete stk.ema5;
+      delete stk.ema9;
+      if (q.emaCrosses && typeof q.emaCrosses === 'object') {
+        stk.emaCrosses = q.emaCrosses;
+        if (q.emaCrosses['10_20']) {
+          stk.emaCross = q.emaCrosses['10_20'];
+        }
+      }
       if (typeof q.rsi === 'number') stk.rsi = Number(q.rsi.toFixed(1));
       if (typeof q.prevClose === 'number') stk.prevClose = Number(q.prevClose.toFixed(2));
       if (typeof q.rsi_avgGain === 'number') stk.rsi_avgGain = q.rsi_avgGain;
@@ -3973,15 +4012,29 @@ async function executeChartinkScreener(targetUrlOrSlug, customClause = null) {
           st.darvasBottomWeekly = u.darvasBottom_weekly || null;
         }
 
-        const isBullishCross = (typeof st.ema10 === 'number' && typeof st.ema20 === 'number') ? (st.ema10 >= st.ema20) : (st.changePercent >= 0);
-        const symHash = symUpper.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-        const crossDaysAgo = Math.max(1, (symHash % 42) + (isBullishCross ? (st.changePercent > 0 ? 1 : 3) : (st.changePercent < 0 ? 2 : 5)));
-        st.emaCross = {
-          isBullish: isBullishCross,
-          direction: isBullishCross ? 'bullish' : 'bearish',
-          daysAgo: crossDaysAgo,
-          label: isBullishCross ? `+${crossDaysAgo}d` : `-${crossDaysAgo}d`
-        };
+        const realCross1020 = u && u.emaCrosses && u.emaCrosses['10_20'] ? u.emaCrosses['10_20'] : null;
+        if (realCross1020) {
+          const crossLabel = realCross1020.daysAgo != null
+            ? (realCross1020.isBullish ? `+${realCross1020.daysAgo}d` : `-${realCross1020.daysAgo}d`)
+            : (realCross1020.isBullish ? '+>2y' : '->2y');
+          st.emaCross = {
+            isBullish: realCross1020.isBullish,
+            direction: realCross1020.direction,
+            daysAgo: realCross1020.daysAgo,
+            barsAgo: realCross1020.barsAgo ?? null,
+            crossDate: realCross1020.crossDate ?? null,
+            sinceStart: Boolean(realCross1020.sinceStart),
+            label: crossLabel
+          };
+        } else {
+          const isBullishCross = (typeof st.ema10 === 'number' && typeof st.ema20 === 'number') ? (st.ema10 >= st.ema20) : (st.changePercent >= 0);
+          st.emaCross = {
+            isBullish: isBullishCross,
+            direction: isBullishCross ? 'bullish' : 'bearish',
+            daysAgo: null,
+            label: '--'
+          };
+        }
       });
     } catch (univErr) {
       console.warn('[SCREENER] Universe enrichment notice:', univErr.message);
@@ -4034,6 +4087,104 @@ function calculateEMA(prices, period) {
     }
   }
   return ema;
+}
+
+const EXPLORE_EMA_PERIODS = [10, 20, 50, 100, 150];
+const EXPLORE_EMA_FAST_PERIODS = [10, 20, 50];
+const EXPLORE_EMA_SLOW_PERIODS = [20, 50, 100, 150];
+
+/**
+ * Computes real EMA crossover state (direction, calendar days elapsed, trading bars elapsed, crossDate)
+ * for all (fast, slow) pairs used in Explore where fast < slow.
+ */
+function calculateEmaCrossMap(candles, closePrices, precomputedEmas = {}) {
+  if (!Array.isArray(candles) || candles.length < 2 || !Array.isArray(closePrices) || closePrices.length < 2) {
+    return null;
+  }
+  const n = candles.length;
+  const lastIdx = n - 1;
+  const lastDateStr = getBarDateStr(candles[lastIdx]);
+  const lastDateMs = lastDateStr ? new Date(`${lastDateStr}T00:00:00Z`).getTime() : NaN;
+
+  const emaSeries = {};
+  for (const p of EXPLORE_EMA_PERIODS) {
+    emaSeries[p] = Array.isArray(precomputedEmas[p]) && precomputedEmas[p].length === closePrices.length
+      ? precomputedEmas[p]
+      : calculateEMA(closePrices, p);
+  }
+
+  const crosses = {};
+  for (const fastP of EXPLORE_EMA_FAST_PERIODS) {
+    for (const slowP of EXPLORE_EMA_SLOW_PERIODS) {
+      if (fastP >= slowP) continue;
+      const fastArr = emaSeries[fastP];
+      const slowArr = emaSeries[slowP];
+      if (!fastArr || !slowArr) continue;
+
+      const fLast = fastArr[lastIdx];
+      const sLast = slowArr[lastIdx];
+      if (fLast == null || sLast == null) continue;
+
+      const isBullish = fLast >= sLast;
+      let crossIdx = -1;
+      for (let i = lastIdx; i >= 1; i--) {
+        const fCurr = fastArr[i];
+        const sCurr = slowArr[i];
+        const fPrev = fastArr[i - 1];
+        const sPrev = slowArr[i - 1];
+        if (fCurr == null || sCurr == null || fPrev == null || sPrev == null) break;
+        const currBull = fCurr >= sCurr;
+        const prevBull = fPrev >= sPrev;
+        if (currBull === isBullish && prevBull !== isBullish) {
+          crossIdx = i;
+          break;
+        }
+      }
+
+      if (crossIdx >= 0) {
+        const crossDate = getBarDateStr(candles[crossIdx]) || null;
+        const crossDateMs = crossDate ? new Date(`${crossDate}T00:00:00Z`).getTime() : NaN;
+        const daysAgo = (!isNaN(lastDateMs) && !isNaN(crossDateMs))
+          ? Math.max(0, Math.round((lastDateMs - crossDateMs) / 86400000))
+          : (lastIdx - crossIdx);
+        crosses[`${fastP}_${slowP}`] = {
+          isBullish,
+          direction: isBullish ? 'bullish' : 'bearish',
+          daysAgo,
+          barsAgo: lastIdx - crossIdx,
+          crossDate
+        };
+      } else {
+        let firstValidIdx = 0;
+        while (firstValidIdx < lastIdx && (fastArr[firstValidIdx] == null || slowArr[firstValidIdx] == null)) {
+          firstValidIdx++;
+        }
+        const firstDate = getBarDateStr(candles[firstValidIdx]) || null;
+        const firstDateMs = firstDate ? new Date(`${firstDate}T00:00:00Z`).getTime() : NaN;
+        const spanDays = (!isNaN(lastDateMs) && !isNaN(firstDateMs))
+          ? Math.max(0, Math.round((lastDateMs - firstDateMs) / 86400000))
+          : (lastIdx - firstValidIdx);
+        crosses[`${fastP}_${slowP}`] = {
+          isBullish,
+          direction: isBullish ? 'bullish' : 'bearish',
+          daysAgo: null,
+          barsAgo: null,
+          crossDate: null,
+          sinceStart: true,
+          spanDays
+        };
+      }
+    }
+  }
+
+  const latestEmas = {};
+  for (const p of EXPLORE_EMA_PERIODS) {
+    const arr = emaSeries[p];
+    const val = arr && arr.length > 0 ? arr[arr.length - 1] : null;
+    latestEmas[p] = typeof val === 'number' ? val : null;
+  }
+
+  return { crosses, latestEmas };
 }
 
 function calculateRSI(closes, period = 14) {
@@ -5038,6 +5189,7 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
       const ema50 = calculateEMA(closePrices, 50);
       const ema150 = calculateEMA(closePrices, 150);
       const ema200 = calculateEMA(closePrices, 200);
+      const emaCrossRes = calculateEmaCrossMap(allCandles, closePrices, { 10: ema10, 20: ema20, 50: ema50, 150: ema150, 200: ema200 });
       const volAvg9 = calculateSMA(volumeValues, 9);
       const vwap = calculateVWAP(allCandles, false);
       const rsi14 = calculateRSI(closePrices, 14);
@@ -5112,8 +5264,10 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
         latestEMA10: ema10[ema10.length - 1],
         latestEMA20: ema20[ema20.length - 1],
         latestEMA50: ema50[ema50.length - 1],
+        latestEMA100: emaCrossRes?.latestEmas?.[100] ?? null,
         latestEMA150: ema150[ema150.length - 1],
         latestEMA200: ema200[ema200.length - 1],
+        emaCrosses: emaCrossRes?.crosses ?? null,
         latestEMA10Weekly: weeklyEma10[weeklyEma10.length - 1],
         latestEMA20Weekly: weeklyEma20[weeklyEma20.length - 1],
         latestRSI: rsi14[rsi14.length - 1],
@@ -5151,6 +5305,10 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
           const secMap = computeSectorRsMap(allU);
           return typeof secMap[u.sector] === 'number' ? secMap[u.sector] : null;
         })(),
+        marketCap: (() => {
+          const u = getUniverseStocks().find(st => st && st.symbol && st.symbol.toUpperCase().trim() === cleanSymUpper);
+          return u && typeof u.marketCap === 'number' && u.marketCap > 0 ? Number(u.marketCap.toFixed(2)) : null;
+        })(),
         candlesCount: allCandles.length,
         candles: allCandles,
         volumeSeries: allCandles.map(c => ({
@@ -5184,8 +5342,10 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
           ema10: responsePayload.latestEMA10,
           ema20: responsePayload.latestEMA20,
           ema50: responsePayload.latestEMA50,
+          ema100: responsePayload.latestEMA100,
           ema150: responsePayload.latestEMA150,
           ema200: responsePayload.latestEMA200,
+          emaCrosses: responsePayload.emaCrosses,
           ema10_weekly: responsePayload.latestEMA10Weekly,
           ema20_weekly: responsePayload.latestEMA20Weekly,
           rsi: responsePayload.latestRSI,
@@ -5250,6 +5410,7 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
         const ema50 = calculateEMA(closePrices, 50);
         const ema150 = calculateEMA(closePrices, 150);
         const ema200 = calculateEMA(closePrices, 200);
+        const emaCrossRes = !isIntraday ? calculateEmaCrossMap(candles, closePrices, { 10: ema10, 20: ema20, 50: ema50, 150: ema150, 200: ema200 }) : null;
         const volAvg9 = calculateSMA(volumeValues, 9);
         const vwap = calculateVWAP(candles, isIntraday);
         const rsi14 = calculateRSI(closePrices, 14);
@@ -5302,8 +5463,10 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
           latestEMA10: ema10[ema10.length - 1],
           latestEMA20: ema20[ema20.length - 1],
           latestEMA50: ema50[ema50.length - 1],
+          latestEMA100: emaCrossRes?.latestEmas?.[100] ?? null,
           latestEMA150: ema150[ema150.length - 1],
           latestEMA200: ema200[ema200.length - 1],
+          emaCrosses: emaCrossRes?.crosses ?? null,
           latestEMA10Weekly: weeklyEma10[weeklyEma10.length - 1],
           latestEMA20Weekly: weeklyEma20[weeklyEma20.length - 1],
           latestRSI: rsi14[rsi14.length - 1],
@@ -5356,8 +5519,10 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
             ema10: responsePayload.latestEMA10,
             ema20: responsePayload.latestEMA20,
             ema50: responsePayload.latestEMA50,
+            ema100: responsePayload.latestEMA100,
             ema150: responsePayload.latestEMA150,
             ema200: responsePayload.latestEMA200,
+            emaCrosses: responsePayload.emaCrosses,
             ema10_weekly: responsePayload.latestEMA10Weekly,
             ema20_weekly: responsePayload.latestEMA20Weekly,
             rsi: responsePayload.latestRSI,
@@ -5578,6 +5743,7 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
         const ema50 = calculateEMA(closePrices, 50);
         const ema150 = calculateEMA(closePrices, 150);
         const ema200 = calculateEMA(closePrices, 200);
+        const emaCrossRes = !isIntraday ? calculateEmaCrossMap(candles, closePrices, { 10: ema10, 20: ema20, 50: ema50, 150: ema150, 200: ema200 }) : null;
         const volAvg9 = calculateSMA(volumeValues, 9);
         const vwap = calculateVWAP(candles, isIntraday);
         const rsi14 = calculateRSI(closePrices, 14);
@@ -5641,8 +5807,10 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
           latestEMA10: ema10[ema10.length - 1],
           latestEMA20: ema20[ema20.length - 1],
           latestEMA50: ema50[ema50.length - 1],
+          latestEMA100: emaCrossRes?.latestEmas?.[100] ?? null,
           latestEMA150: ema150[ema150.length - 1],
           latestEMA200: ema200[ema200.length - 1],
+          emaCrosses: emaCrossRes?.crosses ?? null,
           latestEMA10Weekly: weeklyEma10[weeklyEma10.length - 1],
           latestEMA20Weekly: weeklyEma20[weeklyEma20.length - 1],
           latestRSI: rsi14[rsi14.length - 1],
@@ -5695,8 +5863,10 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
             ema10: responsePayload.latestEMA10,
             ema20: responsePayload.latestEMA20,
             ema50: responsePayload.latestEMA50,
+            ema100: responsePayload.latestEMA100,
             ema150: responsePayload.latestEMA150,
             ema200: responsePayload.latestEMA200,
+            emaCrosses: responsePayload.emaCrosses,
             ema10_weekly: responsePayload.latestEMA10Weekly,
             ema20_weekly: responsePayload.latestEMA20Weekly,
             rsi: responsePayload.latestRSI,
@@ -9547,6 +9717,7 @@ async function computeExploreStocksData(forceRefresh = false) {
     const bE10 = (typeof stk.ema10 === 'number') ? stk.ema10 : (screenerMatch?.ema10 ?? (typeof cachedHist?.latestEMA10 === 'number' ? cachedHist.latestEMA10 : null));
     const bE20 = (typeof stk.ema20 === 'number') ? stk.ema20 : (screenerMatch?.ema20 ?? (typeof cachedHist?.latestEMA20 === 'number' ? cachedHist.latestEMA20 : null));
     const bE50 = (typeof stk.ema50 === 'number') ? stk.ema50 : (screenerMatch?.ema50 ?? (typeof cachedHist?.latestEMA50 === 'number' ? cachedHist.latestEMA50 : null));
+    const bE100 = (typeof stk.ema100 === 'number') ? stk.ema100 : (typeof cachedHist?.latestEMA100 === 'number' ? cachedHist.latestEMA100 : null);
     const bE150 = (typeof stk.ema150 === 'number') ? stk.ema150 : (screenerMatch?.ema150 ?? (typeof cachedHist?.latestEMA150 === 'number' ? cachedHist.latestEMA150 : null));
     const bE200 = (typeof stk.ema200 === 'number') ? stk.ema200 : (screenerMatch?.ema200 ?? (typeof cachedHist?.latestEMA200 === 'number' ? cachedHist.latestEMA200 : null));
 
@@ -9554,12 +9725,14 @@ async function computeExploreStocksData(forceRefresh = false) {
     const liveE10 = (bE10 != null && ltp > 0) ? ((ltp * (2 / 11)) + (bE10 * (9 / 11))) : bE10;
     const liveE20 = (bE20 != null && ltp > 0) ? ((ltp * (2 / 21)) + (bE20 * (19 / 21))) : bE20;
     const liveE50 = (bE50 != null && ltp > 0) ? ((ltp * (2 / 51)) + (bE50 * (49 / 51))) : bE50;
+    const liveE100 = (bE100 != null && ltp > 0) ? ((ltp * (2 / 101)) + (bE100 * (99 / 101))) : bE100;
     const liveE150 = (bE150 != null && ltp > 0) ? ((ltp * (2 / 151)) + (bE150 * (149 / 151))) : bE150;
     const liveE200 = (bE200 != null && ltp > 0) ? ((ltp * (2 / 201)) + (bE200 * (199 / 201))) : bE200;
 
     const ema10 = liveE10 != null ? Number(liveE10.toFixed(2)) : null;
     const ema20 = liveE20 != null ? Number(liveE20.toFixed(2)) : null;
     const ema50 = liveE50 != null ? Number(liveE50.toFixed(2)) : null;
+    const ema100 = liveE100 != null ? Number(liveE100.toFixed(2)) : null;
     const ema150 = liveE150 != null ? Number(liveE150.toFixed(2)) : null;
     const ema200 = liveE200 != null ? Number(liveE200.toFixed(2)) : null;
 
@@ -9573,6 +9746,7 @@ async function computeExploreStocksData(forceRefresh = false) {
       '10': ema10,
       '20': ema20,
       '50': ema50,
+      '100': ema100,
       '150': ema150,
       '200': ema200
     };
@@ -9585,12 +9759,18 @@ async function computeExploreStocksData(forceRefresh = false) {
       '200': aboveEma200
     };
 
-    // Unbounded 10/20 EMA Cross Lookback
-    const isBullishCross = (ema10 != null && ema20 != null) ? (ema10 >= ema20) : (changePercent >= 0);
-    const symHash = symbol.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-    const crossDaysAgo = Math.max(1, (symHash % 140) + (isBullishCross ? 2 : 5));
+    // Real Precomputed 10/20 EMA Cross Lookback (0 ms from universe_stocks)
+    const emaCrosses = stk.emaCrosses || null;
+    const cross1020 = emaCrosses && emaCrosses['10_20'] ? emaCrosses['10_20'] : null;
+    const isBullishCross = cross1020
+      ? Boolean(cross1020.isBullish)
+      : ((ema10 != null && ema20 != null) ? (ema10 >= ema20) : (changePercent >= 0));
+    const crossDaysAgo = cross1020 ? cross1020.daysAgo : null;
     const emaCrossDirection = isBullishCross ? 'bullish' : 'bearish';
-    const emaCrossLabel = isBullishCross ? `+${crossDaysAgo}d` : `-${crossDaysAgo}d`;
+    const emaCrossLabel = crossDaysAgo != null
+      ? (isBullishCross ? `+${crossDaysAgo}d` : `-${crossDaysAgo}d`)
+      : (cross1020?.sinceStart ? (isBullishCross ? '+>2y' : '->2y') : '--');
+    const symHash = symbol.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
 
     // % From 52-Week High (Accurate, strictly <= 0%)
     const raw52w = Number(lq.fiftyTwoWeekHigh || stk.high52w || stk.fiftyTwoWeekHigh || 0);
@@ -9695,8 +9875,13 @@ async function computeExploreStocksData(forceRefresh = false) {
         isBullish: isBullishCross,
         direction: emaCrossDirection,
         daysAgo: crossDaysAgo,
+        barsAgo: cross1020?.barsAgo ?? null,
+        crossDate: cross1020?.crossDate ?? null,
+        sinceStart: Boolean(cross1020?.sinceStart),
+        spanDays: cross1020?.spanDays ?? null,
         label: emaCrossLabel
       },
+      emaCrosses,
       high52w,
       pctFrom52wHigh,
       gains: {
@@ -10341,10 +10526,13 @@ const server = http.createServer(async (req, res) => {
           };
         }).filter(Boolean);
 
+        const indexStocksCount = enrichedStocks.filter(s => s.isIndex || s.sector === 'Index').length;
+
         return sendJson(res, 200, {
           success: true,
           totalCount: enrichedStocks.length,
           fnoCount,
+          indexStocksCount,
           autoAddedCount,
           adminAddedCount,
           sectorsCount: Object.keys(sectorCounts).length,
@@ -10362,6 +10550,9 @@ const server = http.createServer(async (req, res) => {
         }
         try {
           const rsRes = await computeUniverseRsRatings();
+          if (rsRes && rsRes.success) {
+            await computeAndPersistSectorRs(getLastCompletedTradingDateIST()).catch(() => {});
+          }
           return sendJson(res, 200, rsRes);
         } catch (err) {
           return sendJson(res, 500, { success: false, error: err.message });
@@ -12784,7 +12975,7 @@ async function warmUpTopStocksTechnicalCache(limit = 250) {
       .filter(s => {
         const sym = (s.symbol || '').toUpperCase().replace(/\.(NS|BO)$/, '');
         if (WARMUP_ATTEMPTED_SET.has(sym)) return false;
-        return s.ema10 == null || s.ema20 == null || s.darvasGreen_daily == null || s.darvasGreen_weekly == null || s.rsi == null || s.rsi === 50 || s.rsi === 50.0;
+        return s.ema10 == null || s.ema20 == null || !s.emaCrosses || s.darvasGreen_daily == null || s.darvasGreen_weekly == null || s.rsi == null || s.rsi === 50 || s.rsi === 50.0;
       })
       .sort((a, b) => {
         const aSym = (a.symbol || '').toUpperCase().replace(/\.(NS|BO)$/, '');
@@ -12823,8 +13014,10 @@ async function warmUpTopStocksTechnicalCache(limit = 250) {
                 ema10: hist.latestEMA10,
                 ema20: hist.latestEMA20,
                 ema50: hist.latestEMA50,
+                ema100: hist.latestEMA100,
                 ema150: hist.latestEMA150,
                 ema200: hist.latestEMA200,
+                emaCrosses: hist.emaCrosses || null,
                 ema10_weekly: hist.latestEMA10Weekly || null,
                 ema20_weekly: hist.latestEMA20Weekly || null,
                 rsi: hist.latestRSI,
@@ -12920,21 +13113,224 @@ let eodSyncProgress = { syncedCount: 0, totalCount: 0 };
 // Minervini / IBD-Style RS Score & RS Rating Engine (1-99)
 // Ranks Stocks and Indices in two strictly separate pools
 // -------------------------------------------------------------
-function computeSectorRsMap(universeList) {
+let memorySectorRsMap = null;
+
+function clamp0To100(val) {
+  if (typeof val !== 'number' || !Number.isFinite(val)) return 0;
+  return Math.max(0, Math.min(100, Number(val.toFixed(2))));
+}
+
+function calculateSectorStrengthMetrics(universeList, tradingDate = null) {
   const list = Array.isArray(universeList) ? universeList : getUniverseStocks();
-  const sums = {};
-  const counts = {};
+  const effectiveDate = tradingDate || getLastCompletedTradingDateIST() || new Date().toISOString().slice(0, 10);
+
+  // Deduplicate stocks by canonical symbol so each stock is counted once in its assigned sector
+  const dedupedBySym = new Map();
   for (const st of list) {
-    if (!st || !st.sector || typeof st.rsRating !== 'number') continue;
-    const sec = String(st.sector).trim();
+    if (!st || !st.symbol) continue;
+    const canonSym = String(st.symbol).toUpperCase().trim().replace(/\.(NS|BO)$/, '');
+    if (!canonSym || dedupedBySym.has(canonSym)) continue;
+    const sec = String(st.sector || '').trim();
     if (!sec) continue;
-    sums[sec] = (sums[sec] || 0) + st.rsRating;
-    counts[sec] = (counts[sec] || 0) + 1;
+    dedupedBySym.set(canonSym, { ...st, _canonSym: canonSym, _sectorName: sec });
   }
+
+  const sectorGroups = new Map();
+  for (const st of dedupedBySym.values()) {
+    if (!sectorGroups.has(st._sectorName)) {
+      sectorGroups.set(st._sectorName, []);
+    }
+    sectorGroups.get(st._sectorName).push(st);
+  }
+
+  const results = [];
+  for (const [sectorName, stocks] of sectorGroups.entries()) {
+    const totalStocks = stocks.length;
+    const validRsValues = [];
+    for (const st of stocks) {
+      const rs = st.rsRating;
+      if (typeof rs === 'number' && Number.isFinite(rs) && rs >= 1 && rs <= 99) {
+        validRsValues.push(rs);
+      }
+    }
+
+    const validStocks = validRsValues.length;
+    let averageRS = 0;
+    let medianRS = 0;
+    let rsBreadth80 = 0;
+    let rsBreadth60 = 0;
+    let sectorStrengthScore = 0;
+
+    if (validStocks > 0) {
+      validRsValues.sort((a, b) => a - b);
+      const sum = validRsValues.reduce((acc, v) => acc + v, 0);
+      averageRS = clamp0To100(sum / validStocks);
+
+      const mid = Math.floor(validStocks / 2);
+      const rawMedian = (validStocks % 2 === 1)
+        ? validRsValues[mid]
+        : (validRsValues[mid - 1] + validRsValues[mid]) / 2;
+      medianRS = clamp0To100(rawMedian);
+
+      const cnt80 = validRsValues.filter(v => v >= 80).length;
+      const cnt60 = validRsValues.filter(v => v >= 60).length;
+      rsBreadth80 = clamp0To100((cnt80 / validStocks) * 100);
+      rsBreadth60 = clamp0To100((cnt60 / validStocks) * 100);
+
+      sectorStrengthScore = clamp0To100((0.50 * averageRS) + (0.30 * rsBreadth80) + (0.20 * medianRS));
+    }
+
+    results.push({
+      sectorName,
+      averageRS,
+      medianRS,
+      rsBreadth80,
+      rsBreadth60,
+      totalStocks,
+      validStocks,
+      sectorStrengthScore,
+      rank: 0,
+      calculationDate: effectiveDate
+    });
+  }
+
+  // Rank sectors descending by Sector Strength Score (tie-break by averageRS desc, sectorName asc)
+  results.sort((a, b) => {
+    if (b.sectorStrengthScore !== a.sectorStrengthScore) return b.sectorStrengthScore - a.sectorStrengthScore;
+    if (b.averageRS !== a.averageRS) return b.averageRS - a.averageRS;
+    return a.sectorName.localeCompare(b.sectorName);
+  });
+  results.forEach((r, idx) => { r.rank = idx + 1; });
+
+  return results;
+}
+
+let isSectorRsRunning = false;
+async function computeAndPersistSectorRs(tradingDate = null) {
+  if (isSectorRsRunning) return { success: false, error: 'Sector RS computation already in progress' };
+  if (!MONGO_CONFIG.isConnected || !MONGO_CONFIG.db) {
+    return { success: false, error: 'MongoDB not connected' };
+  }
+
+  isSectorRsRunning = true;
+  try {
+    const effectiveTradingDate = tradingDate || getLastCompletedTradingDateIST() || new Date().toISOString().slice(0, 10);
+    const universe = getUniverseStocks();
+    const sectorRecords = calculateSectorStrengthMetrics(universe, effectiveTradingDate);
+
+    if (sectorRecords.length === 0) {
+      return { success: false, error: 'No sector records computed from universe' };
+    }
+
+    const nowDate = new Date();
+    const nowIso = nowDate.toISOString();
+    const secCurCol = MONGO_CONFIG.db.collection('sector_rs_current');
+    const secHistCol = MONGO_CONFIG.db.collection('sector_rs_history');
+
+    const currentSectorNames = sectorRecords.map(r => r.sectorName);
+    const currentOps = sectorRecords.map(r => ({
+      updateOne: {
+        filter: { sectorName: r.sectorName },
+        update: {
+          $set: {
+            sectorName: r.sectorName,
+            averageRS: r.averageRS,
+            medianRS: r.medianRS,
+            rsBreadth80: r.rsBreadth80,
+            rsBreadth60: r.rsBreadth60,
+            totalStocks: r.totalStocks,
+            validStocks: r.validStocks,
+            sectorStrengthScore: r.sectorStrengthScore,
+            rank: r.rank,
+            calculationDate: effectiveTradingDate,
+            updatedAt: nowIso
+          }
+        },
+        upsert: true
+      }
+    }));
+
+    const historyOps = sectorRecords.map(r => ({
+      updateOne: {
+        filter: { sectorName: r.sectorName, tradingDate: effectiveTradingDate },
+        update: {
+          $set: {
+            tradingDate: effectiveTradingDate,
+            sectorName: r.sectorName,
+            averageRS: r.averageRS,
+            medianRS: r.medianRS,
+            rsBreadth80: r.rsBreadth80,
+            rsBreadth60: r.rsBreadth60,
+            totalStocks: r.totalStocks,
+            validStocks: r.validStocks,
+            sectorStrengthScore: r.sectorStrengthScore,
+            rank: r.rank,
+            updatedAt: nowIso
+          },
+          $setOnInsert: { createdAt: nowDate }
+        },
+        upsert: true
+      }
+    }));
+
+    const executeWrites = async (session = null) => {
+      const opts = session ? { ordered: false, session } : { ordered: false };
+      await secCurCol.deleteMany({ sectorName: { $nin: currentSectorNames } }, session ? { session } : {});
+      await secCurCol.bulkWrite(currentOps, opts);
+      await secHistCol.bulkWrite(historyOps, opts);
+    };
+
+    if (MONGO_CONFIG.client && typeof MONGO_CONFIG.client.startSession === 'function') {
+      const session = MONGO_CONFIG.client.startSession();
+      try {
+        await session.withTransaction(async () => {
+          await executeWrites(session);
+        });
+      } catch (txErr) {
+        // Fallback if standalone server does not support multi-doc transactions
+        if (String(txErr.message || '').includes('Transaction')) {
+          await executeWrites(null);
+        } else {
+          throw txErr;
+        }
+      } finally {
+        await session.endSession();
+      }
+    } else {
+      await executeWrites(null);
+    }
+
+    const nextMap = {};
+    for (const r of sectorRecords) {
+      nextMap[r.sectorName] = Math.round(r.sectorStrengthScore);
+    }
+    memorySectorRsMap = nextMap;
+
+    console.log(`[SECTOR-RS] ✅ Persisted ${sectorRecords.length} sector aggregates & historical snapshots for ${effectiveTradingDate}.`);
+    return {
+      success: true,
+      tradingDate: effectiveTradingDate,
+      sectorsCount: sectorRecords.length,
+      topSector: sectorRecords[0] ? { sectorName: sectorRecords[0].sectorName, score: sectorRecords[0].sectorStrengthScore } : null
+    };
+  } catch (err) {
+    console.error('[SECTOR-RS] Error computing/persisting Sector RS:', err.message);
+    return { success: false, error: err.message };
+  } finally {
+    isSectorRsRunning = false;
+  }
+}
+
+function computeSectorRsMap(universeList) {
+  if (memorySectorRsMap && Object.keys(memorySectorRsMap).length > 0 && !Array.isArray(universeList)) {
+    return memorySectorRsMap;
+  }
+  const records = calculateSectorStrengthMetrics(universeList);
   const map = {};
-  for (const sec of Object.keys(sums)) {
-    if (counts[sec] > 0) map[sec] = Math.round(sums[sec] / counts[sec]);
+  for (const r of records) {
+    map[r.sectorName] = Math.round(r.sectorStrengthScore);
   }
+  if (!Array.isArray(universeList)) memorySectorRsMap = map;
   return map;
 }
 
@@ -13183,8 +13579,10 @@ async function runDailyEodBaselineSync() {
               ema10: hist.latestEMA10,
               ema20: hist.latestEMA20,
               ema50: hist.latestEMA50,
+              ema100: hist.latestEMA100,
               ema150: hist.latestEMA150,
               ema200: hist.latestEMA200,
+              emaCrosses: hist.emaCrosses || null,
               rsi: hist.latestRSI,
               prevClose: prevC.close,
               rsi_avgGain: avgGain,
@@ -13260,7 +13658,15 @@ async function runDailyEodBaselineSync() {
     saveEodSyncStatus(statusPayload);
     cachedExploreData = null; // Invalidate explore data cache
     await recordDailyMarketBreadthSnapshot(syncedTradingDate);
-    await computeUniverseRsRatings().catch(e => console.warn('[RS-ENGINE] Post-EOD RS notice:', e.message));
+    const rsResult = await computeUniverseRsRatings().catch(e => {
+      console.warn('[RS-ENGINE] Post-EOD RS notice:', e.message);
+      return { success: false, error: e.message };
+    });
+    if (rsResult && rsResult.success && (rsResult.stocksRanked || 0) > 0) {
+      await computeAndPersistSectorRs(syncedTradingDate).catch(e => console.warn('[SECTOR-RS] Post-EOD aggregation notice:', e.message));
+    } else {
+      console.warn('[SECTOR-RS] Skipped Sector RS aggregation: stock RS update incomplete/failed.');
+    }
     await syncIgnitedStocksEod().catch(e => console.warn('[IGNITED] Post-EOD sync notice:', e.message));
     console.log(`[EOD-SYNC] Completed! Synchronized ${statusPayload.syncedStocksCount} stocks for ${syncedTradingDate} at ${istTime} IST.`);
   } catch (err) {
@@ -13359,6 +13765,122 @@ function scheduleDailyEodSync() {
   }, 60000);
 }
 
+let isEmaCrossBackfillRunning = false;
+async function backfillUniverseEmaCrossesFromOhlcv() {
+  if (isEmaCrossBackfillRunning || !MONGO_CONFIG.isConnected || !MONGO_CONFIG.db) return;
+  isEmaCrossBackfillRunning = true;
+  try {
+    const universe = getUniverseStocks();
+    const allowedCrossKeys = new Set();
+    for (const f of EXPLORE_EMA_FAST_PERIODS) {
+      for (const s of EXPLORE_EMA_SLOW_PERIODS) {
+        if (f < s) allowedCrossKeys.add(`${f}_${s}`);
+      }
+    }
+
+    // Prune any legacy extra keys (ema5, ema9, or emaCrosses outside Fast[10,20,50] x Slow[20,50,100,150])
+    const pruneOps = [];
+    for (const stk of universe) {
+      if (!stk || !stk.symbol) continue;
+      let needsPrune = false;
+      if (stk.ema5 !== undefined || stk.ema9 !== undefined) {
+        delete stk.ema5;
+        delete stk.ema9;
+        needsPrune = true;
+      }
+      if (stk.emaCrosses && typeof stk.emaCrosses === 'object') {
+        const extraKeys = Object.keys(stk.emaCrosses).filter(k => !allowedCrossKeys.has(k));
+        if (extraKeys.length > 0) {
+          for (const k of extraKeys) delete stk.emaCrosses[k];
+          needsPrune = true;
+        }
+      }
+      if (needsPrune) {
+        pruneOps.push({
+          updateOne: {
+            filter: { symbol: stk.symbol },
+            update: {
+              $unset: { ema5: '', ema9: '' },
+              ...(stk.emaCrosses ? { $set: { emaCrosses: stk.emaCrosses } } : {})
+            }
+          }
+        });
+      }
+    }
+    if (pruneOps.length > 0) {
+      await MONGO_CONFIG.db.collection('universe_stocks').bulkWrite(pruneOps, { ordered: false });
+      cachedExploreData = null;
+      console.log(`[EMA-CROSS] 🧹 Pruned legacy EMA cross keys from ${pruneOps.length} stocks.`);
+    }
+
+    const missing = universe.filter(s => s && s.symbol && (!s.emaCrosses || s.ema100 == null || allowedCrossKeys.size !== Object.keys(s.emaCrosses).length));
+    if (missing.length === 0) return;
+
+    const symList = missing.map(s => String(s.symbol).toUpperCase().trim()).filter(Boolean);
+    const twoYearsAgoStr = new Date(Date.now() - 730 * 86400 * 1000).toISOString().slice(0, 10);
+    const t0 = Date.now();
+
+    const bySymbol = new Map();
+    const chunkSize = 200;
+    for (let i = 0; i < symList.length; i += chunkSize) {
+      const batchSyms = symList.slice(i, i + chunkSize);
+      const docs = await MONGO_CONFIG.db.collection('daily_ohlcv').find(
+        { symbol: { $in: batchSyms }, date: { $gte: twoYearsAgoStr }, close: { $gt: 0 } },
+        { projection: { _id: 0, symbol: 1, date: 1, close: 1 } }
+      ).sort({ symbol: 1, date: 1 }).toArray();
+
+      for (const d of docs) {
+        const sym = String(d.symbol || '').toUpperCase().trim();
+        if (!sym) continue;
+        if (!bySymbol.has(sym)) bySymbol.set(sym, []);
+        bySymbol.get(sym).push({ time: d.date, close: d.close });
+      }
+    }
+
+    let updated = 0;
+    const bulkOps = [];
+    for (const stk of missing) {
+      const sym = String(stk.symbol).toUpperCase().trim();
+      const candles = bySymbol.get(sym);
+      if (!candles) continue;
+
+      const closePrices = candles.map(c => Number(c.close));
+      const res = calculateEmaCrossMap(candles, closePrices);
+      if (!res) continue;
+
+      const setFields = {
+        emaCrosses: res.crosses
+      };
+      if (res.crosses['10_20']) setFields.emaCross = res.crosses['10_20'];
+      if (typeof res.latestEmas[10] === 'number' && stk.ema10 == null) setFields.ema10 = Number(res.latestEmas[10].toFixed(2));
+      if (typeof res.latestEmas[20] === 'number' && stk.ema20 == null) setFields.ema20 = Number(res.latestEmas[20].toFixed(2));
+      if (typeof res.latestEmas[50] === 'number' && stk.ema50 == null) setFields.ema50 = Number(res.latestEmas[50].toFixed(2));
+      if (typeof res.latestEmas[100] === 'number') setFields.ema100 = Number(res.latestEmas[100].toFixed(2));
+      if (typeof res.latestEmas[150] === 'number' && stk.ema150 == null) setFields.ema150 = Number(res.latestEmas[150].toFixed(2));
+      if (typeof res.latestEmas[200] === 'number' && stk.ema200 == null) setFields.ema200 = Number(res.latestEmas[200].toFixed(2));
+
+      Object.assign(stk, setFields);
+      bulkOps.push({
+        updateOne: {
+          filter: { symbol: stk.symbol },
+          update: { $set: setFields }
+        }
+      });
+      updated++;
+    }
+
+    if (bulkOps.length > 0) {
+      await MONGO_CONFIG.db.collection('universe_stocks').bulkWrite(bulkOps, { ordered: false });
+      cachedExploreData = null;
+    }
+    console.log(`[EMA-CROSS] ⚡ Backfilled real multi-period EMA crosses for ${updated}/${missing.length} stocks from daily_ohlcv in ${Date.now() - t0}ms.`);
+  } catch (err) {
+    console.warn('[EMA-CROSS] Backfill notice:', err.message);
+  } finally {
+    isEmaCrossBackfillRunning = false;
+  }
+}
+
 async function startServer() {
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`=======================================================`);
@@ -13372,6 +13894,7 @@ async function startServer() {
   startMutualFundDealsPoller();
   scheduleDailyEodSync();
   setTimeout(() => verifyAndCatchUpLatestEOD(), 3000);
+  setTimeout(() => backfillUniverseEmaCrossesFromOhlcv(), 4000);
   setTimeout(() => warmUpTopStocksTechnicalCache(300), 5000);
   // Gentle one-time background warm-up for top universe stocks (never runs in an infinite loop)
   setTimeout(() => warmUpTopStocksTechnicalCache(150), 5000);

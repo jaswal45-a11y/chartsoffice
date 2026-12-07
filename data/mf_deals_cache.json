@@ -1,9 +1,19 @@
 {
   "success": true,
   "count": 20,
-  "lastUpdated": "2026-12-06T19:26:08.918Z",
-  "latestDealId": "2c7b580d9ef5",
+  "lastUpdated": "2026-12-07T17:58:13.090Z",
+  "latestDealId": "c32e78d7b0c9",
   "deals": [
+    {
+      "id": "c32e78d7b0c9",
+      "exchange": "BSE",
+      "date": "07-Dec-26",
+      "clientName": "SBI MUTUAL FUND",
+      "companyName": "TTK Prestige",
+      "dealType": "SELL",
+      "volume": "4506491",
+      "dealPrice": "505.05"
+    },
     {
       "id": "2c7b580d9ef5",
       "exchange": "NSE",
@@ -193,16 +203,6 @@
       "dealType": "SELL",
       "volume": "3000000",
       "dealPrice": "203.6"
-    },
-    {
-      "id": "4558849f2cd7",
-      "exchange": "NSE",
-      "date": "18-Nov-26",
-      "clientName": "INVESCO MUTUAL FUND",
-      "companyName": "Neogen Chemicals",
-      "dealType": "BUY",
-      "volume": "500000",
-      "dealPrice": "2780"
     }
   ]
 }

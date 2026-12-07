@@ -469,7 +469,8 @@
         document.getElementById('badge-total').textContent = `${state.totalCount.toLocaleString()} Stocks`;
         document.getElementById('badge-fno').textContent = `${(data.fnoCount || 0).toLocaleString()} F&O Active`;
         if (document.getElementById('badge-indices')) {
-          document.getElementById('badge-indices').textContent = `${(data.indexStocksCount || 500).toLocaleString()} Indices`;
+          const idxCnt = typeof data.indexStocksCount === 'number' ? data.indexStocksCount : state.stocks.filter(s => s.isIndex || s.sector === 'Index').length;
+          document.getElementById('badge-indices').textContent = `${idxCnt.toLocaleString()} Indices`;
         }
         document.getElementById('badge-sectors').textContent = `${Object.keys(state.sectors).length} Sectors`;
 
