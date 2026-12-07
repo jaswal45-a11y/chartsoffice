@@ -5160,11 +5160,12 @@ function initNativeCharts() {
 
   allCharts.forEach(source => {
     source.timeScale().subscribeVisibleLogicalRangeChange(range => {
-      if (isSyncing || !range) return;
+      if (isSyncing || state._suppressRangeSync || !range) return;
+      if (!Number.isFinite(range.from) || !Number.isFinite(range.to)) return;
       isSyncing = true;
       allCharts.forEach(target => {
         if (target && target !== source) {
-          target.timeScale().setVisibleLogicalRange(range);
+          try { target.timeScale().setVisibleLogicalRange(range); } catch (_) {}
         }
       });
       if (typeof updateLockedMeasureOverlay === 'function') {
@@ -5438,13 +5439,18 @@ function applyActiveRangeZoom() {
   const fromIndex = Math.max(0, totalCandles - barCount);
   const toIndex = totalCandles + 3;
 
-  state.charts.main.timeScale().setVisibleLogicalRange({
-    from: fromIndex,
-    to: toIndex
-  });
+  state._suppressRangeSync = true;
+  try {
+    state.charts.main.timeScale().setVisibleLogicalRange({
+      from: fromIndex,
+      to: toIndex
+    });
 
-  if (state.charts.rsi) {
-    state.charts.rsi.timeScale().setVisibleLogicalRange({ from: fromIndex, to: toIndex });
+    if (state.charts.rsi) {
+      state.charts.rsi.timeScale().setVisibleLogicalRange({ from: fromIndex, to: toIndex });
+    }
+  } finally {
+    state._suppressRangeSync = false;
   }
 }
 
@@ -6315,12 +6321,22 @@ function updatePivotLines() {
   const { p: pivotPrice, r1, s1 } = state.currentStockData.pivotPoints;
   const pWidth = Number(state.lineWidths?.pivots || 1.2);
 
-  // EXACTLY 3 lines only: P, R1, S1
-  state.charts.pivotLines = [
-    candles.createPriceLine({ price: pivotPrice, color: '#06b6d4', lineWidth: pWidth, lineStyle: 2, axisLabelVisible: true, title: `P ${pivotPrice}` }),
-    candles.createPriceLine({ price: r1, color: '#f97316', lineWidth: pWidth, lineStyle: 2, axisLabelVisible: true, title: `R1 ${r1}` }),
-    candles.createPriceLine({ price: s1, color: '#10b981', lineWidth: pWidth, lineStyle: 2, axisLabelVisible: true, title: `S1 ${s1}` })
-  ];
+  // EXACTLY 3 lines only: P, R1, S1 (guarded against non-finite values)
+  state.charts.pivotLines = [];
+  [
+    { val: pivotPrice, color: '#06b6d4', label: 'P' },
+    { val: r1, color: '#f97316', label: 'R1' },
+    { val: s1, color: '#10b981', label: 'S1' }
+  ].forEach(lvl => {
+    const num = Number(lvl.val);
+    if (Number.isFinite(num) && num > 0) {
+      try {
+        state.charts.pivotLines.push(
+          candles.createPriceLine({ price: num, color: lvl.color, lineWidth: pWidth, lineStyle: 2, axisLabelVisible: true, title: `${lvl.label} ${num}` })
+        );
+      } catch (_) {}
+    }
+  });
 }
 
 // -------------------------------------------------------------
@@ -7656,16 +7672,32 @@ function updateOption1LegendLine(hoverTime) {
 let chartAbortController = null;
 
 function applyChartPayload(data, cleanSymbol) {
+  const isDailyOrWeekly = !state.activeInterval || state.activeInterval === '1d' || state.activeInterval === '1wk';
   if (Array.isArray(data.candles)) {
     const dedupMap = new Map();
     for (const c of data.candles) {
       if (!c || c.time == null) continue;
+      let normTime = c.time;
+      if (isDailyOrWeekly) {
+        if (typeof normTime === 'number') {
+          const ms = normTime > 1e11 ? normTime : normTime * 1000;
+          normTime = new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        } else if (typeof normTime === 'string') {
+          normTime = normTime.slice(0, 10);
+        }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(normTime))) continue;
+      } else if (typeof normTime !== 'number') {
+        const parsed = Number(normTime);
+        if (!Number.isFinite(parsed)) continue;
+        normTime = parsed;
+      }
       const o = Number(c.open), h = Number(c.high), l = Number(c.low), cl = Number(c.close);
       if (!Number.isFinite(o) || !Number.isFinite(h) || !Number.isFinite(l) || !Number.isFinite(cl)) continue;
-      if ((!state.activeInterval || state.activeInterval === '1d') && isNSEHolidayDate(c.time)) continue;
+      if ((!state.activeInterval || state.activeInterval === '1d') && isNSEHolidayDate(normTime)) continue;
       if (c.volume === 0 && (h === l || Math.abs(h - l) < 0.001)) continue;
-      dedupMap.set(String(c.time), {
+      dedupMap.set(String(normTime), {
         ...c,
+        time: normTime,
         open: o,
         high: Math.max(h, o, cl),
         low: Math.min(l, o, cl),
@@ -7751,12 +7783,15 @@ function applyChartPayload(data, cleanSymbol) {
   updateTimeScalesVisibility();
 
   // 1. POPULATE PANE 1: Candlesticks & Overlays (Protected with isolated error guards)
+  state._suppressRangeSync = true;
   try {
     if (state.charts.series.candles && Array.isArray(data.candles) && data.candles.length > 0) {
       state.charts.series.candles.setData(data.candles);
     }
   } catch (err) {
     console.warn('[Chart] Candlestick setData warning:', err.message);
+  } finally {
+    state._suppressRangeSync = false;
   }
   try {
     if (state.charts.series.ema10 && Array.isArray(data.ema10)) state.charts.series.ema10.setData(data.ema10);
@@ -7782,7 +7817,7 @@ function applyChartPayload(data, cleanSymbol) {
   }
 
   // Populate Pivot Point Lines (P, R1, S1 only)
-  updatePivotLines();
+  try { updatePivotLines(); } catch (err) { console.warn('[Chart] Pivot lines warning:', err.message); }
 
   // 2. POPULATE PANE 2: Dedicated Volume & 9-Period AVG Volume SMA
   try {
@@ -7835,11 +7870,11 @@ function applyChartPayload(data, cleanSymbol) {
   }
 
   // 4. POPULATE PANE 4: Dedicated Volume Intelligence (50-SMA, PP, BS, RVol, Dry Vol, HV/LV, Paint Bars)
-  renderVolumeIntelligence();
-  syncChartIndicatorsWithPermissions();
+  try { renderVolumeIntelligence(); } catch (err) { console.warn('[Chart] Volume Intelligence warning:', err.message); }
+  try { syncChartIndicatorsWithPermissions(); } catch (err) { console.warn('[Chart] Permissions sync warning:', err.message); }
 
   // Render any active drawings (AVWAPs, H-lines, V-lines) for this stock
-  renderPersistedDrawings();
+  try { renderPersistedDrawings(); } catch (err) { console.warn('[Chart] Drawings render warning:', err.message); }
 
   // Force price scale to autoscale mode immediately to prevent canvas blanking
   try {
