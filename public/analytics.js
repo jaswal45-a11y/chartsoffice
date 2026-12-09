@@ -865,6 +865,9 @@ async function loadWatchlists() {
     const data = await res.json();
     if (data.success && Array.isArray(data.watchlists)) {
       state.watchlists = data.watchlists;
+      document.querySelectorAll('.explore-wl-star-btn[data-wl-sym]').forEach(btn => {
+        refreshExploreWatchlistStar(btn.dataset.wlSym);
+      });
     }
   } catch (err) {}
 }
@@ -6043,6 +6046,149 @@ function toggleChartWatchlistDropdown() {
   if (menu) menu.classList.toggle('hidden');
 }
 
+function closeExploreWatchlistPopover() {
+  const pop = document.getElementById('explore-watchlist-popover');
+  if (pop) pop.remove();
+}
+
+function refreshExploreWatchlistStar(symbol) {
+  const symUpper = (symbol || '').toUpperCase().trim();
+  if (!symUpper) return;
+  const isInWl = (state.watchlists || []).some(wl => (wl.stocks || []).some(s => String(s).toUpperCase().trim() === symUpper));
+  document.querySelectorAll(`.explore-wl-star-btn[data-wl-sym="${symUpper}"]`).forEach(btn => {
+    btn.title = isInWl ? 'Saved in Watchlist (Click to manage)' : 'Add to Watchlist';
+    btn.innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5 ${isInWl ? 'fill-amber-400 text-amber-400' : 'fill-none text-slate-500 hover:text-amber-400'}"></i>`;
+  });
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+async function openExploreWatchlistPopover(event, rawSymbol) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  const symbol = (rawSymbol || '').toUpperCase().trim();
+  if (!symbol) return;
+
+  const existing = document.getElementById('explore-watchlist-popover');
+  if (existing && existing.dataset.sym === symbol) {
+    existing.remove();
+    return;
+  }
+  closeExploreWatchlistPopover();
+
+  if (!state.user && !state.isAdmin) {
+    if (typeof showToast === 'function') showToast('Please log in to add stocks to a watchlist', 'info');
+    if (typeof openAuthModal === 'function') openAuthModal('login');
+    return;
+  }
+
+  if ((!state.watchlists || state.watchlists.length === 0) && typeof loadWatchlists === 'function') {
+    await loadWatchlists();
+  }
+
+  const pop = document.createElement('div');
+  pop.id = 'explore-watchlist-popover';
+  pop.dataset.sym = symbol;
+  pop.className = 'fixed z-[120] w-60 bg-slate-900/95 backdrop-blur-md border border-dark-border rounded-xl shadow-2xl p-2.5 divide-y divide-dark-border/40 text-left';
+
+  const header = document.createElement('div');
+  header.className = 'flex items-center justify-between pb-1.5 mb-1.5';
+  header.innerHTML = `
+    <span class="text-[11px] font-bold text-slate-200 flex items-center gap-1.5">
+      <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400 fill-amber-400"></i>
+      <span>${symbol} Watchlists</span>
+    </span>
+    <button type="button" onclick="closeExploreWatchlistPopover()" class="text-slate-400 hover:text-white p-0.5 rounded cursor-pointer">
+      <i data-lucide="x" class="w-3.5 h-3.5"></i>
+    </button>
+  `;
+  pop.appendChild(header);
+
+  const listWrap = document.createElement('div');
+  listWrap.className = 'py-1 flex flex-col gap-1 max-h-52 overflow-y-auto';
+
+  const wls = state.watchlists || [];
+  if (wls.length === 0) {
+    listWrap.innerHTML = `<div class="p-2 text-[11px] text-slate-400 text-center">No watchlists found. Create one from the main Watchlists page.</div>`;
+  } else {
+    wls.forEach(wl => {
+      const hasStock = (wl.stocks || []).some(s => String(s).toUpperCase().trim() === symbol);
+      const label = document.createElement('label');
+      label.className = 'flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-dark-accent/40 cursor-pointer select-none text-slate-300 transition-colors';
+      label.innerHTML = `
+        <div class="flex items-center gap-2 min-w-0">
+          <input type="checkbox" class="rounded border-slate-700 text-amber-400 focus:ring-0 bg-dark-bg" ${hasStock ? 'checked' : ''}>
+          <span class="font-medium text-xs truncate">${wl.name}</span>
+        </div>
+        <span class="text-[10px] text-slate-500 font-mono shrink-0 ml-2">${(wl.stocks || []).length}/50</span>
+      `;
+      const chk = label.querySelector('input');
+      const countEl = label.querySelector('span.font-mono');
+      chk.addEventListener('change', async (e) => {
+        e.stopPropagation();
+        const adding = chk.checked;
+        try {
+          if (adding) {
+            const res = await fetch(`/api/watchlists/${wl.id}/stocks`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+              body: JSON.stringify({ symbol })
+            });
+            const d = await res.json();
+            if (!res.ok || !d.success) throw new Error(d.error || 'Failed to add');
+            if (typeof showToast === 'function') showToast(`Added ${symbol} to "${wl.name}"`, 'success');
+          } else {
+            const res = await fetch(`/api/watchlists/${wl.id}/stocks/${symbol}`, {
+              method: 'DELETE',
+              headers: getAuthHeaders()
+            });
+            const d = await res.json();
+            if (!res.ok || !d.success) throw new Error(d.error || 'Failed to remove');
+            if (typeof showToast === 'function') showToast(`Removed ${symbol} from "${wl.name}"`, 'info');
+          }
+          if (typeof loadWatchlists === 'function') await loadWatchlists();
+          const updatedWl = (state.watchlists || []).find(w => w.id === wl.id);
+          if (updatedWl && countEl) countEl.textContent = `${(updatedWl.stocks || []).length}/50`;
+          refreshExploreWatchlistStar(symbol);
+          renderChartWatchlistDropdown(symbol);
+        } catch (err) {
+          chk.checked = !adding;
+          if (typeof showToast === 'function') showToast(err.message, 'error');
+        }
+      });
+      listWrap.appendChild(label);
+    });
+  }
+  pop.appendChild(listWrap);
+  document.body.appendChild(pop);
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+
+  // Position near clicked star button
+  const btn = event?.currentTarget;
+  if (btn && typeof btn.getBoundingClientRect === 'function') {
+    const rect = btn.getBoundingClientRect();
+    const popW = 240;
+    const popH = pop.offsetHeight || 220;
+    const left = Math.min(window.innerWidth - popW - 12, Math.max(12, rect.right + 6));
+    const top = (rect.bottom + popH > window.innerHeight - 12)
+      ? Math.max(12, rect.top - popH)
+      : rect.top;
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+  }
+
+  setTimeout(() => {
+    const onDocClick = (ev) => {
+      if (!pop.contains(ev.target) && (!btn || !btn.contains(ev.target))) {
+        pop.remove();
+        document.removeEventListener('click', onDocClick);
+      }
+    };
+    document.addEventListener('click', onDocClick);
+  }, 0);
+}
+
 function initIndicatorToggles() {
   const toggleMap = [
     { id: 'chk-ema10', key: 'ema10', series: 'ema10' },
@@ -8279,6 +8425,7 @@ function applyExploreFilters() {
 
 const EXPLORE_COLUMNS_DEF = [
   { key: "rank", label: "#" },
+  { key: "watchlist", label: "Watchlist ★" },
   { key: "symbol", label: "Stock" },
   { key: "sector", label: "Sector" },
   { key: "cap", label: "Cap / MCap" },
@@ -8558,8 +8705,16 @@ function renderExploreTable() {
     else if (stk.weeklyPivot?.regime === 's1_to_p') wPivotClass = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
     else if (stk.weeklyPivot?.regime === 'below_s1') wPivotClass = 'bg-rose-500/15 text-rose-300 border-rose-500/30';
 
+    const symUpper = (stk.symbol || '').toUpperCase().trim();
+    const isInWl = (state.watchlists || []).some(wl => (wl.stocks || []).some(s => String(s).toUpperCase().trim() === symUpper));
+
     tr.innerHTML = `
       <td data-exp-col="rank" class="text-center text-slate-500 font-mono text-[10px]">${rowNum}</td>
+      <td data-exp-col="watchlist" class="text-center px-1">
+        <button type="button" onclick="openExploreWatchlistPopover(event, '${symUpper}')" class="explore-wl-star-btn p-1 rounded hover:bg-amber-500/15 transition-colors cursor-pointer inline-flex items-center justify-center" data-wl-sym="${symUpper}" title="${isInWl ? 'Saved in Watchlist (Click to manage)' : 'Add to Watchlist'}">
+          <i data-lucide="star" class="w-3.5 h-3.5 ${isInWl ? 'fill-amber-400 text-amber-400' : 'fill-none text-slate-500 hover:text-amber-400'}"></i>
+        </button>
+      </td>
       <td data-exp-col="symbol">
         <div class="flex items-center gap-1.5 leading-tight">
           <span class="font-bold font-mono text-slate-100 text-[11px] hover:text-emerald-400 transition-colors cursor-pointer" onclick="openStockChartModal('${stk.symbol}', '${(stk.name || stk.symbol).replace(/'/g, "\\'")}', state.exploreFilteredStocks)">${stk.symbol}</span>
@@ -8834,6 +8989,8 @@ window.updateLineStyle = updateLineStyle;
 window.toggleAvwapAnchorMode = toggleAvwapAnchorMode;
 window.clearStockAvwaps = clearStockAvwaps;
 window.toggleChartWatchlistDropdown = toggleChartWatchlistDropdown;
+window.openExploreWatchlistPopover = openExploreWatchlistPopover;
+window.closeExploreWatchlistPopover = closeExploreWatchlistPopover;
 window.openAuthModal = openAuthModal;
 window.closeAuthModal = closeAuthModal;
 window.switchAuthTab = switchAuthTab;

@@ -985,21 +985,23 @@
           </div>
         </div>
 
-        <!-- 5. IGNITED SCANNER VIEW (Daily High > Darvas Top · Exit: Daily Close < 10 EMA) -->
+        <!-- 5. IGNITED WATCHLISTS VIEW (Daily / Weekly / Monthly Darvas Breakout Watchlists) -->
         <div id="sidebar-ignited-view" class="hidden flex-col flex-1">
           <!-- Minimalist Toolbar -->
           <div class="px-3 py-2 border-b border-dark-border bg-dark-card/80 flex items-center justify-between gap-2 flex-wrap text-xs">
             <div class="flex items-center gap-1.5 shrink-0">
-              <span class="px-2.5 py-1 text-[11px] font-bold bg-orange-500/15 text-orange-300 border border-orange-500/30 rounded-lg select-none" title="Entry: Daily High > Daily Darvas Top | Retain until Daily Close < Daily 10 EMA">
-                🔥 Ignited (Daily)
-              </span>
-              <button type="button" class="p-1 rounded bg-dark-bg border border-dark-border text-slate-400 hover:text-orange-400 hover:border-orange-500/40 transition-colors cursor-help" title="Ignited Strategy Rules:&#10;• Entry: Daily High > Daily Darvas Top (Green line) — even if price closes back inside the box.&#10;• Retention: Stays active across sessions even if price falls below Darvas Top or dips intraday below 10 EMA.&#10;• Exit: Removed ONLY when a completed Daily candle closes strictly below Daily 10 EMA (Close < EMA 10).">
+              <select id="select-ignited-timeframe" onchange="handleIgnitedTimeframeChange(this.value)" class="px-2.5 py-1 text-[11px] font-bold bg-orange-500/15 text-orange-300 border border-orange-500/30 rounded-lg focus:outline-none focus:border-orange-400 cursor-pointer" title="Switch between Ignited (Daily), Ignited (W), and Ignited (M) persistent watchlists">
+                <option value="D" selected>🔥 Ignited (Daily)</option>
+                <option value="W">🔥 Ignited (W)</option>
+                <option value="M">🔥 Ignited (M)</option>
+              </select>
+              <button type="button" id="btn-ignited-help" class="p-1 rounded bg-dark-bg border border-dark-border text-slate-400 hover:text-orange-400 hover:border-orange-500/40 transition-colors cursor-help" title="Ignited Multi-Timeframe Watchlists:&#10;• Ignited (Daily): Entry Daily High &gt; Daily Darvas Top | Exit: Daily Close &lt; Daily 10 EMA.&#10;• Ignited (W): Entry Weekly High &gt; Weekly Darvas Top | Exit: Daily Close &lt; Daily 20 EMA.&#10;• Ignited (M): Entry Monthly High &gt; Monthly Darvas Top | Exit: Daily Close &lt; Daily 50 EMA.&#10;• Manual removal suppresses re-entry until the timeframe's Darvas breakout resets.">
                 <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
               </button>
             </div>
 
             <!-- Middle: Multi-Select Scope Picker -->
-            <div class="relative flex items-center flex-1 min-w-[140px] max-w-[220px]" id="wrapper-ignited-scope">
+            <div class="relative flex items-center flex-1 min-w-[140px] max-w-[200px]" id="wrapper-ignited-scope">
               <select id="select-ignited-scope" class="hidden" multiple></select>
               <button type="button" id="btn-ignited-scope" onclick="toggleScopeDropdown('ignited', event)" class="w-full px-2 py-1 text-xs font-medium bg-dark-bg border border-dark-border rounded-lg text-slate-200 hover:border-orange-500 focus:outline-none focus:border-orange-500 flex items-center justify-between text-left truncate transition-colors shadow-sm cursor-pointer" title="Click to select multiple indices, watchlists, or universe">
                 <span class="truncate" id="label-ignited-scope">🌍 Full Universe</span>
@@ -1022,18 +1024,23 @@
               </label>
             </div>
 
-            <!-- Filter Pills: All | EMAs Aligned -->
+            <!-- Filter Pills: All | EMAs Aligned | Multi-TF | D+W+M -->
             <div class="rec-filter-strip shrink-0" id="ignited-filter-pills-bar">
               <button type="button" data-igfilter="all" class="rec-pill active" onclick="setIgnitedFilter('all')">All</button>
               <button type="button" data-igfilter="emas-aligned" class="rec-pill" onclick="setIgnitedFilter('emas-aligned')" title="Price > 10 > 20 > 50 > 150 EMA">EMAs Aligned</button>
+              <button type="button" data-igfilter="multi-tf" class="rec-pill" onclick="setIgnitedFilter('multi-tf')" title="Present in 2 or more Ignited watchlists (D/W/M)">Multi-TF</button>
+              <button type="button" data-igfilter="all-3-tf" class="rec-pill" onclick="setIgnitedFilter('all-3-tf')" title="Present in ALL THREE Ignited watchlists (D + W + M)">⚡ D+W+M</button>
             </div>
 
-            <!-- Right: Search, Run, Copy & Count -->
+            <!-- Right: Search, Run, History, Copy & Count -->
             <div class="flex items-center gap-1.5 shrink-0">
               <input type="text" id="input-ignited-search" oninput="renderIgnitedTable()" placeholder="Search stock..." class="w-24 sm:w-28 px-2 py-1 text-xs bg-dark-bg border border-dark-border rounded-lg text-slate-200 placeholder-slate-500 focus:outline-none focus:border-orange-400 transition-colors" title="Filter results by symbol or company name">
               <button id="btn-run-ignited" onclick="runIgnitedScan()" class="px-3 py-1 text-xs font-bold bg-orange-600 hover:bg-orange-500 active:scale-95 text-white rounded-lg shadow-md transition-all flex items-center gap-1 cursor-pointer">
                 <i data-lucide="play" class="w-3 h-3 fill-current"></i>
                 <span>RUN</span>
+              </button>
+              <button id="btn-ignited-history" onclick="toggleIgnitedHistoryView()" title="View Automatic & Manual Removal History" class="p-1.5 rounded-lg bg-dark-bg border border-dark-border text-slate-400 hover:text-amber-300 hover:bg-dark-accent transition-colors cursor-pointer flex items-center justify-center">
+                <i data-lucide="history" class="w-3.5 h-3.5"></i>
               </button>
               <button id="btn-copy-ignited-stocks" onclick="handleCopyIgnitedStocks()" title="Copy Stock Symbols" class="p-1.5 rounded-lg bg-dark-bg border border-dark-border text-slate-400 hover:text-orange-400 hover:bg-dark-accent transition-colors cursor-pointer flex items-center justify-center">
                 <i data-lucide="copy" class="w-3.5 h-3.5"></i>
@@ -1042,6 +1049,20 @@
                 0
               </span>
             </div>
+          </div>
+
+          <!-- Inline Removal History Panel (toggled via History icon) -->
+          <div id="ignited-history-panel" class="hidden border-b border-dark-border bg-dark-bg/90 max-h-56 overflow-y-auto px-3 py-2 text-xs">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="font-bold text-slate-200 flex items-center gap-1.5 text-[11px]">
+                <i data-lucide="history" class="w-3.5 h-3.5 text-amber-400"></i>
+                <span>Ignited Removal History (Auto EMA Exit &amp; Manual)</span>
+              </span>
+              <button type="button" onclick="toggleIgnitedHistoryView(false)" class="text-slate-400 hover:text-white p-0.5 rounded cursor-pointer">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div id="ignited-history-list" class="text-[11px] text-slate-400">Loading removal history...</div>
           </div>
 
           <!-- Ignited Results Table Container -->
@@ -1053,19 +1074,20 @@
                   <th class="py-2.5 px-2 text-right cursor-pointer hover:text-slate-200 select-none" onclick="sortIgnitedBy('close')">LTP (₹)</th>
                   <th class="py-2.5 px-2 text-right cursor-pointer hover:text-slate-200 select-none" onclick="sortIgnitedBy('changePercent')">Chg %</th>
                   <th class="py-2.5 px-2 text-center cursor-pointer hover:text-orange-300 text-orange-400 font-bold select-none" onclick="sortIgnitedBy('ignitedDate')">IGNITED ON</th>
-                  <th class="py-2.5 px-2 text-right cursor-pointer hover:text-slate-200 select-none" onclick="sortIgnitedBy('dist10Pct')">Daily 10 EMA (Dist %)</th>
+                  <th id="th-ignited-ema" class="py-2.5 px-2 text-right cursor-pointer hover:text-slate-200 select-none" onclick="sortIgnitedBy('distEmaPct')">Daily 10 EMA (Dist %)</th>
                   <th class="py-2.5 px-2 text-right cursor-pointer hover:text-slate-200 select-none" onclick="sortIgnitedBy('rvol')">RVOL</th>
-                  <th class="py-2.5 px-2 text-right cursor-pointer hover:text-slate-200 select-none" onclick="sortIgnitedBy('weeklyTop')">D-Top (₹)</th>
+                  <th id="th-ignited-top" class="py-2.5 px-2 text-right cursor-pointer hover:text-slate-200 select-none" onclick="sortIgnitedBy('weeklyTop')">D-Top (₹)</th>
                   <th class="py-2.5 px-2 text-right cursor-pointer hover:text-slate-200 select-none" onclick="sortIgnitedBy('riskPct')">Stop Loss (Risk)</th>
+                  <th class="py-2.5 px-2 text-center w-8" title="Remove stock from this Ignited watchlist"></th>
                 </tr>
               </thead>
               <tbody id="ignited-tbody" class="divide-y divide-dark-border/30">
                 <tr>
-                  <td colspan="8" class="p-12 text-center text-slate-500">
+                  <td colspan="9" class="p-12 text-center text-slate-500">
                     <div class="flex flex-col items-center justify-center gap-2">
                       <i data-lucide="flame" class="w-8 h-8 text-orange-500/60"></i>
-                      <p class="text-xs text-slate-300 font-semibold">Ignited Persistent Scanner</p>
-                      <p class="text-[11px] text-slate-500">Click <span class="text-orange-400 font-semibold">RUN</span> to view stocks with Daily High &gt; Darvas Top holding above Daily 10 EMA.</p>
+                      <p class="text-xs text-slate-300 font-semibold">Ignited Persistent Watchlist</p>
+                      <p class="text-[11px] text-slate-500">Click <span class="text-orange-400 font-semibold">RUN</span> to view stocks in the selected Ignited watchlist.</p>
                     </div>
                   </td>
                 </tr>

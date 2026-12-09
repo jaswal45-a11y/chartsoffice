@@ -1,6 +1,104 @@
 {
   "items": [
     {
+      "symbol": "INDIAVIX",
+      "name": "INDIAVIX",
+      "status": "BLOCKED",
+      "reason": "Blocked structurally (ETF / RE / InvIT / Index / Test rule)",
+      "price": 14.43,
+      "volume": 0,
+      "sector": "General",
+      "industry": "Diversified",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-08T18:44:43.351Z",
+      "lastSeenAt": "2026-12-08T18:44:43.351Z",
+      "seenCount": 1
+    },
+    {
+      "symbol": "MIDSMALL400",
+      "name": "MIDSMALL400",
+      "status": "BLOCKED",
+      "reason": "Blocked structurally (ETF / RE / InvIT / Index / Test rule)",
+      "price": 24307.75,
+      "volume": 0,
+      "sector": "General",
+      "industry": "Diversified",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-08T18:44:41.229Z",
+      "lastSeenAt": "2026-12-08T18:44:41.229Z",
+      "seenCount": 1
+    },
+    {
+      "symbol": "NIFTYSMALLCAP250",
+      "name": "NIFTYSMALLCAP250",
+      "status": "BLOCKED",
+      "reason": "Blocked structurally (ETF / RE / InvIT / Index / Test rule)",
+      "price": 19718.6,
+      "volume": 0,
+      "sector": "General",
+      "industry": "Diversified",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-08T18:44:38.834Z",
+      "lastSeenAt": "2026-12-08T18:44:38.834Z",
+      "seenCount": 1
+    },
+    {
+      "symbol": "NIFTYMIDCAP150",
+      "name": "NIFTYMIDCAP150",
+      "status": "BLOCKED",
+      "reason": "Blocked structurally (ETF / RE / InvIT / Index / Test rule)",
+      "price": 22980.35,
+      "volume": 0,
+      "sector": "General",
+      "industry": "Diversified",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-08T18:44:38.239Z",
+      "lastSeenAt": "2026-12-08T18:44:38.239Z",
+      "seenCount": 1
+    },
+    {
+      "symbol": "NIFTYMIDCAP100",
+      "name": "NIFTYMIDCAP100",
+      "status": "BLOCKED",
+      "reason": "Blocked structurally (ETF / RE / InvIT / Index / Test rule)",
+      "price": 62836.65,
+      "volume": 0,
+      "sector": "General",
+      "industry": "Diversified",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-08T18:44:35.133Z",
+      "lastSeenAt": "2026-12-08T18:44:35.133Z",
+      "seenCount": 1
+    },
+    {
+      "symbol": "MIDCPNIFTY",
+      "name": "MIDCPNIFTY",
+      "status": "BLOCKED",
+      "reason": "Blocked structurally (ETF / RE / InvIT / Index / Test rule)",
+      "price": 18135.4,
+      "volume": 0,
+      "sector": "General",
+      "industry": "Diversified",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-08T18:44:30.862Z",
+      "lastSeenAt": "2026-12-08T18:44:30.862Z",
+      "seenCount": 1
+    },
+    {
+      "symbol": "ENNATURE",
+      "name": "ENNATURE",
+      "status": "ADDED",
+      "reason": "Verified Equity + Live Quote",
+      "price": 273.17,
+      "volume": 977734,
+      "sector": "Healthcare",
+      "industry": "Drug Manufacturers - Specialty & Generic",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-09T12:07:52.339Z",
+      "lastSeenAt": "2026-12-09T12:07:52.339Z",
+      "seenCount": 1
+    },
+    {
       "symbol": "SINGERIND",
       "name": "Singer India Ltd",
       "status": "ADDED",
@@ -986,6 +1084,8 @@
     "OMAXAUTO",
     "NIFTY50PR2XLEV",
     "NIFTY50TR2XLEV",
-    "TRANSWORLD"
+    "TRANSWORLD",
+    "PPEL",
+    "LTIM"
   ]
 }

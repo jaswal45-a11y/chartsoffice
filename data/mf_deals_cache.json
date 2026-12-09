@@ -1,9 +1,69 @@
 {
   "success": true,
   "count": 20,
-  "lastUpdated": "2026-12-07T18:28:12.269Z",
-  "latestDealId": "c32e78d7b0c9",
+  "lastUpdated": "2026-12-09T19:01:43.407Z",
+  "latestDealId": "e9f59ec74915",
   "deals": [
+    {
+      "id": "e9f59ec74915",
+      "exchange": "NSE",
+      "date": "09-Dec-26",
+      "clientName": "QUANT MUTUAL FUND",
+      "companyName": "NCC",
+      "dealType": "SELL",
+      "volume": "3784769",
+      "dealPrice": "124.03"
+    },
+    {
+      "id": "e8427a9cbf7b",
+      "exchange": "NSE",
+      "date": "09-Dec-26",
+      "clientName": "SBI MUTUAL FUND",
+      "companyName": "BlackBuck",
+      "dealType": "BUY",
+      "volume": "2700000",
+      "dealPrice": "505"
+    },
+    {
+      "id": "4967008c7e2c",
+      "exchange": "BSE",
+      "date": "08-Dec-26",
+      "clientName": "SBI MUTUAL FUND",
+      "companyName": "Anthem Biosciences",
+      "dealType": "BUY",
+      "volume": "9018020",
+      "dealPrice": "1010"
+    },
+    {
+      "id": "c743b7e5254f",
+      "exchange": "BSE",
+      "date": "08-Dec-26",
+      "clientName": "SBI MUTUAL FUND",
+      "companyName": "Anthem Biosciences",
+      "dealType": "BUY",
+      "volume": "12056441",
+      "dealPrice": "1010"
+    },
+    {
+      "id": "915a89f53374",
+      "exchange": "BSE",
+      "date": "08-Dec-26",
+      "clientName": "INVESCO MUTUAL FUND",
+      "companyName": "Aster DM Quality",
+      "dealType": "BUY",
+      "volume": "5220000",
+      "dealPrice": "767"
+    },
+    {
+      "id": "7f7c166d7638",
+      "exchange": "NSE",
+      "date": "08-Dec-26",
+      "clientName": "HDFC MUTUAL FUND",
+      "companyName": "Shilpa Medicare",
+      "dealType": "BUY",
+      "volume": "1675818",
+      "dealPrice": "896"
+    },
     {
       "id": "c32e78d7b0c9",
       "exchange": "BSE",
@@ -143,66 +203,6 @@
       "dealType": "SELL",
       "volume": "2793669",
       "dealPrice": "975"
-    },
-    {
-      "id": "7c5eae2a5eb8",
-      "exchange": "NSE",
-      "date": "25-Nov-26",
-      "clientName": "HDFC MUTUAL FUND",
-      "companyName": "Global Health",
-      "dealType": "BUY",
-      "volume": "2863074",
-      "dealPrice": "1460"
-    },
-    {
-      "id": "f12fe93d185e",
-      "exchange": "BSE",
-      "date": "25-Nov-26",
-      "clientName": "ADITYA BIRLA SUN LIFE MUTUAL FUND",
-      "companyName": "Piramal Pharma",
-      "dealType": "BUY",
-      "volume": "10000000",
-      "dealPrice": "224.1"
-    },
-    {
-      "id": "bee3467cf297",
-      "exchange": "BSE",
-      "date": "25-Nov-26",
-      "clientName": "ADITYA BIRLA SUN LIFE MUTUAL FUND",
-      "companyName": "Piramal Pharma",
-      "dealType": "BUY",
-      "volume": "11210762",
-      "dealPrice": "224.1"
-    },
-    {
-      "id": "47e9c0b2e804",
-      "exchange": "BSE",
-      "date": "25-Nov-26",
-      "clientName": "AXIS MUTUAL FUND",
-      "companyName": "Piramal Pharma",
-      "dealType": "BUY",
-      "volume": "7139123",
-      "dealPrice": "224.1"
-    },
-    {
-      "id": "59b4722dd9dc",
-      "exchange": "NSE",
-      "date": "18-Nov-26",
-      "clientName": "HDFC MUTUAL FUND",
-      "companyName": "Greenlam Industries",
-      "dealType": "SELL",
-      "volume": "2000000",
-      "dealPrice": "215.06"
-    },
-    {
-      "id": "eb32ceb0a5aa",
-      "exchange": "BSE",
-      "date": "18-Nov-26",
-      "clientName": "HDFC MUTUAL FUND",
-      "companyName": "Greenlam Industries",
-      "dealType": "SELL",
-      "volume": "3000000",
-      "dealPrice": "203.6"
     }
   ]
 }

@@ -3033,6 +3033,9 @@ function switchSidebarTab(tab) {
 
     if (typeof populateScopePicker === 'function') populateScopePicker('ignited');
     if (typeof updateScopePickerLabel === 'function') updateScopePickerLabel('ignited');
+    const selTf = document.getElementById('select-ignited-timeframe');
+    if (selTf) selTf.value = state.ignitedTimeframe || 'D';
+    if (typeof updateIgnitedTableHeaders === 'function') updateIgnitedTableHeaders();
     if (!state.ignitedResults || state.ignitedResults.length === 0) {
       runIgnitedScan();
     }
@@ -9937,8 +9940,40 @@ function handleCopyVcpscanStocks() {
 }
 
 // -------------------------------------------------------------
-// IGNITED PERSISTENT SCANNER ENGINE
+// IGNITED PERSISTENT WATCHLISTS ENGINE (Daily, Weekly & Monthly)
 // -------------------------------------------------------------
+function getIgnitedTimeframeLabel(tf) {
+  const t = (tf || state.ignitedTimeframe || 'D').toUpperCase();
+  if (t === 'W') return 'Ignited (W)';
+  if (t === 'M') return 'Ignited (M)';
+  return 'Ignited (Daily)';
+}
+
+function updateIgnitedTableHeaders() {
+  const tf = (state.ignitedTimeframe || 'D').toUpperCase();
+  const thEma = document.getElementById('th-ignited-ema');
+  const thTop = document.getElementById('th-ignited-top');
+  if (thEma) {
+    thEma.textContent = tf === 'W' ? 'Daily 20 EMA (Dist %)' : (tf === 'M' ? 'Daily 50 EMA (Dist %)' : 'Daily 10 EMA (Dist %)');
+  }
+  if (thTop) {
+    thTop.textContent = tf === 'W' ? 'W-Top (₹)' : (tf === 'M' ? 'M-Top (₹)' : 'D-Top (₹)');
+  }
+}
+
+function handleIgnitedTimeframeChange(newTf) {
+  const tf = ['D', 'W', 'M'].includes(String(newTf).toUpperCase()) ? String(newTf).toUpperCase() : 'D';
+  state.ignitedTimeframe = tf;
+  const sel = document.getElementById('select-ignited-timeframe');
+  if (sel && sel.value !== tf) sel.value = tf;
+  updateIgnitedTableHeaders();
+  runIgnitedScan();
+  const histPanel = document.getElementById('ignited-history-panel');
+  if (histPanel && !histPanel.classList.contains('hidden')) {
+    loadIgnitedHistory();
+  }
+}
+
 function setIgnitedFilter(filterType) {
   state.ignitedFilter = filterType || 'all';
   const bar = document.getElementById('ignited-filter-pills-bar');
@@ -9955,7 +9990,7 @@ function sortIgnitedBy(field) {
     state.ignitedSortAscending = !state.ignitedSortAscending;
   } else {
     state.ignitedSortField = field;
-    state.ignitedSortAscending = (field === 'symbol' || field === 'dist10Pct' || field === 'riskPct');
+    state.ignitedSortAscending = (field === 'symbol' || field === 'distEmaPct' || field === 'dist10Pct' || field === 'riskPct');
   }
   renderIgnitedTable();
 }
@@ -9964,6 +9999,10 @@ async function runIgnitedScan() {
   const btn = document.getElementById('btn-run-ignited');
   const tbody = document.getElementById('ignited-tbody');
   const countBadge = document.getElementById('ignited-results-count-badge');
+
+  const tf = (document.getElementById('select-ignited-timeframe')?.value || state.ignitedTimeframe || 'D').toUpperCase();
+  state.ignitedTimeframe = tf;
+  updateIgnitedTableHeaders();
 
   const scopes = getSelectedScopes('ignited');
   if (scopes.length === 0) {
@@ -9990,22 +10029,24 @@ async function runIgnitedScan() {
     }
   }
   const scanScopeLabel = scopeNames.join(' + ');
+  const tfLabel = getIgnitedTimeframeLabel(tf);
+  const emaExitDesc = tf === 'W' ? 'Weekly High > W-Top & Daily Close ≥ 20 EMA' : (tf === 'M' ? 'Monthly High > M-Top & Daily Close ≥ 50 EMA' : 'Daily High > D-Top & Daily Close ≥ 10 EMA');
 
   if (btn) {
     btn.disabled = true;
     btn.classList.add('opacity-70', 'cursor-not-allowed');
-    btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Scanning...</span>`;
+    btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Loading...</span>`;
     if (window.lucide) lucide.createIcons();
   }
 
   if (tbody) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="8" class="p-8 text-center text-slate-400">
+        <td colspan="9" class="p-8 text-center text-slate-400">
           <div class="flex flex-col items-center justify-center gap-3">
             <i data-lucide="loader-2" class="w-8 h-8 text-orange-400 animate-spin"></i>
-            <p class="text-xs font-semibold text-slate-200">Scanning ${scanScopeLabel} for Ignited Stocks...</p>
-            <p class="text-[11px] text-slate-500">Checking Daily High &gt; Darvas Top &amp; Daily Close &ge; 10 EMA</p>
+            <p class="text-xs font-semibold text-slate-200">Loading ${tfLabel} (${scanScopeLabel})...</p>
+            <p class="text-[11px] text-slate-500">${emaExitDesc}</p>
           </div>
         </td>
       </tr>
@@ -10021,6 +10062,7 @@ async function runIgnitedScan() {
         ...getAuthHeaders()
       },
       body: JSON.stringify({
+        timeframe: tf,
         scope: scopes.join(','),
         scopes,
         stockList
@@ -10028,18 +10070,20 @@ async function runIgnitedScan() {
     });
     const data = await res.json();
     if (!res.ok || !data.success) {
-      throw new Error(data.error || 'Ignited scan failed');
+      throw new Error(data.error || 'Ignited watchlist load failed');
     }
     state.ignitedResults = data.results || [];
+    if (!state.ignitedResultsByTf) state.ignitedResultsByTf = {};
+    state.ignitedResultsByTf[tf] = state.ignitedResults;
     renderIgnitedTable();
     const footer = document.getElementById('ignited-footer-info');
     if (footer) {
-      footer.textContent = `Scanned ${data.totalScanned || 0} stocks in ${scanScopeLabel} · ${state.ignitedResults.length} Active Ignited`;
+      footer.textContent = `${tfLabel} · Scanned ${data.totalScanned || 0} stocks in ${scanScopeLabel} · ${state.ignitedResults.length} Active`;
     }
   } catch (err) {
     showToast('Ignited Scan error: ' + err.message, 'error');
     if (tbody) {
-      tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-rose-400 text-xs">${err.message}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-rose-400 text-xs">${err.message}</td></tr>`;
     }
     if (countBadge) countBadge.textContent = '0';
   } finally {
@@ -10064,6 +10108,8 @@ function getFilteredIgnitedResults() {
     if (state.ignitedFilterMc2000 && stock.mcOver2000Cr !== true) return false;
     if (state.ignitedFilterMc1000 && stock.mcOver1000Cr !== true && stock.mcOver2000Cr !== true) return false;
     if (state.ignitedFilter === 'emas-aligned' && !isStockEmaAligned(stock)) return false;
+    if (state.ignitedFilter === 'multi-tf' && (!Array.isArray(stock.ignitedTimeframes) || stock.ignitedTimeframes.length < 2)) return false;
+    if (state.ignitedFilter === 'all-3-tf' && (!Array.isArray(stock.ignitedTimeframes) || stock.ignitedTimeframes.length < 3)) return false;
     return true;
   });
 
@@ -10083,10 +10129,22 @@ function getFilteredIgnitedResults() {
   return matches;
 }
 
+function formatIgnitedTfBadgesHtml(tfs) {
+  if (!Array.isArray(tfs) || tfs.length === 0) return '';
+  if (tfs.length === 3) {
+    return `<span class="px-1.5 py-0.2 rounded text-[9px] font-bold font-mono bg-amber-500/25 text-amber-300 border border-amber-400/60 shadow-sm" title="Present in all 3 Ignited watchlists (Daily, Weekly &amp; Monthly)">⚡ D+W+M</span>`;
+  }
+  if (tfs.length === 2) {
+    return `<span class="px-1 py-0.2 rounded text-[9px] font-bold font-mono bg-sky-500/15 text-sky-300 border border-sky-500/30" title="Present in ${tfs.join(' &amp; ')} Ignited watchlists">${tfs.join('+')}</span>`;
+  }
+  return '';
+}
+
 function renderIgnitedTable() {
   const tbody = document.getElementById('ignited-tbody');
   if (!tbody) return;
 
+  const tf = (state.ignitedTimeframe || 'D').toUpperCase();
   const matches = getFilteredIgnitedResults();
   const countBadge = document.getElementById('ignited-results-count-badge');
   if (countBadge) countBadge.textContent = matches.length;
@@ -10094,8 +10152,8 @@ function renderIgnitedTable() {
   if (matches.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="8" class="p-10 text-center text-slate-500">
-          <p class="text-xs font-semibold text-slate-400">No Ignited stocks match the current filter criteria</p>
+        <td colspan="9" class="p-10 text-center text-slate-500">
+          <p class="text-xs font-semibold text-slate-400">No ${getIgnitedTimeframeLabel(tf)} stocks match the current filter criteria</p>
         </td>
       </tr>
     `;
@@ -10106,15 +10164,21 @@ function renderIgnitedTable() {
     const chgPos = Number(m.changePercent || 0) >= 0;
     const chgCls = chgPos ? 'text-emerald-400' : 'text-rose-400';
     const chgSign = chgPos ? '+' : '';
-    const distPos = Number(m.dist10Pct || 0) >= 0;
+    const emaVal = m.emaThreshold != null ? Number(m.emaThreshold) : (tf === 'W' ? Number(m.ema20 || 0) : (tf === 'M' ? Number(m.ema50 || 0) : Number(m.ema10 || 0)));
+    const distVal = m.distEmaPct != null ? Number(m.distEmaPct) : Number(m.dist10Pct || 0);
+    const distPos = distVal >= 0;
+    const tfBadgesHtml = formatIgnitedTfBadgesHtml(m.ignitedTimeframes);
+    const safeSym = String(m.symbol || '').replace(/'/g, "\\'");
+
     return `
       <tr class="ignited-stock-row hover:bg-orange-500/10 cursor-pointer transition-colors" data-symbol="${m.symbol}">
         <td class="py-2.5 px-3">
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1.5 flex-wrap">
             <span class="font-bold text-slate-100 font-mono">${m.symbol}</span>
             ${m.fno ? '<span class="px-1 py-0.2 text-[9px] rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 font-mono">F&amp;O</span>' : ''}
+            ${tfBadgesHtml}
           </div>
-          <div class="text-[10px] text-slate-400 truncate max-w-[140px]">${m.name || m.symbol}</div>
+          <div class="text-[10px] text-slate-400 truncate max-w-[155px]">${m.name || m.symbol}</div>
         </td>
         <td class="py-2.5 px-2 text-right font-mono font-semibold text-slate-100">₹${Number(m.close || 0).toFixed(2)}</td>
         <td class="py-2.5 px-2 text-right font-mono font-semibold ${chgCls}">${chgSign}${Number(m.changePercent || 0).toFixed(2)}%</td>
@@ -10122,23 +10186,31 @@ function renderIgnitedTable() {
           <span class="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-orange-500/15 text-orange-300 border border-orange-500/30">${m.ignitedDate || '--'}</span>
         </td>
         <td class="py-2.5 px-2 text-right font-mono">
-          <div class="text-slate-200">₹${Number(m.ema10 || 0).toFixed(2)}</div>
-          <div class="text-[10px] ${distPos ? 'text-emerald-400' : 'text-amber-400'}">${distPos ? '+' : ''}${Number(m.dist10Pct || 0).toFixed(2)}%</div>
+          <div class="text-slate-200">₹${emaVal.toFixed(2)}</div>
+          <div class="text-[10px] ${distPos ? 'text-emerald-400' : 'text-amber-400'}">${distPos ? '+' : ''}${distVal.toFixed(2)}%</div>
         </td>
         <td class="py-2.5 px-2 text-right font-mono text-slate-300">${Number(m.rvol || 1).toFixed(2)}x</td>
-        <td class="py-2.5 px-2 text-right font-mono text-emerald-300">₹${Number(m.weeklyTop || 0).toFixed(2)}</td>
+        <td class="py-2.5 px-2 text-right font-mono text-emerald-300">₹${Number(m.darvasTop || m.weeklyTop || 0).toFixed(2)}</td>
         <td class="py-2.5 px-2 text-right font-mono text-xs">
           <div class="flex flex-col items-end">
             <span class="text-slate-200">₹${m.stopLoss}</span>
             <span class="text-[10px] text-rose-400 font-semibold">-${m.riskPct}%</span>
           </div>
         </td>
+        <td class="py-2.5 px-1.5 text-center">
+          <button type="button" onclick="confirmRemoveIgnitedStock(event, '${safeSym}')" class="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-500/15 transition-colors cursor-pointer" title="Remove ${m.symbol} from ${getIgnitedTimeframeLabel(tf)}">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </td>
       </tr>
     `;
   }).join('');
 
+  if (window.lucide) lucide.createIcons();
+
   tbody.querySelectorAll('.ignited-stock-row').forEach(row => {
-    row.addEventListener('click', () => {
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
       const sym = row.dataset.symbol;
       if (sym) {
         tbody.querySelectorAll('.ignited-stock-row').forEach(r => r.classList.remove('selected', 'bg-orange-600/20'));
@@ -10149,6 +10221,156 @@ function renderIgnitedTable() {
   });
 }
 
+function confirmRemoveIgnitedStock(event, symbol) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  const tf = (state.ignitedTimeframe || 'D').toUpperCase();
+  const tfLabel = getIgnitedTimeframeLabel(tf);
+  const sym = String(symbol || '').toUpperCase().trim();
+  if (!sym) return;
+
+  const existing = document.getElementById('modal-ignited-remove-confirm');
+  if (existing) existing.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'modal-ignited-remove-confirm';
+  modal.className = 'fixed inset-0 z-[150] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4';
+  modal.innerHTML = `
+    <div class="w-full max-w-sm bg-dark-card border border-dark-border rounded-2xl shadow-2xl p-5 text-left">
+      <div class="flex items-center gap-2.5 mb-3">
+        <div class="p-2 rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/30">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-slate-100">Remove from ${tfLabel}</h3>
+          <p class="text-[11px] text-slate-400">Independent timeframe removal</p>
+        </div>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed mb-4">
+        Are you sure you want to remove <span class="font-bold font-mono text-white">${sym}</span> from <span class="font-semibold text-orange-300">${tfLabel}</span>?
+      </p>
+      <p class="text-[11px] text-slate-400 mb-4">
+        It will remain untouched in other timeframes and will not re-enter ${tfLabel} until its ${tf === 'W' ? 'Weekly' : (tf === 'M' ? 'Monthly' : 'Daily')} Darvas breakout resets.
+      </p>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" id="btn-ignited-cancel-remove" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-dark-bg border border-dark-border text-slate-300 hover:text-white cursor-pointer">
+          Cancel
+        </button>
+        <button type="button" id="btn-ignited-confirm-remove" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-rose-600 hover:bg-rose-500 text-white cursor-pointer">
+          Confirm Removal
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+  if (window.lucide) lucide.createIcons();
+
+  const close = () => modal.remove();
+  modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+  document.getElementById('btn-ignited-cancel-remove')?.addEventListener('click', close);
+  document.getElementById('btn-ignited-confirm-remove')?.addEventListener('click', async () => {
+    const confirmBtn = document.getElementById('btn-ignited-confirm-remove');
+    if (confirmBtn) {
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = 'Removing...';
+    }
+    try {
+      const res = await fetch('/api/ignited/remove', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({ symbol: sym, timeframe: tf })
+      });
+      const d = await res.json();
+      if (!res.ok || !d.success) throw new Error(d.error || 'Removal failed');
+
+      state.ignitedResults = (state.ignitedResults || []).filter(r => String(r.symbol).toUpperCase() !== sym);
+      if (state.ignitedResultsByTf && state.ignitedResultsByTf[tf]) {
+        state.ignitedResultsByTf[tf] = state.ignitedResults;
+      }
+      renderIgnitedTable();
+      const histPanel = document.getElementById('ignited-history-panel');
+      if (histPanel && !histPanel.classList.contains('hidden')) {
+        loadIgnitedHistory();
+      }
+      showToast(`Removed ${sym} from ${tfLabel}`, 'info');
+      close();
+    } catch (err) {
+      showToast(err.message, 'error');
+      if (confirmBtn) {
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = 'Confirm Removal';
+      }
+    }
+  });
+}
+
+async function toggleIgnitedHistoryView(forceOpen = null) {
+  const panel = document.getElementById('ignited-history-panel');
+  if (!panel) return;
+  const shouldOpen = forceOpen !== null ? Boolean(forceOpen) : panel.classList.contains('hidden');
+  if (shouldOpen) {
+    panel.classList.remove('hidden');
+    await loadIgnitedHistory();
+  } else {
+    panel.classList.add('hidden');
+  }
+}
+
+async function loadIgnitedHistory() {
+  const listEl = document.getElementById('ignited-history-list');
+  if (!listEl) return;
+  listEl.innerHTML = '<div class="py-2 text-slate-400">Loading removal history...</div>';
+  try {
+    const res = await fetch('/api/ignited/history?limit=100', { headers: getAuthHeaders() });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.error || 'Failed to load history');
+    const items = data.history || [];
+    if (items.length === 0) {
+      listEl.innerHTML = '<div class="py-2 text-slate-500">No removal history recorded yet.</div>';
+      return;
+    }
+    listEl.innerHTML = `
+      <table class="w-full text-left border-collapse text-[10.5px] font-mono">
+        <thead class="text-slate-400 border-b border-dark-border/60">
+          <tr>
+            <th class="py-1 pr-2">Symbol</th>
+            <th class="py-1 px-2 text-center">TF</th>
+            <th class="py-1 px-2">Ignited</th>
+            <th class="py-1 px-2">Removed</th>
+            <th class="py-1 px-2">Reason</th>
+            <th class="py-1 pl-2 text-right">EMA Exit</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-dark-border/30">
+          ${items.map(h => {
+            const isManual = h.reason === 'MANUAL';
+            const badgeCls = isManual
+              ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+              : 'bg-amber-500/15 text-amber-300 border border-amber-500/30';
+            const emaInfo = !isManual && h.emaThreshold ? `EMA${h.emaPeriod || ''}: ₹${Number(h.emaThreshold).toFixed(2)}` : '--';
+            const remStr = h.removalDate || String(h.removedAt || '').slice(0, 10) || '--';
+            return `
+              <tr>
+                <td class="py-1 pr-2 font-bold text-slate-200">${h.symbol}</td>
+                <td class="py-1 px-2 text-center text-orange-300 font-bold">${h.timeframe || 'D'}</td>
+                <td class="py-1 px-2 text-slate-400">${h.ignitionDate || '--'}</td>
+                <td class="py-1 px-2 text-slate-300">${remStr}</td>
+                <td class="py-1 px-2"><span class="px-1.5 py-0.2 rounded text-[9px] ${badgeCls}">${h.reason}</span></td>
+                <td class="py-1 pl-2 text-right text-slate-400">${emaInfo}</td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+  } catch (err) {
+    listEl.innerHTML = `<div class="py-2 text-rose-400">${err.message}</div>`;
+  }
+}
+
 function handleCopyIgnitedStocks() {
   const matches = getFilteredIgnitedResults();
   if (matches.length === 0) {
@@ -10157,7 +10379,7 @@ function handleCopyIgnitedStocks() {
   }
   const symbols = matches.map(s => s.symbol).join(', ');
   navigator.clipboard.writeText(symbols).then(() => {
-    showToast(`Copied ${matches.length} Ignited stock symbols to clipboard.`, 'success');
+    showToast(`Copied ${matches.length} ${getIgnitedTimeframeLabel()} stock symbols to clipboard.`, 'success');
   }).catch(() => {
     showToast('Failed to copy to clipboard.', 'error');
   });

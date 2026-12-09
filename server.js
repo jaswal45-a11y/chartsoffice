@@ -3548,6 +3548,8 @@ async function persistUniverseQuotes(quotesMap) {
       if (typeof q.darvasBottom_daily === 'number') stk.darvasBottom_daily = Number(q.darvasBottom_daily.toFixed(2));
       if (typeof q.darvasGreen_weekly === 'number') stk.darvasGreen_weekly = Number(q.darvasGreen_weekly.toFixed(2));
       if (typeof q.darvasBottom_weekly === 'number') stk.darvasBottom_weekly = Number(q.darvasBottom_weekly.toFixed(2));
+      if (typeof q.darvasGreen_monthly === 'number') stk.darvasGreen_monthly = Number(q.darvasGreen_monthly.toFixed(2));
+      if (typeof q.darvasBottom_monthly === 'number') stk.darvasBottom_monthly = Number(q.darvasBottom_monthly.toFixed(2));
       if (typeof q.ema10_weekly === 'number') stk.ema10_weekly = Number(q.ema10_weekly.toFixed(2));
       if (typeof q.ema20_weekly === 'number') stk.ema20_weekly = Number(q.ema20_weekly.toFixed(2));
       if (typeof q.rsi_weekly === 'number') stk.rsi_weekly = Number(q.rsi_weekly.toFixed(2));
@@ -4393,6 +4395,27 @@ function aggregateCandlesToWeekly(candles) {
   return Array.from(map.values());
 }
 
+function aggregateCandlesToMonthly(candles) {
+  if (!Array.isArray(candles) || candles.length === 0) return [];
+  const map = new Map();
+  for (const c of candles) {
+    if (!c || !c.time) continue;
+    const dStr = getBarDateStr(c);
+    if (!dStr || dStr.length < 7) continue;
+    const monthKey = `${dStr.slice(0, 7)}-01`;
+    if (!map.has(monthKey)) {
+      map.set(monthKey, { time: monthKey, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume || 0 });
+    } else {
+      const m = map.get(monthKey);
+      if (c.high > m.high) m.high = c.high;
+      if (c.low < m.low) m.low = c.low;
+      m.close = c.close;
+      m.volume = (m.volume || 0) + (c.volume || 0);
+    }
+  }
+  return Array.from(map.values());
+}
+
 // -------------------------------------------------------------
 // Cloud-Resilient Yahoo Finance Session & Crumb Handshake Engine
 // -------------------------------------------------------------
@@ -5197,6 +5220,8 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
       const darvasBox = calculateDarvasBox(allCandles, 5);
       const weeklyCandles = interval === '1wk' ? allCandles : aggregateCandlesToWeekly(allCandles);
       const weeklyDarvasBox = calculateDarvasBox(weeklyCandles, 5);
+      const monthlyCandles = interval === '1M' ? allCandles : aggregateCandlesToMonthly(allCandles);
+      const monthlyDarvasBox = calculateDarvasBox(monthlyCandles, 5);
       const weeklyClosePrices = weeklyCandles.map(c => c.close);
       const weeklyEma10 = calculateEMA(weeklyClosePrices, 10);
       const weeklyEma20 = calculateEMA(weeklyClosePrices, 20);
@@ -5278,6 +5303,8 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
         latestDarvasBottom: darvasBox.latestBottomBox,
         latestDarvasTopWeekly: weeklyDarvasBox.latestTopBox,
         latestDarvasBottomWeekly: weeklyDarvasBox.latestBottomBox,
+        latestDarvasTopMonthly: monthlyDarvasBox.latestTopBox,
+        latestDarvasBottomMonthly: monthlyDarvasBox.latestBottomBox,
         darvasBox,
         weeklyDarvasBox,
         darvasCrossedDaysAgo: dailyCross?.crossedDaysAgo ?? null,
@@ -5354,6 +5381,8 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
           darvasBottom_daily: responsePayload.latestDarvasBottom,
           darvasGreen_weekly: responsePayload.latestDarvasTopWeekly,
           darvasBottom_weekly: responsePayload.latestDarvasBottomWeekly,
+          darvasGreen_monthly: responsePayload.latestDarvasTopMonthly,
+          darvasBottom_monthly: responsePayload.latestDarvasBottomMonthly,
           darvasCrossedDaysAgo: responsePayload.darvasCrossedDaysAgo,
           darvasCrossDate: responsePayload.darvasCrossDate,
           darvasCrossedDaysAgo_weekly: responsePayload.darvasCrossedDaysAgo_weekly,
@@ -5418,6 +5447,8 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
         const darvasBox = calculateDarvasBox(candles, 5);
         const weeklyCandles = aggregateCandlesToWeekly(candles);
         const weeklyDarvasBox = calculateDarvasBox(weeklyCandles, 5);
+        const monthlyCandles = interval === '1M' ? candles : aggregateCandlesToMonthly(candles);
+        const monthlyDarvasBox = calculateDarvasBox(monthlyCandles, 5);
         const weeklyClosePrices = weeklyCandles.map(c => c.close);
         const weeklyEma10 = calculateEMA(weeklyClosePrices, 10);
         const weeklyEma20 = calculateEMA(weeklyClosePrices, 20);
@@ -5751,6 +5782,8 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
         const darvasBox = calculateDarvasBox(candles, 5);
         const weeklyCandles = aggregateCandlesToWeekly(candles);
         const weeklyDarvasBox = calculateDarvasBox(weeklyCandles, 5);
+        const monthlyCandles = interval === '1M' ? candles : aggregateCandlesToMonthly(candles);
+        const monthlyDarvasBox = calculateDarvasBox(monthlyCandles, 5);
         const weeklyClosePrices = weeklyCandles.map(c => c.close);
         const weeklyEma10 = calculateEMA(weeklyClosePrices, 10);
         const weeklyEma20 = calculateEMA(weeklyClosePrices, 20);
@@ -7231,7 +7264,7 @@ async function scanVcpPatterns(stageFilter = 'all', scope = 'current', stockList
 // =============================================================
 // DARVASW: MULTI-TIMEFRAME WEEKLY DARVAS BREAKOUT + DAILY 10 EMA PULLBACK ENGINE
 // =============================================================
-async function scanDarvasW(stageFilter = 'all', scope = 'universe', stockList = []) {
+async function scanDarvasW(stageFilter = 'all', scope = 'universe', stockList = [], ignitedTimeframe = 'D') {
   const universe = getLocalStockUniverse();
   const sortedUniverse = [...universe].sort((a, b) => (b.marketCap || 0) - (a.marketCap || 0));
 
@@ -7300,7 +7333,7 @@ async function scanDarvasW(stageFilter = 'all', scope = 'universe', stockList = 
   }
 
   if (stageFilter === 'ignited') {
-    return await scanIgnited(uniqueList, universeMap, mc1000Set, mc2000Set, scope);
+    return await scanIgnited(uniqueList, universeMap, mc1000Set, mc2000Set, scope, ignitedTimeframe);
   }
 
   const matches = [];
@@ -7453,46 +7486,133 @@ async function scanDarvasW(stageFilter = 'all', scope = 'universe', stockList = 
 }
 
 // =============================================================
-// IGNITED SCANNER: Daily Darvas Top Cross (Inside->Up) Kept Until Close < Daily 10 EMA
+// IGNITED WATCHLISTS: Multi-Timeframe Darvas Ignited (Daily, Weekly & Monthly)
+// D: Daily High > Daily Darvas Top | Exit: Daily Close < Daily EMA 10
+// W: Weekly High > Weekly Darvas Top | Exit: Daily Close < Daily EMA 20
+// M: Monthly High > Monthly Darvas Top | Exit: Daily Close < Daily EMA 50
 // =============================================================
 const IGNITED_FILE = path.join(__dirname, 'data', 'ignited_stocks.json');
-let memoryIgnitedMap = null; // Map<symbol, { symbol, ignitionDate, ignitedTop, active: true, updatedAt }>
+const IGNITED_EXCLUSIONS_FILE = path.join(__dirname, 'data', 'ignited_exclusions.json');
+const IGNITED_HISTORY_FILE = path.join(__dirname, 'data', 'ignited_history.json');
 
-function evaluateIgnitedState(candles) {
-  if (!Array.isArray(candles) || candles.length < 15) {
-    return { isIgnited: false, ignitionDate: null, ignitedTop: null, ema10: null };
-  }
-  const darvasBox = calculateDarvasBox(candles, 5);
-  const topByDate = new Map((darvasBox.topBox || []).map(b => [b.time, b.value]));
+let memoryIgnitedMap = null; // Map<`${symbol}_${timeframe}`, record>
+let memoryIgnitedExclusionsMap = null; // Map<`${symbol}_${timeframe}`, exclusionRecord>
+let memoryIgnitedHistory = null; // Array<historyRecord>
+let ignitedIndexesEnsured = false;
 
-  const k10 = 2 / (10 + 1);
-  const ema10Arr = new Array(candles.length).fill(null);
-  let sum10 = 0;
-  for (let i = 0; i < 10; i++) sum10 += candles[i].close;
-  ema10Arr[9] = sum10 / 10;
-  for (let i = 10; i < candles.length; i++) {
-    ema10Arr[i] = candles[i].close * k10 + ema10Arr[i - 1] * (1 - k10);
+function normalizeIgnitedTimeframe(tf) {
+  const s = String(tf || 'D').trim().toUpperCase();
+  if (s === 'W' || s === 'WEEKLY' || s === '1WK' || s === '1W') return 'W';
+  if (s === 'M' || s === 'MONTHLY' || s === '1M' || s === '1MO') return 'M';
+  return 'D';
+}
+
+function getIgnitedEmaPeriod(timeframe) {
+  const tf = normalizeIgnitedTimeframe(timeframe);
+  if (tf === 'W') return 20;
+  if (tf === 'M') return 50;
+  return 10;
+}
+
+function getWeeklyPeriodKey(dateStr) {
+  const dt = new Date(dateStr);
+  if (isNaN(dt.getTime())) return '';
+  const day = dt.getDay();
+  const diff = dt.getDate() - day + (day === 0 ? -6 : 1);
+  return new Date(dt.setDate(diff)).toISOString().split('T')[0];
+}
+
+function getMonthlyPeriodKey(dateStr) {
+  const s = String(dateStr || '').slice(0, 7);
+  return /^\d{4}-\d{2}$/.test(s) ? `${s}-01` : '';
+}
+
+function getPeriodKeyForTimeframe(dateStr, timeframe) {
+  const tf = normalizeIgnitedTimeframe(timeframe);
+  if (tf === 'W') return getWeeklyPeriodKey(dateStr);
+  if (tf === 'M') return getMonthlyPeriodKey(dateStr);
+  return String(dateStr || '').slice(0, 10);
+}
+
+/**
+ * Evaluates Ignited state for a given timeframe ('D', 'W', 'M') over chronological daily candles.
+ * - Ignition uses timeframe High > timeframe Darvas Top (boxp=5)
+ * - Auto-Exit uses Completed Daily Close < Daily EMA (10 for D, 20 for W, 50 for M)
+ */
+function evaluateIgnitedState(dailyCandles, timeframe = 'D') {
+  const tf = normalizeIgnitedTimeframe(timeframe);
+  const emaPeriod = getIgnitedEmaPeriod(tf);
+
+  if (!Array.isArray(dailyCandles) || dailyCandles.length < Math.max(15, emaPeriod)) {
+    return {
+      isIgnited: false,
+      ignitionDate: null,
+      ignitedTop: null,
+      emaPeriod,
+      emaValue: null,
+      latestClose: null,
+      latestDate: null,
+      latestTfTop: null
+    };
   }
+
+  const closes = dailyCandles.map(c => Number(c.close));
+  const emaArr = calculateEMA(closes, emaPeriod);
+
+  const tfCandles = tf === 'D'
+    ? dailyCandles
+    : (tf === 'W' ? aggregateCandlesToWeekly(dailyCandles) : aggregateCandlesToMonthly(dailyCandles));
+
+  if (!Array.isArray(tfCandles) || tfCandles.length < 6) {
+    return {
+      isIgnited: false,
+      ignitionDate: null,
+      ignitedTop: null,
+      emaPeriod,
+      emaValue: emaArr[dailyCandles.length - 1] ?? null,
+      latestClose: closes[dailyCandles.length - 1] ?? null,
+      latestDate: getBarDateStr(dailyCandles[dailyCandles.length - 1]) || null,
+      latestTfTop: null
+    };
+  }
+
+  const darvasBox = calculateDarvasBox(tfCandles, 5);
+  const topByPeriod = new Map((darvasBox.topBox || []).map(b => [String(b.time), b.value]));
+
+  // Map each period key to its aggregated candle high so intraday/current period high is checked accurately
+  const tfCandleByPeriod = new Map(tfCandles.map(c => [String(c.time), c]));
 
   let isIgnited = false;
   let ignitionDate = null;
   let ignitedTop = null;
+  let runningPeriodKey = null;
+  let runningPeriodHigh = -Infinity;
 
-  for (let i = 10; i < candles.length; i++) {
-    const c = candles[i];
-    const topI = topByDate.get(c.time);
-    const e10 = ema10Arr[i];
+  for (let i = emaPeriod - 1; i < dailyCandles.length; i++) {
+    const c = dailyCandles[i];
+    const dDate = getBarDateStr(c);
+    if (!dDate) continue;
+    const pKey = getPeriodKeyForTimeframe(dDate, tf);
+    const topI = topByPeriod.get(pKey);
+    const emaVal = emaArr[i];
 
-    // ENTRY CONDITION: Daily High > Daily Darvas Top (Green line)
-    const ignition = Boolean(topI && topI > 0 && c.high > topI);
+    if (pKey !== runningPeriodKey) {
+      runningPeriodKey = pKey;
+      runningPeriodHigh = Number(c.high || 0);
+    } else {
+      runningPeriodHigh = Math.max(runningPeriodHigh, Number(c.high || 0));
+    }
+
+    // ENTRY CONDITION: Timeframe High > Timeframe Darvas Top (before period close is allowed)
+    const ignition = Boolean(topI && topI > 0 && runningPeriodHigh > topI);
     if (ignition && !isIgnited) {
       isIgnited = true;
-      ignitionDate = c.time;
+      ignitionDate = dDate;
       ignitedTop = topI;
     }
 
-    // EXIT CONDITION: Completed Daily Close < Daily EMA 10 (strictly <)
-    const exitIgnited = Boolean(e10 && e10 > 0 && c.close < e10);
+    // EXIT CONDITION: Completed Daily Close < Daily EMA (10 for D, 20 for W, 50 for M)
+    const exitIgnited = Boolean(emaVal && emaVal > 0 && Number(c.close) < emaVal);
     if (isIgnited && exitIgnited) {
       isIgnited = false;
       ignitionDate = null;
@@ -7500,22 +7620,141 @@ function evaluateIgnitedState(candles) {
     }
   }
 
+  const lastDaily = dailyCandles[dailyCandles.length - 1];
+  const lastDate = getBarDateStr(lastDaily) || null;
+  const lastPeriodKey = lastDate ? getPeriodKeyForTimeframe(lastDate, tf) : null;
+  const latestTfTop = (lastPeriodKey && topByPeriod.get(lastPeriodKey)) || darvasBox.latestTopBox || null;
+
   return {
     isIgnited,
     ignitionDate,
     ignitedTop,
-    ema10: ema10Arr[candles.length - 1]
+    emaPeriod,
+    emaValue: emaArr[dailyCandles.length - 1] ?? null,
+    latestClose: lastDaily ? Number(lastDaily.close) : null,
+    latestDate: lastDate,
+    latestTfTop,
+    tfCandles,
+    topByPeriod
   };
+}
+
+/**
+ * Checks whether a manual exclusion for (symbol, timeframe) has reset on a COMPLETED
+ * candle of that timeframe, followed by a fresh breakout.
+ * Important: Never uses Daily candles to reset Weekly or Monthly exclusions!
+ */
+function checkExclusionResetAndReignited(dailyCandles, timeframe, exclusionRec) {
+  if (!exclusionRec || !exclusionRec.active || !Array.isArray(dailyCandles) || dailyCandles.length < 15) {
+    return { shouldReenter: false, resetObserved: Boolean(exclusionRec?.resetObserved), lastResetPeriodKey: exclusionRec?.lastResetPeriodKey || null };
+  }
+  const tf = normalizeIgnitedTimeframe(timeframe);
+  const tfCandles = tf === 'D'
+    ? dailyCandles
+    : (tf === 'W' ? aggregateCandlesToWeekly(dailyCandles) : aggregateCandlesToMonthly(dailyCandles));
+  if (!Array.isArray(tfCandles) || tfCandles.length < 6) {
+    return { shouldReenter: false, resetObserved: Boolean(exclusionRec.resetObserved), lastResetPeriodKey: exclusionRec.lastResetPeriodKey || null };
+  }
+
+  const darvasBox = calculateDarvasBox(tfCandles, 5);
+  const topByPeriod = new Map((darvasBox.topBox || []).map(b => [String(b.time), b.value]));
+
+  const removalDate = String(exclusionRec.removalDate || exclusionRec.removedAt || '').slice(0, 10);
+  const removalPeriodKey = removalDate ? getPeriodKeyForTimeframe(removalDate, tf) : '';
+
+  const lastDailyDate = getBarDateStr(dailyCandles[dailyCandles.length - 1]);
+  const currentPeriodKey = lastDailyDate ? getPeriodKeyForTimeframe(lastDailyDate, tf) : '';
+
+  // Determine which timeframe candles are COMPLETED (for D: all bars in dailyCandles; for W/M: bars strictly before currentPeriodKey, OR currentPeriodKey if today is past period end)
+  const todayIST = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+  const todayPeriodKey = getPeriodKeyForTimeframe(todayIST, tf);
+
+  let resetObserved = Boolean(exclusionRec.resetObserved);
+  let lastResetPeriodKey = exclusionRec.lastResetPeriodKey || null;
+  let reignited = false;
+  let reignitionDate = null;
+  let reignitedTop = null;
+
+  for (let i = 0; i < tfCandles.length; i++) {
+    const bar = tfCandles[i];
+    const pKey = String(bar.time).slice(0, 10);
+    if (removalPeriodKey && pKey <= removalPeriodKey) continue;
+
+    const topVal = topByPeriod.get(String(bar.time));
+    if (!topVal || topVal <= 0) continue;
+
+    // For W and M, a reset MUST come from a COMPLETED candle of that timeframe (not the forming current week/month)
+    const isCompletedBar = (tf === 'D') ? true : (pKey < todayPeriodKey && pKey < currentPeriodKey);
+
+    if (!resetObserved) {
+      if (isCompletedBar && Number(bar.high) <= topVal) {
+        resetObserved = true;
+        lastResetPeriodKey = pKey;
+      }
+    } else if (!lastResetPeriodKey || pKey > lastResetPeriodKey) {
+      if (Number(bar.high) > topVal) {
+        reignited = true;
+        reignitionDate = tf === 'D' ? pKey : (lastDailyDate || pKey);
+        reignitedTop = topVal;
+        break;
+      }
+    }
+  }
+
+  return {
+    shouldReenter: reignited,
+    reignitionDate,
+    reignitedTop,
+    resetObserved,
+    lastResetPeriodKey
+  };
+}
+
+async function ensureIgnitedIndexes() {
+  if (ignitedIndexesEnsured || !MONGO_CONFIG.isConnected || !MONGO_CONFIG.db) return;
+  try {
+    const col = MONGO_CONFIG.db.collection('ignited_stocks');
+    const existingIdx = await col.indexes().catch(() => []);
+    for (const idx of existingIdx) {
+      if (idx.name === 'symbol_1' && idx.unique) {
+        await col.dropIndex('symbol_1').catch(() => {});
+      }
+    }
+    await col.createIndex({ symbol: 1, timeframe: 1 }, { unique: true });
+
+    const exCol = MONGO_CONFIG.db.collection('ignited_exclusions');
+    await exCol.createIndex({ symbol: 1, timeframe: 1 }, { unique: true });
+
+    const histCol = MONGO_CONFIG.db.collection('ignited_history');
+    await histCol.createIndex({ removedAt: -1 });
+    await histCol.createIndex({ symbol: 1, timeframe: 1 });
+
+    ignitedIndexesEnsured = true;
+  } catch (e) {
+    console.warn('[IGNITED] Index setup notice:', e.message);
+  }
+}
+
+function ignitedKey(symbol, timeframe) {
+  return `${String(symbol || '').toUpperCase().trim()}_${normalizeIgnitedTimeframe(timeframe)}`;
 }
 
 async function loadIgnitedMap() {
   if (memoryIgnitedMap && memoryIgnitedMap.size > 0) return memoryIgnitedMap;
+  await ensureIgnitedIndexes();
   const map = new Map();
+  let needsMigrationPersist = false;
+
   if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
     try {
       const docs = await MONGO_CONFIG.db.collection('ignited_stocks').find({ active: true }).toArray();
       for (const d of docs) {
-        if (d && d.symbol) map.set(String(d.symbol).toUpperCase().trim(), d);
+        if (d && d.symbol) {
+          const sym = String(d.symbol).toUpperCase().trim();
+          const tf = normalizeIgnitedTimeframe(d.timeframe || 'D');
+          if (!d.timeframe) needsMigrationPersist = true;
+          map.set(ignitedKey(sym, tf), { ...d, symbol: sym, timeframe: tf, active: true });
+        }
       }
     } catch (e) {
       console.warn('[IGNITED] MongoDB load notice:', e.message);
@@ -7525,30 +7764,57 @@ async function loadIgnitedMap() {
     try {
       const arr = JSON.parse(fs.readFileSync(IGNITED_FILE, 'utf8') || '[]');
       for (const d of arr) {
-        if (d && d.symbol && d.active !== false) map.set(String(d.symbol).toUpperCase().trim(), d);
+        if (d && d.symbol && d.active !== false) {
+          const sym = String(d.symbol).toUpperCase().trim();
+          const tf = normalizeIgnitedTimeframe(d.timeframe || 'D');
+          if (!d.timeframe) needsMigrationPersist = true;
+          map.set(ignitedKey(sym, tf), { ...d, symbol: sym, timeframe: tf, active: true });
+        }
       }
     } catch (_) {}
   }
   memoryIgnitedMap = map;
+  if (needsMigrationPersist && map.size > 0) {
+    await persistIgnitedMap(map);
+    console.log(`[IGNITED] 🔄 Migrated ${map.size} legacy Daily Ignited records to multi-timeframe schema.`);
+  }
   return map;
 }
 
 async function persistIgnitedMap(map) {
   memoryIgnitedMap = map;
-  const list = Array.from(map.values());
+  const list = Array.from(map.values()).map(d => ({
+    symbol: String(d.symbol).toUpperCase().trim(),
+    timeframe: normalizeIgnitedTimeframe(d.timeframe || 'D'),
+    ignitionDate: d.ignitionDate,
+    ignitedTop: d.ignitedTop,
+    active: true,
+    lastEvaluatedDate: d.lastEvaluatedDate || null,
+    updatedAt: d.updatedAt || new Date().toISOString()
+  }));
+
   try {
     fs.writeFileSync(IGNITED_FILE, JSON.stringify(list, null, 2), 'utf8');
   } catch (_) {}
+
   if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
     try {
+      await ensureIgnitedIndexes();
       const col = MONGO_CONFIG.db.collection('ignited_stocks');
-      const activeSyms = list.map(d => d.symbol);
-      await col.deleteMany(activeSyms.length > 0 ? { symbol: { $nin: activeSyms } } : {});
+      const existingDocs = await col.find({ active: true }, { projection: { symbol: 1, timeframe: 1 } }).toArray();
+      const activeKeys = new Set(list.map(d => ignitedKey(d.symbol, d.timeframe)));
+      const toRemove = existingDocs.filter(ed => !activeKeys.has(ignitedKey(ed.symbol, ed.timeframe || 'D')));
+      if (toRemove.length > 0) {
+        const delOps = toRemove.map(ed => ({
+          deleteOne: { filter: ed.timeframe ? { symbol: ed.symbol, timeframe: ed.timeframe } : { symbol: ed.symbol, timeframe: { $exists: false } } }
+        }));
+        await col.bulkWrite(delOps, { ordered: false });
+      }
       if (list.length > 0) {
         const ops = list.map(d => ({
           updateOne: {
-            filter: { symbol: d.symbol },
-            update: { $set: { symbol: d.symbol, ignitionDate: d.ignitionDate, ignitedTop: d.ignitedTop, active: true, updatedAt: d.updatedAt } },
+            filter: { symbol: d.symbol, timeframe: d.timeframe },
+            update: { $set: d },
             upsert: true
           }
         }));
@@ -7562,72 +7828,265 @@ async function persistIgnitedMap(map) {
   }
 }
 
+async function loadIgnitedExclusionsMap() {
+  if (memoryIgnitedExclusionsMap) return memoryIgnitedExclusionsMap;
+  const map = new Map();
+  if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
+    try {
+      const docs = await MONGO_CONFIG.db.collection('ignited_exclusions').find({ active: true }).toArray();
+      for (const d of docs) {
+        if (d && d.symbol && d.timeframe) {
+          map.set(ignitedKey(d.symbol, d.timeframe), d);
+        }
+      }
+    } catch (e) {
+      console.warn('[IGNITED] Exclusions load notice:', e.message);
+    }
+  }
+  if (map.size === 0 && fs.existsSync(IGNITED_EXCLUSIONS_FILE)) {
+    try {
+      const arr = JSON.parse(fs.readFileSync(IGNITED_EXCLUSIONS_FILE, 'utf8') || '[]');
+      for (const d of arr) {
+        if (d && d.symbol && d.timeframe && d.active !== false) {
+          map.set(ignitedKey(d.symbol, d.timeframe), d);
+        }
+      }
+    } catch (_) {}
+  }
+  memoryIgnitedExclusionsMap = map;
+  return map;
+}
+
+async function persistIgnitedExclusionsMap(map) {
+  memoryIgnitedExclusionsMap = map;
+  const list = Array.from(map.values()).filter(d => d && d.active !== false);
+  try {
+    fs.writeFileSync(IGNITED_EXCLUSIONS_FILE, JSON.stringify(list, null, 2), 'utf8');
+  } catch (_) {}
+
+  if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
+    try {
+      await ensureIgnitedIndexes();
+      const col = MONGO_CONFIG.db.collection('ignited_exclusions');
+      const activeKeys = new Set(list.map(d => ignitedKey(d.symbol, d.timeframe)));
+      const existing = await col.find({ active: true }, { projection: { symbol: 1, timeframe: 1 } }).toArray();
+      const toDelete = existing.filter(e => !activeKeys.has(ignitedKey(e.symbol, e.timeframe)));
+      if (toDelete.length > 0) {
+        await col.bulkWrite(toDelete.map(e => ({ deleteOne: { filter: { symbol: e.symbol, timeframe: e.timeframe } } })), { ordered: false });
+      }
+      if (list.length > 0) {
+        await col.bulkWrite(list.map(d => ({
+          updateOne: {
+            filter: { symbol: d.symbol, timeframe: d.timeframe },
+            update: { $set: d },
+            upsert: true
+          }
+        })), { ordered: false });
+      }
+    } catch (e) {
+      console.warn('[IGNITED] Exclusions persist notice:', e.message);
+    }
+  }
+}
+
+async function appendIgnitedHistoryRecords(records) {
+  if (!Array.isArray(records) || records.length === 0) return;
+  if (!memoryIgnitedHistory) {
+    await loadIgnitedHistory();
+  }
+  memoryIgnitedHistory = [...records, ...(memoryIgnitedHistory || [])].slice(0, 2000);
+  try {
+    fs.writeFileSync(IGNITED_HISTORY_FILE, JSON.stringify(memoryIgnitedHistory, null, 2), 'utf8');
+  } catch (_) {}
+
+  if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
+    try {
+      await ensureIgnitedIndexes();
+      await MONGO_CONFIG.db.collection('ignited_history').insertMany(records, { ordered: false });
+    } catch (e) {
+      console.warn('[IGNITED] History insert notice:', e.message);
+    }
+  }
+}
+
+async function loadIgnitedHistory(timeframe = null, limit = 150) {
+  if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
+    try {
+      const q = timeframe ? { timeframe: normalizeIgnitedTimeframe(timeframe) } : {};
+      const docs = await MONGO_CONFIG.db.collection('ignited_history')
+        .find(q, { projection: { _id: 0 } })
+        .sort({ removedAt: -1 })
+        .limit(limit)
+        .toArray();
+      if (!timeframe) memoryIgnitedHistory = docs;
+      return docs;
+    } catch (_) {}
+  }
+  if (!memoryIgnitedHistory && fs.existsSync(IGNITED_HISTORY_FILE)) {
+    try {
+      memoryIgnitedHistory = JSON.parse(fs.readFileSync(IGNITED_HISTORY_FILE, 'utf8') || '[]');
+    } catch (_) {
+      memoryIgnitedHistory = [];
+    }
+  }
+  const all = memoryIgnitedHistory || [];
+  const filtered = timeframe ? all.filter(r => normalizeIgnitedTimeframe(r.timeframe) === normalizeIgnitedTimeframe(timeframe)) : all;
+  return filtered.slice(0, limit);
+}
+
 async function syncIgnitedStocksEod() {
   if (!MONGO_CONFIG.isConnected || !MONGO_CONFIG.db) return null;
   const existingMap = await loadIgnitedMap();
+  const exclusionsMap = await loadIgnitedExclusionsMap();
   const universe = getUniverseStocks();
   const symList = universe.map(u => String(u.symbol || '').toUpperCase().trim()).filter(Boolean);
   if (symList.length === 0) return existingMap;
 
-  const cutoffStr = new Date(Date.now() - 210 * 86400 * 1000).toISOString().slice(0, 10);
-  const grouped = await MONGO_CONFIG.db.collection('daily_ohlcv').aggregate([
-    { $match: { symbol: { $in: symList }, date: { $gte: cutoffStr }, close: { $gt: 0 } } },
-    { $sort: { symbol: 1, date: 1 } },
-    {
-      $group: {
-        _id: '$symbol',
-        candles: { $push: { time: '$date', open: '$open', high: '$high', low: '$low', close: '$close', volume: '$volume' } }
-      }
-    }
-  ], { allowDiskUse: true }).toArray();
-
-  const nextMap = new Map();
-  const nowIso = new Date().toISOString();
-
-  for (const g of grouped) {
-    const sym = String(g._id || '').toUpperCase().trim();
-    const candles = g.candles || [];
-    if (!sym || candles.length < 15) continue;
-
-    const evalRes = evaluateIgnitedState(candles);
-    const prevRec = existingMap.get(sym);
-    const last = candles[candles.length - 1];
-    const e10 = evalRes.ema10;
-
-    if (prevRec && prevRec.active) {
-      // Retain existing ignited stock unless completed Daily Close < Daily EMA 10
-      const exitIgnited = Boolean(e10 && e10 > 0 && last.close < e10);
-      if (!exitIgnited) {
-        nextMap.set(sym, { ...prevRec, updatedAt: nowIso });
-      }
-    } else if (evalRes.isIgnited) {
-      // Newly ignited on completed daily candles
-      nextMap.set(sym, {
-        symbol: sym,
-        ignitionDate: evalRes.ignitionDate,
-        ignitedTop: evalRes.ignitedTop,
-        active: true,
-        updatedAt: nowIso
+  // Fetch 2 years of daily_ohlcv in chunks of 250 symbols so Weekly & Monthly Darvas + EMA 50 have full history
+  const cutoffStr = new Date(Date.now() - 730 * 86400 * 1000).toISOString().slice(0, 10);
+  const candlesBySymbol = new Map();
+  const chunkSize = 250;
+  for (let i = 0; i < symList.length; i += chunkSize) {
+    const batch = symList.slice(i, i + chunkSize);
+    const docs = await MONGO_CONFIG.db.collection('daily_ohlcv').find(
+      { symbol: { $in: batch }, date: { $gte: cutoffStr }, close: { $gt: 0 } },
+      { projection: { _id: 0, symbol: 1, date: 1, open: 1, high: 1, low: 1, close: 1, volume: 1 } }
+    ).sort({ symbol: 1, date: 1 }).toArray();
+    for (const d of docs) {
+      const sym = String(d.symbol || '').toUpperCase().trim();
+      if (!sym) continue;
+      if (!candlesBySymbol.has(sym)) candlesBySymbol.set(sym, []);
+      candlesBySymbol.get(sym).push({
+        time: d.date,
+        open: d.open,
+        high: d.high,
+        low: d.low,
+        close: d.close,
+        volume: d.volume || 0
       });
     }
   }
 
+  const nextMap = new Map();
+  const nextExclusionsMap = new Map(exclusionsMap);
+  const historyRecordsToAdd = [];
+  const nowIso = new Date().toISOString();
+  const timeframes = ['D', 'W', 'M'];
+
+  // Retain any active records whose symbols weren't in candlesBySymbol (missing/stale fetch safety — never falsely remove)
+  for (const [k, prevRec] of existingMap.entries()) {
+    const sym = String(prevRec.symbol || '').toUpperCase().trim();
+    const candles = candlesBySymbol.get(sym);
+    if (!candles || candles.length < 15) {
+      nextMap.set(k, prevRec);
+    }
+  }
+
+  for (const [sym, candles] of candlesBySymbol.entries()) {
+    if (!sym || candles.length < 15) continue;
+    const last = candles[candles.length - 1];
+    const lastDate = getBarDateStr(last);
+
+    for (const tf of timeframes) {
+      const key = ignitedKey(sym, tf);
+      const prevRec = existingMap.get(key);
+      const evalRes = evaluateIgnitedState(candles, tf);
+      const emaVal = evalRes.emaValue;
+
+      if (prevRec && prevRec.active) {
+        // Evaluate automatic EMA removal ONLY when a new completed daily candle is available
+        const isNewCompletedCandle = !prevRec.lastEvaluatedDate || (lastDate && lastDate > prevRec.lastEvaluatedDate);
+        const exitIgnited = Boolean(
+          isNewCompletedCandle &&
+          emaVal && emaVal > 0 &&
+          last && Number.isFinite(Number(last.close)) && Number(last.close) > 0 &&
+          Number(last.close) < emaVal
+        );
+        if (exitIgnited) {
+          historyRecordsToAdd.push({
+            symbol: sym,
+            timeframe: tf,
+            ignitionDate: prevRec.ignitionDate || null,
+            ignitedTop: prevRec.ignitedTop || null,
+            removedAt: nowIso,
+            removalDate: lastDate,
+            reason: 'AUTO_EMA_EXIT',
+            emaPeriod: evalRes.emaPeriod,
+            emaThreshold: Number(emaVal.toFixed(2)),
+            exitClose: Number(Number(last.close).toFixed(2))
+          });
+        } else {
+          nextMap.set(key, {
+            ...prevRec,
+            timeframe: tf,
+            lastEvaluatedDate: lastDate || prevRec.lastEvaluatedDate || null,
+            updatedAt: nowIso
+          });
+        }
+      } else {
+        // Check manual exclusion / re-arm state
+        const excl = nextExclusionsMap.get(key);
+        if (excl && excl.active) {
+          const resetRes = checkExclusionResetAndReignited(candles, tf, excl);
+          if (resetRes.shouldReenter) {
+            nextExclusionsMap.delete(key);
+            nextMap.set(key, {
+              symbol: sym,
+              timeframe: tf,
+              ignitionDate: resetRes.reignitionDate || evalRes.ignitionDate || lastDate,
+              ignitedTop: resetRes.reignitedTop || evalRes.ignitedTop || evalRes.latestTfTop,
+              active: true,
+              lastEvaluatedDate: lastDate,
+              updatedAt: nowIso
+            });
+          } else if (resetRes.resetObserved !== excl.resetObserved || resetRes.lastResetPeriodKey !== excl.lastResetPeriodKey) {
+            nextExclusionsMap.set(key, {
+              ...excl,
+              resetObserved: resetRes.resetObserved,
+              lastResetPeriodKey: resetRes.lastResetPeriodKey,
+              updatedAt: nowIso
+            });
+          }
+        } else if (evalRes.isIgnited) {
+          nextMap.set(key, {
+            symbol: sym,
+            timeframe: tf,
+            ignitionDate: evalRes.ignitionDate,
+            ignitedTop: evalRes.ignitedTop,
+            active: true,
+            lastEvaluatedDate: lastDate,
+            updatedAt: nowIso
+          });
+        }
+      }
+    }
+  }
+
   await persistIgnitedMap(nextMap);
-  console.log(`[IGNITED] ✅ Synced persistent Ignited list: ${nextMap.size} active stocks.`);
+  await persistIgnitedExclusionsMap(nextExclusionsMap);
+  if (historyRecordsToAdd.length > 0) {
+    await appendIgnitedHistoryRecords(historyRecordsToAdd);
+  }
+  console.log(`[IGNITED] ✅ Synced persistent Ignited watchlists: ${nextMap.size} active entries across D/W/M (${historyRecordsToAdd.length} auto EMA exits).`);
   return nextMap;
 }
 
-async function scanIgnited(uniqueList, universeMap, mc1000Set, mc2000Set, scope = 'universe') {
+async function scanIgnited(uniqueList, universeMap, mc1000Set, mc2000Set, scope = 'universe', timeframe = 'D') {
   if (!MONGO_CONFIG.isConnected || !MONGO_CONFIG.db) {
     return { success: false, error: 'MongoDB not connected (daily_ohlcv unavailable)', results: [] };
   }
 
+  const tf = normalizeIgnitedTimeframe(timeframe);
+  const emaPeriod = getIgnitedEmaPeriod(tf);
+
   let ignitedMap = await loadIgnitedMap();
-  if (ignitedMap.size === 0) {
+  const hasAnyForTf = Array.from(ignitedMap.values()).some(r => r && r.active && normalizeIgnitedTimeframe(r.timeframe) === tf);
+  if (ignitedMap.size === 0 || (tf !== 'D' && !hasAnyForTf)) {
     ignitedMap = await syncIgnitedStocksEod();
   }
+  const exclusionsMap = await loadIgnitedExclusionsMap();
 
-  // Intraday entry check during active NSE session: Daily High > Daily Darvas Top adds immediately
+  // Intraday entry check during active NSE session: Timeframe High > Timeframe Darvas Top adds immediately (unless manually excluded)
   if (isNSETradingSessionActive()) {
     const nowIST = new Date(Date.now() + 5.5 * 3600 * 1000);
     const todayIST = nowIST.toISOString().slice(0, 10);
@@ -7636,20 +8095,27 @@ async function scanIgnited(uniqueList, universeMap, mc1000Set, mc2000Set, scope 
 
     for (const item of uniqueList) {
       const symKey = (item.symbol || '').toUpperCase().trim().replace(/\.(NS|BO)$/, '');
-      if (!symKey || ignitedMap.has(symKey)) continue;
+      const key = ignitedKey(symKey, tf);
+      if (!symKey || ignitedMap.has(key)) continue;
+      if (exclusionsMap.has(key)) continue; // Suppress re-addition during active manual exclusion
+
       const u = universeMap.get(symKey) || universeMap.get((item.symbol || '').toUpperCase().trim());
       if (!u) continue;
 
       const lq = LIVE_QUOTES_CACHE.data[symKey] || quotesCache.get(symKey)?.data || {};
       const liveHigh = Number(lq.dayHigh || lq.high || u.dayHigh || u.price || u.ltp || 0);
-      const dailyTop = Number(u.darvasGreen_daily || 0);
+      const tfTop = tf === 'D'
+        ? Number(u.darvasGreen_daily || 0)
+        : (tf === 'W' ? Number(u.darvasGreen_weekly || 0) : Number(u.darvasGreen_monthly || 0));
 
-      if (dailyTop > 0 && liveHigh > dailyTop) {
-        ignitedMap.set(symKey, {
+      if (tfTop > 0 && liveHigh > tfTop) {
+        ignitedMap.set(key, {
           symbol: symKey,
+          timeframe: tf,
           ignitionDate: todayIST,
-          ignitedTop: dailyTop,
+          ignitedTop: tfTop,
           active: true,
+          lastEvaluatedDate: null,
           updatedAt: nowIso
         });
         addedIntraday = true;
@@ -7660,12 +8126,26 @@ async function scanIgnited(uniqueList, universeMap, mc1000Set, mc2000Set, scope 
     }
   }
 
+  // Build cross-timeframe membership lookup across D, W, M
+  const tfMembership = new Map();
+  for (const rec of ignitedMap.values()) {
+    if (!rec || !rec.active) continue;
+    const s = String(rec.symbol || '').toUpperCase().trim();
+    if (!tfMembership.has(s)) tfMembership.set(s, []);
+    const arr = tfMembership.get(s);
+    if (!arr.includes(rec.timeframe)) arr.push(rec.timeframe);
+  }
+  const tfOrder = { D: 0, W: 1, M: 2 };
+  for (const arr of tfMembership.values()) {
+    arr.sort((a, b) => (tfOrder[a] ?? 9) - (tfOrder[b] ?? 9));
+  }
+
   const matches = [];
 
   for (const item of uniqueList) {
     const symKey = (item.symbol || '').toUpperCase().trim().replace(/\.(NS|BO)$/, '');
     if (failedScanSymbols.has(symKey)) continue;
-    const rec = ignitedMap.get(symKey);
+    const rec = ignitedMap.get(ignitedKey(symKey, tf));
     if (!rec || !rec.active) continue;
 
     const u = universeMap.get(symKey) || universeMap.get((item.symbol || '').toUpperCase().trim());
@@ -7674,14 +8154,17 @@ async function scanIgnited(uniqueList, universeMap, mc1000Set, mc2000Set, scope 
     const lq = LIVE_QUOTES_CACHE.data[symKey] || quotesCache.get(symKey)?.data || {};
     const close = Number(lq.price || lq.ltp || u.price || u.ltp || 0);
     const ema10 = typeof u.ema10 === 'number' ? Number(u.ema10.toFixed(2)) : 0;
-    if (close <= 0 || ema10 <= 0) continue;
-
     const ema20 = typeof u.ema20 === 'number' ? Number(u.ema20.toFixed(2)) : 0;
     const ema50 = typeof u.ema50 === 'number' ? Number(u.ema50.toFixed(2)) : null;
     const ema150 = typeof u.ema150 === 'number' ? Number(u.ema150.toFixed(2)) : null;
-    const dist10Pct = Number((((close - ema10) / ema10) * 100).toFixed(2));
+
+    const applicableEma = tf === 'W' ? ema20 : (tf === 'M' ? (ema50 || 0) : ema10);
+    if (close <= 0 || applicableEma <= 0) continue;
+
+    const distEmaPct = Number((((close - applicableEma) / applicableEma) * 100).toFixed(2));
+    const dist10Pct = ema10 > 0 ? Number((((close - ema10) / ema10) * 100).toFixed(2)) : distEmaPct;
     const dayLow = Number(lq.dayLow || u.dayLow || close);
-    const stopLoss = Number((Math.min(dayLow, ema10) * 0.985).toFixed(2));
+    const stopLoss = Number((Math.min(dayLow, applicableEma) * 0.985).toFixed(2));
     const riskPct = Number((((close - stopLoss) / close) * 100).toFixed(2));
     const target3R = Number((close * (1 + (riskPct * 3) / 100)).toFixed(2));
     const rvol = typeof u.rvol === 'number' ? Number(u.rvol.toFixed(2)) : 1.0;
@@ -7690,10 +8173,14 @@ async function scanIgnited(uniqueList, universeMap, mc1000Set, mc2000Set, scope 
     const isOver2000 = (item.mcOver2000Cr === true) || mc2000Set.has(symUpper) || (typeof item.marketCap === 'number' && item.marketCap >= 2000) || (typeof u.marketCap === 'number' && u.marketCap >= 2000);
     const isOver1000 = isOver2000 || (item.mcOver1000Cr === true) || mc1000Set.has(symUpper) || (typeof item.marketCap === 'number' && item.marketCap >= 1000) || (typeof u.marketCap === 'number' && u.marketCap >= 1000);
 
+    const activeTfs = tfMembership.get(symKey) || [tf];
+    const tfTopFallback = tf === 'W' ? u.darvasGreen_weekly : (tf === 'M' ? u.darvasGreen_monthly : u.darvasGreen_daily);
+
     matches.push({
       symbol: item.symbol,
       name: u.name || item.name || item.symbol,
       exchange: u.exchange || item.exchange || 'NSE',
+      timeframe: tf,
       close: Number(close.toFixed(2)),
       ltp: Number(close.toFixed(2)),
       changePercent: lq.changePercent ?? u.changePercent ?? item.changePercent ?? 0,
@@ -7702,13 +8189,20 @@ async function scanIgnited(uniqueList, universeMap, mc1000Set, mc2000Set, scope 
       stageLabel: `🔥 Ignited (${rec.ignitionDate})`,
       stageBadge: `🔥 IGNITED · ${rec.ignitionDate}`,
       ignitedDate: rec.ignitionDate,
-      tested10: dayLow <= ema10 * 1.015,
+      ignitedTimeframes: activeTfs,
+      ignitedCombo: activeTfs.join(' + '),
+      isAllThreeTf: activeTfs.length === 3,
+      tested10: dayLow <= applicableEma * 1.015,
       ema10,
       ema20,
       ema50,
       ema150,
+      emaPeriod,
+      emaThreshold: applicableEma,
+      distEmaPct,
       dist10Pct,
-      weeklyTop: Number((rec.ignitedTop || u.darvasGreen_daily || 0).toFixed(2)),
+      weeklyTop: Number((rec.ignitedTop || tfTopFallback || 0).toFixed(2)),
+      darvasTop: Number((rec.ignitedTop || tfTopFallback || 0).toFixed(2)),
       weeklyBottom: null,
       rvol,
       volume: Number(lq.volume || u.volume || 0),
@@ -7725,11 +8219,13 @@ async function scanIgnited(uniqueList, universeMap, mc1000Set, mc2000Set, scope 
   matches.sort((a, b) => {
     const dCmp = String(b.ignitedDate || '').localeCompare(String(a.ignitedDate || ''));
     if (dCmp !== 0) return dCmp;
-    return Math.abs(a.dist10Pct) - Math.abs(b.dist10Pct);
+    return Math.abs(a.distEmaPct) - Math.abs(b.distEmaPct);
   });
 
   return {
     success: true,
+    timeframe: tf,
+    emaPeriod,
     totalScanned: uniqueList.length,
     matchesCount: matches.length,
     count: matches.length,
@@ -7737,6 +8233,50 @@ async function scanIgnited(uniqueList, universeMap, mc1000Set, mc2000Set, scope 
     scope,
     results: matches
   };
+}
+
+async function removeStockFromIgnitedWatchlist(rawSymbol, rawTimeframe) {
+  const sym = String(rawSymbol || '').toUpperCase().trim().replace(/\.(NS|BO)$/, '');
+  const tf = normalizeIgnitedTimeframe(rawTimeframe);
+  if (!sym) throw new Error('Stock symbol is required');
+
+  const ignitedMap = await loadIgnitedMap();
+  const exclusionsMap = await loadIgnitedExclusionsMap();
+  const key = ignitedKey(sym, tf);
+  const existing = ignitedMap.get(key);
+  const nowIso = new Date().toISOString();
+  const todayIST = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+
+  ignitedMap.delete(key);
+  await persistIgnitedMap(ignitedMap);
+
+  exclusionsMap.set(key, {
+    symbol: sym,
+    timeframe: tf,
+    removedAt: nowIso,
+    removalDate: todayIST,
+    reason: 'MANUAL',
+    active: true,
+    resetObserved: false,
+    lastResetPeriodKey: null,
+    updatedAt: nowIso
+  });
+  await persistIgnitedExclusionsMap(exclusionsMap);
+
+  await appendIgnitedHistoryRecords([{
+    symbol: sym,
+    timeframe: tf,
+    ignitionDate: existing?.ignitionDate || null,
+    ignitedTop: existing?.ignitedTop || null,
+    removedAt: nowIso,
+    removalDate: todayIST,
+    reason: 'MANUAL',
+    emaPeriod: null,
+    emaThreshold: null,
+    exitClose: null
+  }]);
+
+  return { success: true, symbol: sym, timeframe: tf };
 }
 
 // =============================================================
@@ -11803,7 +12343,7 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
-      // 8a2b. POST /api/scan/ignited - Independent Persistent Ignited Scanner (Daily High > DarvasTop, exit Daily Close < 10 EMA)
+      // 8a2b. POST /api/scan/ignited - Independent Persistent Ignited Watchlists (D / W / M)
       if (pathname === '/api/scan/ignited' && method === 'POST') {
         const authUser = getAuthenticatedUser(req);
         if (!authUser) {
@@ -11812,7 +12352,8 @@ const server = http.createServer(async (req, res) => {
 
         try {
           const body = await parseJsonBody(req);
-          let { scope = 'universe', scopes = [], stockList = [] } = body;
+          let { scope = 'universe', scopes = [], stockList = [], timeframe = 'D' } = body;
+          const tf = normalizeIgnitedTimeframe(timeframe);
           const targetScope = (Array.isArray(scopes) && scopes.length > 0) ? scopes : scope;
           if (String(scope).startsWith('wl_') && (!Array.isArray(stockList) || stockList.length === 0)) {
             const userWls = getUserWatchlists(authUser);
@@ -11821,11 +12362,47 @@ const server = http.createServer(async (req, res) => {
               stockList = targetWl.stocks.map(s => s.symbol);
             }
           }
-          const scanResults = await scanDarvasW('ignited', targetScope, stockList);
+          const scanResults = await scanDarvasW('ignited', targetScope, stockList, tf);
           return sendJson(res, 200, scanResults);
         } catch (scanErr) {
           console.error('Error during Ignited scan:', scanErr.message);
           return sendJson(res, 500, { success: false, error: scanErr.message });
+        }
+      }
+
+      // 8a2c. POST /api/ignited/remove - Manual removal from a specific Ignited watchlist (D / W / M)
+      if (pathname === '/api/ignited/remove' && method === 'POST') {
+        const authUser = getAuthenticatedUser(req);
+        if (!authUser) {
+          return sendJson(res, 401, { success: false, error: 'Authentication required.' });
+        }
+        try {
+          const body = await parseJsonBody(req);
+          const { symbol, timeframe = 'D' } = body || {};
+          if (!symbol) {
+            return sendJson(res, 400, { success: false, error: 'Symbol is required.' });
+          }
+          const result = await removeStockFromIgnitedWatchlist(symbol, timeframe);
+          return sendJson(res, 200, result);
+        } catch (remErr) {
+          console.error('Error removing Ignited stock:', remErr.message);
+          return sendJson(res, 500, { success: false, error: remErr.message });
+        }
+      }
+
+      // 8a2d. GET /api/ignited/history - Removal history (AUTO_EMA_EXIT & MANUAL)
+      if (pathname === '/api/ignited/history' && method === 'GET') {
+        const authUser = getAuthenticatedUser(req);
+        if (!authUser) {
+          return sendJson(res, 401, { success: false, error: 'Authentication required.' });
+        }
+        try {
+          const tfParam = parsedUrl.query.timeframe || null;
+          const limit = Math.min(500, Math.max(1, parseInt(parsedUrl.query.limit || '150', 10) || 150));
+          const records = await loadIgnitedHistory(tfParam, limit);
+          return sendJson(res, 200, { success: true, count: records.length, history: records });
+        } catch (histErr) {
+          return sendJson(res, 500, { success: false, error: histErr.message });
         }
       }
 
@@ -13593,6 +14170,8 @@ async function runDailyEodBaselineSync() {
               darvasBottom_daily: hist.latestDarvasBottom || null,
               darvasGreen_weekly: hist.latestDarvasTopWeekly || null,
               darvasBottom_weekly: hist.latestDarvasBottomWeekly || null,
+              darvasGreen_monthly: hist.latestDarvasTopMonthly || null,
+              darvasBottom_monthly: hist.latestDarvasBottomMonthly || null,
               darvasCrossedDaysAgo: hist.darvasCrossedDaysAgo !== undefined ? hist.darvasCrossedDaysAgo : null,
               darvasCrossDate: hist.darvasCrossDate !== undefined ? hist.darvasCrossDate : null,
               darvasCrossedDaysAgo_weekly: hist.darvasCrossedDaysAgo_weekly !== undefined ? hist.darvasCrossedDaysAgo_weekly : null,
