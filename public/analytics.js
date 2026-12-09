@@ -1209,24 +1209,29 @@ async function fetchAndRenderBreadthHistory() {
   }
 }
 
-function getRatio45Badge(ratioVal) {
-  if (typeof ratioVal !== 'number' || isNaN(ratioVal)) {
+function getRatio45Badge(ratioVal, up45 = null, down45 = null) {
+  let effectiveVal = ratioVal;
+  if (typeof up45 === 'number' && typeof down45 === 'number' && !isNaN(up45) && !isNaN(down45)) {
+    effectiveVal = down45 > 0 ? Number((up45 / down45).toFixed(2)) : (up45 > 0 ? Number(up45.toFixed(2)) : 0);
+  }
+  if (typeof effectiveVal !== 'number' || isNaN(effectiveVal)) {
     return '<span class="text-slate-500">--</span>';
   }
-  const val = Math.round(ratioVal);
+  const val = Number(effectiveVal.toFixed(2));
   let label = 'weak';
   let cls = 'bg-rose-500/15 text-rose-300 border-rose-500/30';
-  if (val >= 400) {
+  if (val >= 4.0) {
     label = 'Strong';
     cls = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
-  } else if (val >= 200) {
+  } else if (val >= 2.0) {
     label = 'okGood';
     cls = 'bg-sky-500/15 text-sky-300 border-sky-500/30';
-  } else if (val >= 50) {
+  } else if (val >= 0.5) {
     label = 'weakOk';
     cls = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
   }
-  return `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold font-mono border ${cls}">${val} (${label})</span>`;
+  const ruleTip = `4.5 R = ${val.toFixed(2)} (${label}) · Rules: >= 4.00 Strong | >= 2.00 okGood | >= 0.50 weakOk | < 0.50 weak`;
+  return `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold font-mono border cursor-help ${cls}" title="${ruleTip}">${val.toFixed(2)}</span>`;
 }
 
 function renderMarketBreadthQuickSummary(latest) {
@@ -1275,7 +1280,7 @@ function renderMarketBreadthQuickSummary(latest) {
         <span class="text-xs text-slate-500">/</span>
         <span class="text-base font-bold text-rose-400">-${(latest.down45pct ?? 0).toLocaleString()}</span>
       </div>
-      <div class="text-[10px] text-slate-400">4.5 R: ${getRatio45Badge(latest.ratio45)}</div>
+      <div class="text-[10px] text-slate-400">4.5 R: ${getRatio45Badge(latest.ratio45, latest.up45pct, latest.down45pct)}</div>
     </div>
 
     <!-- Card 3: Universe 20 & 50 MA -->
@@ -1378,7 +1383,7 @@ function renderMarketBreadthRows() {
             ${r.down45pct?.toLocaleString() ?? '--'}
           </td>
           <td class="px-3 py-2 text-center border-r border-dark-border/50">
-            ${getRatio45Badge(r.ratio45)}
+            ${getRatio45Badge(r.ratio45, r.up45pct, r.down45pct)}
           </td>
 
           <!-- Clean Universe Breadth -->

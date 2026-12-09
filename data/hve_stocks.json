@@ -1,0 +1,572 @@
+[
+  {
+    "symbol": "SANSERA",
+    "name": "Sansera Engineering Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 5391.8,
+    "changePercent": 3.93,
+    "volume": 371814,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "INDOTECH",
+    "name": "Indo Tech Transformers Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 2260,
+    "changePercent": 0.46,
+    "volume": 50831,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "ZENTEC",
+    "name": "Zen Technologies Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 2016.6,
+    "changePercent": 6.35,
+    "volume": 7300445,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "NPST",
+    "name": "Network People Services Technologies Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 1832.7,
+    "changePercent": 4.15,
+    "volume": 138542,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "NOVARTIND",
+    "name": "Novartis India Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 1722.4,
+    "changePercent": 0.27,
+    "volume": 354484,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "MASTEK",
+    "name": "Mastek Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 1609,
+    "changePercent": 7.14,
+    "volume": 1215207,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "HCLTECH",
+    "name": "Hcl Technologies Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 1604.6,
+    "changePercent": 3.19,
+    "volume": 7689096,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "NAUKRI",
+    "name": "Info Edge (india) Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 1300,
+    "changePercent": 6.78,
+    "volume": 3971645,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "DSSL",
+    "name": "Dynacons Systems & Solutions Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 1260.5,
+    "changePercent": 11.73,
+    "volume": 1262812,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "LUXIND",
+    "name": "Lux Industries Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 1184.3,
+    "changePercent": 1.96,
+    "volume": 50650,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "63MOONS",
+    "name": "63 Moons Technologies Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 1003,
+    "changePercent": 13.1,
+    "volume": 7725241,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "SHREEJISPG",
+    "name": "Shreeji Shipping Global Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 927.9,
+    "changePercent": 0.22,
+    "volume": 1237613,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "GOKEX",
+    "name": "Gokaldas Exports Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 879.1,
+    "changePercent": 8.05,
+    "volume": 3855995,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "COSMOFIRST",
+    "name": "Cosmo First Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 822.55,
+    "changePercent": 2.02,
+    "volume": 194769,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "MMFL",
+    "name": "Mm Forgings Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 719.8,
+    "changePercent": 7.34,
+    "volume": 629419,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "JINDALPOLY",
+    "name": "Jindal Poly Films Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 658.2,
+    "changePercent": 6.07,
+    "volume": 1839779,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "NUCLEUS",
+    "name": "Nucleus Software Exports Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 657.35,
+    "changePercent": 3.61,
+    "volume": 35580,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "ZENSARTECH",
+    "name": "Zensar Technologies Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 609.45,
+    "changePercent": 3.99,
+    "volume": 2316955,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "KPITTECH",
+    "name": "KPIT Technologies Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 588,
+    "changePercent": 5.8,
+    "volume": 10051820,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "SHANTIGEAR",
+    "name": "Shanthi Gears Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 547.6,
+    "changePercent": 9.99,
+    "volume": 210732,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "ARVIND",
+    "name": "Arvind Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 529.65,
+    "changePercent": 4.61,
+    "volume": 1066377,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "SMARTWORKS",
+    "name": "Smartworks Coworking Spaces Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 497.55,
+    "changePercent": 2.43,
+    "volume": 316519,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "QUADFUTURE",
+    "name": "Quadrant Future Tek Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 472.05,
+    "changePercent": 16.79,
+    "volume": 13622066,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "ROSSARI",
+    "name": "Rossari Biotech Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 439.85,
+    "changePercent": 8.58,
+    "volume": 3141147,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "ETERNAL",
+    "name": "Eternal Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 402.35,
+    "changePercent": 6.05,
+    "volume": 75918770,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "JKPAPER",
+    "name": "Jk Paper Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 358,
+    "changePercent": 2.9,
+    "volume": 375983,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "BHAGERIA",
+    "name": "Bhageria Industries Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 357.25,
+    "changePercent": 3.36,
+    "volume": 338562,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "INDSWFTLAB",
+    "name": "Ind-swift Laboratories Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 350.6,
+    "changePercent": 10.62,
+    "volume": 2956747,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "EVEREADY",
+    "name": "Eveready Industries India Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 315.5,
+    "changePercent": 2.94,
+    "volume": 461245,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "IVALUE",
+    "name": "Ivalue Infosolutions Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 312.1,
+    "changePercent": 18.22,
+    "volume": 26443911,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "JAINREC",
+    "name": "Jain Resource Recycling Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 284.4,
+    "changePercent": 3.61,
+    "volume": 10060311,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "RSYSTEMS",
+    "name": "R Systems International Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 277.73,
+    "changePercent": 10.69,
+    "volume": 12302372,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "ENNATURE",
+    "name": "ENNATURE",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 273.17,
+    "changePercent": 11.31,
+    "volume": 977924,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "AWFIS",
+    "name": "AWFIS Space Solutions Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 269.35,
+    "changePercent": 0.71,
+    "volume": 876171,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "JNPR",
+    "name": "Juniper Green Energy Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 245.02,
+    "changePercent": 0.08,
+    "volume": 935543,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "SONATSOFTW",
+    "name": "Sonata Software Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 240.28,
+    "changePercent": 4.99,
+    "volume": 2628004,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "HIKAL",
+    "name": "Hikal Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 235.19,
+    "changePercent": 3.73,
+    "volume": 1043445,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "QUICKHEAL",
+    "name": "Quick Heal Technologies Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 225.14,
+    "changePercent": 16.17,
+    "volume": 87187228,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "NIITMTS",
+    "name": "NIIT Learning Systems Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 209.89,
+    "changePercent": 20,
+    "volume": 15780277,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "JAYKAY",
+    "name": "Jaykay Enterprises Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 207.58,
+    "changePercent": 6.68,
+    "volume": 2388402,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "LAXMIDENTL",
+    "name": "Laxmi Dental Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 206.2,
+    "changePercent": 10.72,
+    "volume": 7381184,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "EUROPRATIK",
+    "name": "Euro Pratik Sales Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 204.93,
+    "changePercent": 2.57,
+    "volume": 453029,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "NRL",
+    "name": "Nupur Recyclers Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 202.82,
+    "changePercent": 7.19,
+    "volume": 524203,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "NELCAST",
+    "name": "Nelcast Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 195.77,
+    "changePercent": 14.12,
+    "volume": 14254020,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "SWIGGY",
+    "name": "Swiggy Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 182.31,
+    "changePercent": 4.36,
+    "volume": 135477417,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "HFCL",
+    "name": "HFCL Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 181.34,
+    "changePercent": 5,
+    "volume": 21189673,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "INFOBEAN",
+    "name": "InfoBeans Technologies Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 164.06,
+    "changePercent": 8.2,
+    "volume": 2930613,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "CRIZAC",
+    "name": "Crizac Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 161.65,
+    "changePercent": 10,
+    "volume": 1573496,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "MANAKSTEEL",
+    "name": "Manaksia Steels Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 159.9,
+    "changePercent": 4.85,
+    "volume": 432066,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "SAMHI",
+    "name": "Samhi Hotels Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 155.93,
+    "changePercent": 1.74,
+    "volume": 2052511,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "SAMMAANCAP",
+    "name": "Sammaan Capital Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 129.42,
+    "changePercent": 8.66,
+    "volume": 86676822,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "TIRUMALCHM",
+    "name": "Thirumalai Chemicals Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 123.7,
+    "changePercent": 3.68,
+    "volume": 1213944,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "MAHABANK",
+    "name": "Bank Of Maharashtra Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 105.7,
+    "changePercent": 5.57,
+    "volume": 61919753,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "OMAXE",
+    "name": "Omaxe Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 96.89,
+    "changePercent": 5.37,
+    "volume": 605617,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "SHUKRAPHAR",
+    "name": "Shukra Pharmaceuticals Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 82.22,
+    "changePercent": 0.02,
+    "volume": 29135886,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "NIITLTD",
+    "name": "Niit Limited",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 80.71,
+    "changePercent": 17.52,
+    "volume": 23859922,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  },
+  {
+    "symbol": "DBREALTY",
+    "name": "Valor Estate Ltd",
+    "addedDate": "2026-12-10",
+    "lastSeenDate": "2026-12-10",
+    "close": 77.57,
+    "changePercent": 0.61,
+    "volume": 3921057,
+    "updatedAt": "2026-12-09T19:38:04.497Z"
+  }
+]

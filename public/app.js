@@ -556,6 +556,7 @@ const el = {
   tabBtnSsrvol: document.getElementById('tab-btn-ssrvol'),
   tabBtnDarvasw: document.getElementById('tab-btn-darvasw') || document.getElementById('tab-btn-vcpscan'),
   tabBtnIgnited: document.getElementById('tab-btn-ignited'),
+  tabBtnHve: document.getElementById('tab-btn-hve'),
   tabBtnVcpscan: document.getElementById('tab-btn-darvasw') || document.getElementById('tab-btn-vcpscan'),
   sidebarScreenersView: document.getElementById('sidebar-screeners-view'),
   sidebarWatchlistsView: document.getElementById('sidebar-watchlists-view'),
@@ -563,6 +564,7 @@ const el = {
   sidebarSsrvolView: document.getElementById('sidebar-ssrvol-view'),
   sidebarDarvaswView: document.getElementById('sidebar-darvasw-view') || document.getElementById('sidebar-vcpscan-view'),
   sidebarIgnitedView: document.getElementById('sidebar-ignited-view'),
+  sidebarHveView: document.getElementById('sidebar-hve-view'),
   sidebarVcpscanView: document.getElementById('sidebar-darvasw-view') || document.getElementById('sidebar-vcpscan-view'),
   selectActiveWatchlist: document.getElementById('select-active-watchlist'),
   btnRenameWatchlist: document.getElementById('btn-rename-watchlist'),
@@ -2277,9 +2279,25 @@ function updateAuthSlotsUI() {
   }
 }
 
+function syncAdminTooltipsVisibility() {
+  const isAdmin = Boolean(state.isAdmin);
+  ['btn-darvasw-help', 'btn-ignited-help'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) btn.classList.toggle('hidden', !isAdmin);
+  });
+  document.querySelectorAll('[data-admin-title]').forEach(elItem => {
+    if (isAdmin) {
+      elItem.setAttribute('title', elItem.getAttribute('data-admin-title'));
+    } else {
+      elItem.removeAttribute('title');
+    }
+  });
+}
+
 function updateAuthUI(user) {
   state.user = user;
   state.isAdmin = (user && user.role === 'admin');
+  syncAdminTooltipsVisibility();
 
   if (user) {
     el.headerSummaryStats?.classList.add('hidden');
@@ -2943,14 +2961,14 @@ function switchSidebarTab(tab) {
   state.activeSidebarTab = tab;
 
   // Reset tab button states
-  [el.tabBtnScreeners, el.tabBtnWatchlists, el.tabBtnPricescan, el.tabBtnSsrvol, el.tabBtnDarvasw, el.tabBtnIgnited, el.tabBtnVcpscan].forEach(btn => {
+  [el.tabBtnScreeners, el.tabBtnWatchlists, el.tabBtnPricescan, el.tabBtnSsrvol, el.tabBtnDarvasw, el.tabBtnIgnited, el.tabBtnHve, el.tabBtnVcpscan].forEach(btn => {
     if (!btn) return;
-    btn.classList.remove('active', 'bg-blue-600', 'bg-amber-500', 'bg-emerald-600', 'bg-orange-600', 'bg-purple-600', 'text-white', 'text-black', 'shadow-sm');
+    btn.classList.remove('active', 'bg-blue-600', 'bg-amber-500', 'bg-emerald-600', 'bg-orange-600', 'bg-sky-600', 'bg-purple-600', 'text-white', 'text-black', 'shadow-sm');
     btn.classList.add('bg-dark-bg', 'text-slate-400', 'border', 'border-dark-border');
   });
 
   // Reset views
-  [el.sidebarScreenersView, el.sidebarWatchlistsView, el.sidebarPricescanView, el.sidebarSsrvolView, el.sidebarDarvaswView, el.sidebarIgnitedView, el.sidebarVcpscanView].forEach(v => {
+  [el.sidebarScreenersView, el.sidebarWatchlistsView, el.sidebarPricescanView, el.sidebarSsrvolView, el.sidebarDarvaswView, el.sidebarIgnitedView, el.sidebarHveView, el.sidebarVcpscanView].forEach(v => {
     if (!v) return;
     v.classList.add('hidden');
     v.classList.remove('flex');
@@ -3016,6 +3034,7 @@ function switchSidebarTab(tab) {
     dView?.classList.add('flex');
 
     populateDarvaswScopeOptions();
+    syncAdminTooltipsVisibility();
     if (!state.darvaswResults || state.darvaswResults.length === 0) {
       runDarvaswScan();
     }
@@ -3036,8 +3055,26 @@ function switchSidebarTab(tab) {
     const selTf = document.getElementById('select-ignited-timeframe');
     if (selTf) selTf.value = state.ignitedTimeframe || 'D';
     if (typeof updateIgnitedTableHeaders === 'function') updateIgnitedTableHeaders();
+    syncAdminTooltipsVisibility();
     if (!state.ignitedResults || state.ignitedResults.length === 0) {
       runIgnitedScan();
+    }
+  } else if (tab === 'hve') {
+    if (!state.user) {
+      showToast('Please log in or register to access the HVE Watchlist.', 'info');
+      openAuthModal('login');
+      return;
+    }
+
+    el.tabBtnHve?.classList.add('active', 'bg-sky-600', 'text-white', 'shadow-sm');
+    el.tabBtnHve?.classList.remove('bg-dark-bg', 'text-slate-400', 'border', 'border-dark-border');
+    el.sidebarHveView?.classList.remove('hidden');
+    el.sidebarHveView?.classList.add('flex');
+
+    if (!state.hveResults || state.hveResults.length === 0) {
+      loadHveWatchlist();
+    } else {
+      renderHveTable();
     }
   }
 }
@@ -9968,10 +10005,6 @@ function handleIgnitedTimeframeChange(newTf) {
   if (sel && sel.value !== tf) sel.value = tf;
   updateIgnitedTableHeaders();
   runIgnitedScan();
-  const histPanel = document.getElementById('ignited-history-panel');
-  if (histPanel && !histPanel.classList.contains('hidden')) {
-    loadIgnitedHistory();
-  }
 }
 
 function setIgnitedFilter(filterType) {
@@ -10291,10 +10324,6 @@ function confirmRemoveIgnitedStock(event, symbol) {
         state.ignitedResultsByTf[tf] = state.ignitedResults;
       }
       renderIgnitedTable();
-      const histPanel = document.getElementById('ignited-history-panel');
-      if (histPanel && !histPanel.classList.contains('hidden')) {
-        loadIgnitedHistory();
-      }
       showToast(`Removed ${sym} from ${tfLabel}`, 'info');
       close();
     } catch (err) {
@@ -10307,70 +10336,6 @@ function confirmRemoveIgnitedStock(event, symbol) {
   });
 }
 
-async function toggleIgnitedHistoryView(forceOpen = null) {
-  const panel = document.getElementById('ignited-history-panel');
-  if (!panel) return;
-  const shouldOpen = forceOpen !== null ? Boolean(forceOpen) : panel.classList.contains('hidden');
-  if (shouldOpen) {
-    panel.classList.remove('hidden');
-    await loadIgnitedHistory();
-  } else {
-    panel.classList.add('hidden');
-  }
-}
-
-async function loadIgnitedHistory() {
-  const listEl = document.getElementById('ignited-history-list');
-  if (!listEl) return;
-  listEl.innerHTML = '<div class="py-2 text-slate-400">Loading removal history...</div>';
-  try {
-    const res = await fetch('/api/ignited/history?limit=100', { headers: getAuthHeaders() });
-    const data = await res.json();
-    if (!res.ok || !data.success) throw new Error(data.error || 'Failed to load history');
-    const items = data.history || [];
-    if (items.length === 0) {
-      listEl.innerHTML = '<div class="py-2 text-slate-500">No removal history recorded yet.</div>';
-      return;
-    }
-    listEl.innerHTML = `
-      <table class="w-full text-left border-collapse text-[10.5px] font-mono">
-        <thead class="text-slate-400 border-b border-dark-border/60">
-          <tr>
-            <th class="py-1 pr-2">Symbol</th>
-            <th class="py-1 px-2 text-center">TF</th>
-            <th class="py-1 px-2">Ignited</th>
-            <th class="py-1 px-2">Removed</th>
-            <th class="py-1 px-2">Reason</th>
-            <th class="py-1 pl-2 text-right">EMA Exit</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-dark-border/30">
-          ${items.map(h => {
-            const isManual = h.reason === 'MANUAL';
-            const badgeCls = isManual
-              ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
-              : 'bg-amber-500/15 text-amber-300 border border-amber-500/30';
-            const emaInfo = !isManual && h.emaThreshold ? `EMA${h.emaPeriod || ''}: ₹${Number(h.emaThreshold).toFixed(2)}` : '--';
-            const remStr = h.removalDate || String(h.removedAt || '').slice(0, 10) || '--';
-            return `
-              <tr>
-                <td class="py-1 pr-2 font-bold text-slate-200">${h.symbol}</td>
-                <td class="py-1 px-2 text-center text-orange-300 font-bold">${h.timeframe || 'D'}</td>
-                <td class="py-1 px-2 text-slate-400">${h.ignitionDate || '--'}</td>
-                <td class="py-1 px-2 text-slate-300">${remStr}</td>
-                <td class="py-1 px-2"><span class="px-1.5 py-0.2 rounded text-[9px] ${badgeCls}">${h.reason}</span></td>
-                <td class="py-1 pl-2 text-right text-slate-400">${emaInfo}</td>
-              </tr>
-            `;
-          }).join('')}
-        </tbody>
-      </table>
-    `;
-  } catch (err) {
-    listEl.innerHTML = `<div class="py-2 text-rose-400">${err.message}</div>`;
-  }
-}
-
 function handleCopyIgnitedStocks() {
   const matches = getFilteredIgnitedResults();
   if (matches.length === 0) {
@@ -10380,6 +10345,225 @@ function handleCopyIgnitedStocks() {
   const symbols = matches.map(s => s.symbol).join(', ');
   navigator.clipboard.writeText(symbols).then(() => {
     showToast(`Copied ${matches.length} ${getIgnitedTimeframeLabel()} stock symbols to clipboard.`, 'success');
+  }).catch(() => {
+    showToast('Failed to copy to clipboard.', 'error');
+  });
+}
+
+// -------------------------------------------------------------
+// HVE PERSISTENT WATCHLIST ENGINE (Chartink hve-last20days)
+// -------------------------------------------------------------
+function setHveFilter(filterType) {
+  state.hveFilter = filterType || 'all';
+  const bar = document.getElementById('hve-filter-pills-bar');
+  if (bar) {
+    bar.querySelectorAll('.rec-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.hvefilter === state.hveFilter);
+    });
+  }
+  renderHveTable();
+}
+
+function sortHveBy(field) {
+  if (state.hveSortField === field) {
+    state.hveSortAscending = !state.hveSortAscending;
+  } else {
+    state.hveSortField = field;
+    state.hveSortAscending = (field === 'symbol');
+  }
+  renderHveTable();
+}
+
+async function loadHveWatchlist() {
+  const tbody = document.getElementById('hve-tbody');
+  if (tbody) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="7" class="p-8 text-center text-slate-400">
+          <div class="flex flex-col items-center justify-center gap-2">
+            <i data-lucide="loader-2" class="w-6 h-6 text-sky-400 animate-spin"></i>
+            <p class="text-xs font-semibold text-slate-200">Loading Persistent HVE Watchlist...</p>
+          </div>
+        </td>
+      </tr>
+    `;
+    if (window.lucide) lucide.createIcons();
+  }
+  try {
+    const res = await fetch('/api/hve', { headers: getAuthHeaders() });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.error || 'Failed to load HVE watchlist');
+    state.hveResults = data.results || [];
+    renderHveTable();
+    const footer = document.getElementById('hve-footer-info');
+    if (footer) footer.textContent = `Persistent HVE List · ${state.hveResults.length} stocks · Synced Daily at EOD`;
+  } catch (err) {
+    showToast('HVE load error: ' + err.message, 'error');
+    if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-rose-400 text-xs">${err.message}</td></tr>`;
+  }
+}
+
+async function runHveSync() {
+  const btn = document.getElementById('btn-sync-hve');
+  if (btn) {
+    btn.disabled = true;
+    btn.classList.add('opacity-70', 'cursor-not-allowed');
+    btn.innerHTML = `<i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i><span>Syncing...</span>`;
+    if (window.lucide) lucide.createIcons();
+  }
+  try {
+    const res = await fetch('/api/hve/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() }
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.error || 'HVE sync failed');
+    state.hveResults = data.results || [];
+    renderHveTable();
+    const footer = document.getElementById('hve-footer-info');
+    if (footer) footer.textContent = `Synced Chartink hve-last20days (+${data.added || 0} new) · ${state.hveResults.length} total`;
+    showToast(`HVE synced: +${data.added || 0} new (${state.hveResults.length} total)`, 'success');
+  } catch (err) {
+    showToast('HVE sync error: ' + err.message, 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.classList.remove('opacity-70', 'cursor-not-allowed');
+      btn.innerHTML = `<i data-lucide="refresh-cw" class="w-3 h-3"></i><span>SYNC</span>`;
+      if (window.lucide) lucide.createIcons();
+    }
+  }
+}
+
+function getFilteredHveResults() {
+  const searchFilter = (document.getElementById('input-hve-search')?.value || '').trim().toLowerCase();
+  const matches = [...(state.hveResults || [])].filter(stock => {
+    if (searchFilter) {
+      const q = searchFilter.replace(/[\s\-_]+/g, '');
+      const sym = (stock.symbol || '').toLowerCase().replace(/[\s\-_]+/g, '');
+      const nm = (stock.name || '').toLowerCase().replace(/[\s\-_]+/g, '');
+      if (!sym.includes(q) && !nm.includes(q)) return false;
+    }
+    if (state.hveFilterMc2000 && stock.mcOver2000Cr !== true) return false;
+    if (state.hveFilterMc1000 && stock.mcOver1000Cr !== true && stock.mcOver2000Cr !== true) return false;
+    if (state.hveFilter === 'emas-aligned' && !isStockEmaAligned(stock)) return false;
+    return true;
+  });
+
+  const sortField = state.hveSortField || 'addedDate';
+  const isAsc = Boolean(state.hveSortAscending);
+  matches.sort((a, b) => {
+    let va = a[sortField];
+    let vb = b[sortField];
+    if (sortField === 'symbol' || sortField === 'addedDate') {
+      const cmp = String(va || '').localeCompare(String(vb || ''));
+      return isAsc ? cmp : -cmp;
+    }
+    va = Number(va ?? 0);
+    vb = Number(vb ?? 0);
+    return isAsc ? va - vb : vb - va;
+  });
+  return matches;
+}
+
+function renderHveTable() {
+  const tbody = document.getElementById('hve-tbody');
+  if (!tbody) return;
+
+  const matches = getFilteredHveResults();
+  const countBadge = document.getElementById('hve-results-count-badge');
+  if (countBadge) countBadge.textContent = matches.length;
+
+  if (matches.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="7" class="p-10 text-center text-slate-500">
+          <p class="text-xs font-semibold text-slate-400">No HVE stocks match the current filter criteria</p>
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  tbody.innerHTML = matches.map(m => {
+    const chgPos = Number(m.changePercent || 0) >= 0;
+    const chgCls = chgPos ? 'text-emerald-400' : 'text-rose-400';
+    const chgSign = chgPos ? '+' : '';
+    const mcapText = m.marketCap > 0 ? `₹${Math.round(m.marketCap).toLocaleString('en-IN')}` : '--';
+    const safeSym = String(m.symbol || '').replace(/'/g, "\\'");
+
+    return `
+      <tr class="hve-stock-row hover:bg-sky-500/10 cursor-pointer transition-colors" data-symbol="${m.symbol}">
+        <td class="py-2.5 px-3">
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-slate-100 font-mono">${m.symbol}</span>
+            ${m.fno ? '<span class="px-1 py-0.2 text-[9px] rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 font-mono">F&amp;O</span>' : ''}
+          </div>
+          <div class="text-[10px] text-slate-400 truncate max-w-[155px]">${m.name || m.symbol}</div>
+        </td>
+        <td class="py-2.5 px-2 text-right font-mono font-semibold text-slate-100">₹${Number(m.close || 0).toFixed(2)}</td>
+        <td class="py-2.5 px-2 text-right font-mono font-semibold ${chgCls}">${chgSign}${Number(m.changePercent || 0).toFixed(2)}%</td>
+        <td class="py-2.5 px-2 text-center">
+          <span class="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-sky-500/15 text-sky-300 border border-sky-500/30">${m.addedDate || '--'}</span>
+        </td>
+        <td class="py-2.5 px-2 text-right font-mono text-slate-300">${Number(m.rvol || 1).toFixed(2)}x</td>
+        <td class="py-2.5 px-2 text-right font-mono text-slate-300">${mcapText}</td>
+        <td class="py-2.5 px-1.5 text-center">
+          <button type="button" onclick="removeHveStock(event, '${safeSym}')" class="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-500/15 transition-colors cursor-pointer" title="Remove ${m.symbol} from HVE list">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  if (window.lucide) lucide.createIcons();
+
+  tbody.querySelectorAll('.hve-stock-row').forEach(row => {
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      const sym = row.dataset.symbol;
+      if (sym) {
+        tbody.querySelectorAll('.hve-stock-row').forEach(r => r.classList.remove('selected', 'bg-sky-600/20'));
+        row.classList.add('selected', 'bg-sky-600/20');
+        selectStock({ symbol: sym, name: sym });
+      }
+    });
+  });
+}
+
+async function removeHveStock(event, symbol) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  const sym = String(symbol || '').toUpperCase().trim();
+  if (!sym) return;
+  try {
+    const res = await fetch('/api/hve/remove', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ symbol: sym })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.error || 'Failed to remove');
+    state.hveResults = (state.hveResults || []).filter(r => String(r.symbol).toUpperCase() !== sym);
+    renderHveTable();
+    showToast(`Removed ${sym} from HVE list`, 'info');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+function handleCopyHveStocks() {
+  const matches = getFilteredHveResults();
+  if (matches.length === 0) {
+    showToast('No HVE stocks to copy.', 'info');
+    return;
+  }
+  const symbols = matches.map(s => s.symbol).join(', ');
+  navigator.clipboard.writeText(symbols).then(() => {
+    showToast(`Copied ${matches.length} HVE stock symbols to clipboard.`, 'success');
   }).catch(() => {
     showToast('Failed to copy to clipboard.', 'error');
   });

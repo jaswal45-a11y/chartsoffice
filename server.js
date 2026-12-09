@@ -7493,11 +7493,9 @@ async function scanDarvasW(stageFilter = 'all', scope = 'universe', stockList = 
 // =============================================================
 const IGNITED_FILE = path.join(__dirname, 'data', 'ignited_stocks.json');
 const IGNITED_EXCLUSIONS_FILE = path.join(__dirname, 'data', 'ignited_exclusions.json');
-const IGNITED_HISTORY_FILE = path.join(__dirname, 'data', 'ignited_history.json');
 
 let memoryIgnitedMap = null; // Map<`${symbol}_${timeframe}`, record>
 let memoryIgnitedExclusionsMap = null; // Map<`${symbol}_${timeframe}`, exclusionRecord>
-let memoryIgnitedHistory = null; // Array<historyRecord>
 let ignitedIndexesEnsured = false;
 
 function normalizeIgnitedTimeframe(tf) {
@@ -7725,10 +7723,6 @@ async function ensureIgnitedIndexes() {
     const exCol = MONGO_CONFIG.db.collection('ignited_exclusions');
     await exCol.createIndex({ symbol: 1, timeframe: 1 }, { unique: true });
 
-    const histCol = MONGO_CONFIG.db.collection('ignited_history');
-    await histCol.createIndex({ removedAt: -1 });
-    await histCol.createIndex({ symbol: 1, timeframe: 1 });
-
     ignitedIndexesEnsured = true;
   } catch (e) {
     console.warn('[IGNITED] Index setup notice:', e.message);
@@ -7889,51 +7883,6 @@ async function persistIgnitedExclusionsMap(map) {
   }
 }
 
-async function appendIgnitedHistoryRecords(records) {
-  if (!Array.isArray(records) || records.length === 0) return;
-  if (!memoryIgnitedHistory) {
-    await loadIgnitedHistory();
-  }
-  memoryIgnitedHistory = [...records, ...(memoryIgnitedHistory || [])].slice(0, 2000);
-  try {
-    fs.writeFileSync(IGNITED_HISTORY_FILE, JSON.stringify(memoryIgnitedHistory, null, 2), 'utf8');
-  } catch (_) {}
-
-  if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
-    try {
-      await ensureIgnitedIndexes();
-      await MONGO_CONFIG.db.collection('ignited_history').insertMany(records, { ordered: false });
-    } catch (e) {
-      console.warn('[IGNITED] History insert notice:', e.message);
-    }
-  }
-}
-
-async function loadIgnitedHistory(timeframe = null, limit = 150) {
-  if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
-    try {
-      const q = timeframe ? { timeframe: normalizeIgnitedTimeframe(timeframe) } : {};
-      const docs = await MONGO_CONFIG.db.collection('ignited_history')
-        .find(q, { projection: { _id: 0 } })
-        .sort({ removedAt: -1 })
-        .limit(limit)
-        .toArray();
-      if (!timeframe) memoryIgnitedHistory = docs;
-      return docs;
-    } catch (_) {}
-  }
-  if (!memoryIgnitedHistory && fs.existsSync(IGNITED_HISTORY_FILE)) {
-    try {
-      memoryIgnitedHistory = JSON.parse(fs.readFileSync(IGNITED_HISTORY_FILE, 'utf8') || '[]');
-    } catch (_) {
-      memoryIgnitedHistory = [];
-    }
-  }
-  const all = memoryIgnitedHistory || [];
-  const filtered = timeframe ? all.filter(r => normalizeIgnitedTimeframe(r.timeframe) === normalizeIgnitedTimeframe(timeframe)) : all;
-  return filtered.slice(0, limit);
-}
-
 async function syncIgnitedStocksEod() {
   if (!MONGO_CONFIG.isConnected || !MONGO_CONFIG.db) return null;
   const existingMap = await loadIgnitedMap();
@@ -7969,7 +7918,7 @@ async function syncIgnitedStocksEod() {
 
   const nextMap = new Map();
   const nextExclusionsMap = new Map(exclusionsMap);
-  const historyRecordsToAdd = [];
+  let autoExitCount = 0;
   const nowIso = new Date().toISOString();
   const timeframes = ['D', 'W', 'M'];
 
@@ -8003,18 +7952,7 @@ async function syncIgnitedStocksEod() {
           Number(last.close) < emaVal
         );
         if (exitIgnited) {
-          historyRecordsToAdd.push({
-            symbol: sym,
-            timeframe: tf,
-            ignitionDate: prevRec.ignitionDate || null,
-            ignitedTop: prevRec.ignitedTop || null,
-            removedAt: nowIso,
-            removalDate: lastDate,
-            reason: 'AUTO_EMA_EXIT',
-            emaPeriod: evalRes.emaPeriod,
-            emaThreshold: Number(emaVal.toFixed(2)),
-            exitClose: Number(Number(last.close).toFixed(2))
-          });
+          autoExitCount++;
         } else {
           nextMap.set(key, {
             ...prevRec,
@@ -8064,10 +8002,7 @@ async function syncIgnitedStocksEod() {
 
   await persistIgnitedMap(nextMap);
   await persistIgnitedExclusionsMap(nextExclusionsMap);
-  if (historyRecordsToAdd.length > 0) {
-    await appendIgnitedHistoryRecords(historyRecordsToAdd);
-  }
-  console.log(`[IGNITED] ✅ Synced persistent Ignited watchlists: ${nextMap.size} active entries across D/W/M (${historyRecordsToAdd.length} auto EMA exits).`);
+  console.log(`[IGNITED] ✅ Synced persistent Ignited watchlists: ${nextMap.size} active entries across D/W/M (${autoExitCount} auto EMA exits).`);
   return nextMap;
 }
 
@@ -8263,20 +8198,180 @@ async function removeStockFromIgnitedWatchlist(rawSymbol, rawTimeframe) {
   });
   await persistIgnitedExclusionsMap(exclusionsMap);
 
-  await appendIgnitedHistoryRecords([{
-    symbol: sym,
-    timeframe: tf,
-    ignitionDate: existing?.ignitionDate || null,
-    ignitedTop: existing?.ignitedTop || null,
-    removedAt: nowIso,
-    removalDate: todayIST,
-    reason: 'MANUAL',
-    emaPeriod: null,
-    emaThreshold: null,
-    exitClose: null
-  }]);
-
   return { success: true, symbol: sym, timeframe: tf };
+}
+
+// =============================================================
+// HVE PERSISTENT WATCHLIST (Chartink: hve-last20days + EOD Sync)
+// =============================================================
+const HVE_CHARTINK_URL = 'https://chartink.com/screener/hve-last20days';
+const HVE_FILE = path.join(__dirname, 'data', 'hve_stocks.json');
+let memoryHveMap = null; // Map<symbol, { symbol, name, addedDate, lastSeenDate, close, changePercent, volume, updatedAt }>
+let hveIndexesEnsured = false;
+
+async function ensureHveIndexes() {
+  if (hveIndexesEnsured || !MONGO_CONFIG.isConnected || !MONGO_CONFIG.db) return;
+  try {
+    await MONGO_CONFIG.db.collection('hve_stocks').createIndex({ symbol: 1 }, { unique: true });
+    hveIndexesEnsured = true;
+  } catch (e) {
+    console.warn('[HVE] Index setup notice:', e.message);
+  }
+}
+
+async function loadHveMap() {
+  if (memoryHveMap && memoryHveMap.size > 0) return memoryHveMap;
+  await ensureHveIndexes();
+  const map = new Map();
+  if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
+    try {
+      const docs = await MONGO_CONFIG.db.collection('hve_stocks').find({}, { projection: { _id: 0 } }).toArray();
+      for (const d of docs) {
+        if (d && d.symbol) map.set(String(d.symbol).toUpperCase().trim(), d);
+      }
+    } catch (e) {
+      console.warn('[HVE] MongoDB load notice:', e.message);
+    }
+  }
+  if (map.size === 0 && fs.existsSync(HVE_FILE)) {
+    try {
+      const arr = JSON.parse(fs.readFileSync(HVE_FILE, 'utf8') || '[]');
+      for (const d of arr) {
+        if (d && d.symbol) map.set(String(d.symbol).toUpperCase().trim(), d);
+      }
+    } catch (_) {}
+  }
+  memoryHveMap = map;
+  return map;
+}
+
+async function persistHveMap(map) {
+  memoryHveMap = map;
+  const list = Array.from(map.values());
+  try {
+    fs.writeFileSync(HVE_FILE, JSON.stringify(list, null, 2), 'utf8');
+  } catch (_) {}
+
+  if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
+    try {
+      await ensureHveIndexes();
+      const col = MONGO_CONFIG.db.collection('hve_stocks');
+      const syms = list.map(d => d.symbol);
+      await col.deleteMany(syms.length > 0 ? { symbol: { $nin: syms } } : {});
+      if (list.length > 0) {
+        const ops = list.map(d => ({
+          updateOne: {
+            filter: { symbol: d.symbol },
+            update: { $set: d },
+            upsert: true
+          }
+        }));
+        for (let i = 0; i < ops.length; i += 500) {
+          await col.bulkWrite(ops.slice(i, i + 500), { ordered: false });
+        }
+      }
+    } catch (e) {
+      console.warn('[HVE] MongoDB persist notice:', e.message);
+    }
+  }
+}
+
+async function syncHveFromChartink() {
+  const hveMap = await loadHveMap();
+  const res = await executeChartinkScreener(HVE_CHARTINK_URL);
+  const stocks = Array.isArray(res?.stocks) ? res.stocks : [];
+  const todayIST = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+  const nowIso = new Date().toISOString();
+  let addedCount = 0;
+
+  for (const st of stocks) {
+    const sym = String(st.symbol || '').toUpperCase().trim().replace(/\.(NS|BO)$/, '');
+    if (!sym) continue;
+    const prev = hveMap.get(sym);
+    if (!prev) addedCount++;
+    hveMap.set(sym, {
+      symbol: sym,
+      name: st.name || prev?.name || sym,
+      addedDate: prev?.addedDate || todayIST,
+      lastSeenDate: todayIST,
+      close: Number(st.close || prev?.close || 0),
+      changePercent: Number(st.changePercent ?? prev?.changePercent ?? 0),
+      volume: Number(st.volume || prev?.volume || 0),
+      updatedAt: nowIso
+    });
+  }
+
+  await persistHveMap(hveMap);
+  console.log(`[HVE] ✅ Synced Chartink hve-last20days: +${addedCount} new, ${hveMap.size} total persisted.`);
+  return { total: hveMap.size, added: addedCount, scannedCount: stocks.length };
+}
+
+async function getEnrichedHveResults() {
+  let hveMap = await loadHveMap();
+  if (hveMap.size === 0) {
+    try {
+      await syncHveFromChartink();
+      hveMap = await loadHveMap();
+    } catch (e) {
+      console.warn('[HVE] Initial Chartink sync notice:', e.message);
+    }
+  }
+
+  const universe = getUniverseStocks();
+  const universeMap = new Map();
+  for (const u of universe) {
+    if (u && u.symbol) {
+      const k = u.symbol.toUpperCase().trim();
+      universeMap.set(k, u);
+      universeMap.set(k.replace(/\.(NS|BO)$/, ''), u);
+    }
+  }
+  const { mc1000Set, mc2000Set } = await getMarketCapSets();
+
+  const results = [];
+  for (const rec of hveMap.values()) {
+    const sym = String(rec.symbol || '').toUpperCase().trim();
+    const u = universeMap.get(sym);
+    const lq = LIVE_QUOTES_CACHE.data[sym] || quotesCache.get(sym)?.data || {};
+    const close = Number(lq.price || lq.ltp || u?.price || u?.ltp || rec.close || 0);
+    const changePercent = Number(lq.changePercent ?? u?.changePercent ?? rec.changePercent ?? 0);
+    const mcap = u?.marketCap || 0;
+    const isOver2000 = mc2000Set.has(sym) || mcap >= 2000;
+    const isOver1000 = isOver2000 || mc1000Set.has(sym) || mcap >= 1000;
+
+    results.push({
+      symbol: sym,
+      name: u?.name || rec.name || sym,
+      exchange: u?.exchange || 'NSE',
+      close: Number(close.toFixed(2)),
+      ltp: Number(close.toFixed(2)),
+      changePercent: Number(changePercent.toFixed(2)),
+      addedDate: rec.addedDate || '--',
+      lastSeenDate: rec.lastSeenDate || rec.addedDate || '--',
+      rvol: typeof u?.rvol === 'number' ? Number(u.rvol.toFixed(2)) : 1.0,
+      volume: Number(lq.volume || u?.volume || rec.volume || 0),
+      ema10: typeof u?.ema10 === 'number' ? Number(u.ema10.toFixed(2)) : null,
+      ema20: typeof u?.ema20 === 'number' ? Number(u.ema20.toFixed(2)) : null,
+      ema50: typeof u?.ema50 === 'number' ? Number(u.ema50.toFixed(2)) : null,
+      ema150: typeof u?.ema150 === 'number' ? Number(u.ema150.toFixed(2)) : null,
+      fno: Boolean(u?.fno),
+      marketCap: mcap,
+      mcOver1000Cr: isOver1000,
+      mcOver2000Cr: isOver2000
+    });
+  }
+
+  results.sort((a, b) => String(b.addedDate || '').localeCompare(String(a.addedDate || '')) || a.symbol.localeCompare(b.symbol));
+  return results;
+}
+
+async function removeStockFromHve(rawSymbol) {
+  const sym = String(rawSymbol || '').toUpperCase().trim().replace(/\.(NS|BO)$/, '');
+  if (!sym) throw new Error('Symbol is required');
+  const hveMap = await loadHveMap();
+  hveMap.delete(sym);
+  await persistHveMap(hveMap);
+  return { success: true, symbol: sym, total: hveMap.size };
 }
 
 // =============================================================
@@ -9754,8 +9849,8 @@ function computeDailyMarketBreadthRecord(targetDate = null) {
   const msTot200 = msValid200 || ms400Stocks.length || 1;
 
   const ratio45 = down45pct > 0
-    ? Math.round((up45pct / down45pct) * 100)
-    : (up45pct > 0 ? up45pct * 100 : 0);
+    ? Number((up45pct / down45pct).toFixed(2))
+    : (up45pct > 0 ? Number(up45pct.toFixed(2)) : 0);
 
   return {
     date: dateStr,
@@ -12390,19 +12485,45 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
-      // 8a2d. GET /api/ignited/history - Removal history (AUTO_EMA_EXIT & MANUAL)
-      if (pathname === '/api/ignited/history' && method === 'GET') {
+      // 8a2d. HVE Persistent Watchlist (Chartink hve-last20days + EOD Sync)
+      if (pathname === '/api/hve' && method === 'GET') {
         const authUser = getAuthenticatedUser(req);
         if (!authUser) {
           return sendJson(res, 401, { success: false, error: 'Authentication required.' });
         }
         try {
-          const tfParam = parsedUrl.query.timeframe || null;
-          const limit = Math.min(500, Math.max(1, parseInt(parsedUrl.query.limit || '150', 10) || 150));
-          const records = await loadIgnitedHistory(tfParam, limit);
-          return sendJson(res, 200, { success: true, count: records.length, history: records });
-        } catch (histErr) {
-          return sendJson(res, 500, { success: false, error: histErr.message });
+          const results = await getEnrichedHveResults();
+          return sendJson(res, 200, { success: true, count: results.length, results });
+        } catch (err) {
+          return sendJson(res, 500, { success: false, error: err.message });
+        }
+      }
+
+      if (pathname === '/api/hve/sync' && method === 'POST') {
+        const authUser = getAuthenticatedUser(req);
+        if (!authUser) {
+          return sendJson(res, 401, { success: false, error: 'Authentication required.' });
+        }
+        try {
+          const syncStats = await syncHveFromChartink();
+          const results = await getEnrichedHveResults();
+          return sendJson(res, 200, { success: true, ...syncStats, count: results.length, results });
+        } catch (err) {
+          return sendJson(res, 500, { success: false, error: err.message });
+        }
+      }
+
+      if (pathname === '/api/hve/remove' && method === 'POST') {
+        const authUser = getAuthenticatedUser(req);
+        if (!authUser) {
+          return sendJson(res, 401, { success: false, error: 'Authentication required.' });
+        }
+        try {
+          const body = await parseJsonBody(req);
+          const result = await removeStockFromHve(body?.symbol);
+          return sendJson(res, 200, result);
+        } catch (err) {
+          return sendJson(res, 500, { success: false, error: err.message });
         }
       }
 
@@ -14247,6 +14368,7 @@ async function runDailyEodBaselineSync() {
       console.warn('[SECTOR-RS] Skipped Sector RS aggregation: stock RS update incomplete/failed.');
     }
     await syncIgnitedStocksEod().catch(e => console.warn('[IGNITED] Post-EOD sync notice:', e.message));
+    await syncHveFromChartink().catch(e => console.warn('[HVE] Post-EOD sync notice:', e.message));
     console.log(`[EOD-SYNC] Completed! Synchronized ${statusPayload.syncedStocksCount} stocks for ${syncedTradingDate} at ${istTime} IST.`);
   } catch (err) {
     console.error('[EOD-SYNC] Error during EOD sync execution:', err.message);

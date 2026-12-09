@@ -57511,7 +57511,7 @@
         "volAvg": false,
         "vwap": false,
         "pivots": false,
-        "darvas": false,
+        "darvas": true,
         "rsi": true,
         "volIntel": true,
         "vol": true

@@ -383,6 +383,7 @@
           <button id="tab-btn-ssrvol" onclick="switchSidebarTab('ssrvol')" class="sb-tab" title="Strong Start RVOL Dashboard">SS_RVOL</button>
           <button id="tab-btn-darvasw" onclick="switchSidebarTab('darvasw')" class="sb-tab" title="DarvasW: Weekly Box Breakout + Daily 10 EMA Pullback Setup">DarvasW</button>
           <button id="tab-btn-ignited" onclick="switchSidebarTab('ignited')" class="sb-tab" title="Ignited: Daily High > Darvas Top · Kept until Daily Close < 10 EMA">Ignited</button>
+          <button id="tab-btn-hve" onclick="switchSidebarTab('hve')" class="sb-tab" title="HVE Persistent Watchlist (Chartink hve-last20days + EOD Sync)">HVE</button>
         </div>
 
         <!-- 1. SCREENERS VIEW (Option 1 Layout) -->
@@ -871,17 +872,17 @@
           <!-- Minimalist Toolbar (< 45px Height) -->
           <div class="px-3 py-2 border-b border-dark-border bg-dark-card/80 flex items-center justify-between gap-2 flex-wrap text-xs">
             
-            <!-- Left: Stage Filter Dropdown with Tooltip Rules -->
+            <!-- Left: Stage Filter Dropdown (Admin-only Strategy Tooltips) -->
             <div class="flex items-center gap-1.5 shrink-0">
-              <select id="select-darvasw-stage" class="px-2.5 py-1 text-[11px] font-bold bg-dark-bg text-slate-200 border border-dark-border rounded-lg focus:outline-none focus:border-emerald-400 cursor-pointer shadow-sm hover:border-slate-600 transition-colors" title="DarvasW Strategy Rules &amp; Stages:&#10;• Stage 1 (Weekly Crossed): Holding weekly box top (>= 97.5% top), extended (> +3% or > +4%).&#10;• Stage 2 (Pullback): In 10 EMA zone (-2.5% to +3.0%), no green reversal yet.&#10;• Stage 3 (Ready to Buy): Green reversal (close >= prevClose). If 10 EMA tested, allowed up to +4.0% above 10 EMA. If mid-air, allowed up to +3.0%. Stop loss: min(low, 10 EMA) - 1.5%.">
-                <option value="all" title="⚡ All Stages: Displays all qualified weekly Darvas breakout stocks across Stage 1, 2, and 3 holding weekly top in macro Stage 2 uptrend.">⚡ All Stages</option>
-                <option value="ready" selected title="🎯 Stage 3 (All Ready to Buy): Bullish reversal candle (close >= prevClose) confirmed in 10 EMA zone. Reversal candle allowed up to +4.0% above 10 EMA if tested, +3.0% if mid-air. Stop loss 1.5% below support.">🎯 Stage 3: All Ready to Buy</option>
-                <option value="ready_tested" title="🟢 Stage 3 (Tested 10 EMA): Day low dipped to or below 10 EMA + 1.5% (dayLow <= 10 EMA * 1.015) and closed positive/green (close >= prevClose). Reversal candle allowed up to +4.0% above the 10 EMA line.">&nbsp;&nbsp;↳ 🟢 Stage 3: Tested 10 EMA</option>
-                <option value="ready_shallow" title="🔵 Stage 3 (Near 10 / Mid-Air): Bullish reversal candle (close >= prevClose) near 10 EMA without touching the line. Reversal candle allowed up to +3.0% above the 10 EMA line.">&nbsp;&nbsp;↳ 🔵 Stage 3: Near 10 (Mid-Air)</option>
-                <option value="pullback" title="⏳ Stage 2 (Pullback 10 EMA): Price resting in 10 EMA pullback zone (-2.5% to +3.0%), waiting for green reversal day (close < prevClose).">⏳ Stage 2: Pullback 10 EMA</option>
-                <option value="weekly" title="🚀 Stage 1 (Weekly Crossed): Price holding above Weekly Darvas Box Top, but currently extended above 10 EMA (> +3.0% or > +4.0%). Watchlist only, do not chase.">🚀 Stage 1: Weekly Crossed</option>
+              <select id="select-darvasw-stage" class="px-2.5 py-1 text-[11px] font-bold bg-dark-bg text-slate-200 border border-dark-border rounded-lg focus:outline-none focus:border-emerald-400 cursor-pointer shadow-sm hover:border-slate-600 transition-colors" data-admin-title="DarvasW Strategy Rules &amp; Stages:&#10;• Stage 1 (Weekly Crossed): Holding weekly box top (>= 97.5% top), extended (> +3% or > +4%).&#10;• Stage 2 (Pullback): In 10 EMA zone (-2.5% to +3.0%), no green reversal yet.&#10;• Stage 3 (Ready to Buy): Green reversal (close >= prevClose). If 10 EMA tested, allowed up to +4.0% above 10 EMA. If mid-air, allowed up to +3.0%. Stop loss: min(low, 10 EMA) - 1.5%.">
+                <option value="all" data-admin-title="⚡ All Stages: Displays all qualified weekly Darvas breakout stocks across Stage 1, 2, and 3 holding weekly top in macro Stage 2 uptrend.">⚡ All Stages</option>
+                <option value="ready" selected data-admin-title="🎯 Stage 3 (All Ready to Buy): Bullish reversal candle (close >= prevClose) confirmed in 10 EMA zone. Reversal candle allowed up to +4.0% above 10 EMA if tested, +3.0% if mid-air. Stop loss 1.5% below support.">🎯 Stage 3: All Ready to Buy</option>
+                <option value="ready_tested" data-admin-title="🟢 Stage 3 (Tested 10 EMA): Day low dipped to or below 10 EMA + 1.5% (dayLow <= 10 EMA * 1.015) and closed positive/green (close >= prevClose). Reversal candle allowed up to +4.0% above the 10 EMA line.">&nbsp;&nbsp;↳ 🟢 Stage 3: Tested 10 EMA</option>
+                <option value="ready_shallow" data-admin-title="🔵 Stage 3 (Near 10 / Mid-Air): Bullish reversal candle (close >= prevClose) near 10 EMA without touching the line. Reversal candle allowed up to +3.0% above the 10 EMA line.">&nbsp;&nbsp;↳ 🔵 Stage 3: Near 10 (Mid-Air)</option>
+                <option value="pullback" data-admin-title="⏳ Stage 2 (Pullback 10 EMA): Price resting in 10 EMA pullback zone (-2.5% to +3.0%), waiting for green reversal day (close < prevClose).">⏳ Stage 2: Pullback 10 EMA</option>
+                <option value="weekly" data-admin-title="🚀 Stage 1 (Weekly Crossed): Price holding above Weekly Darvas Box Top, but currently extended above 10 EMA (> +3.0% or > +4.0%). Watchlist only, do not chase.">🚀 Stage 1: Weekly Crossed</option>
               </select>
-              <button type="button" class="p-1 rounded bg-dark-bg border border-dark-border text-slate-400 hover:text-emerald-400 hover:border-emerald-500/40 transition-colors cursor-help" title="DarvasW Mathematical Filter Rules:&#10;• Weekly Top: Price >= Weekly Darvas Box Top * 0.975 (or holding 20 EMA)&#10;• Macro Trend: Price > 200 EMA &amp; 50 EMA > 200 EMA&#10;• Stage 1 (Weekly Crossed): Fresh weekly breakout, extended above 10 EMA (> +3% or > +4%)&#10;• Stage 2 (Pullback): In 10 EMA zone (-2.5% to +3.0%), waiting for green reversal day&#10;• Stage 3 (Ready to Buy):&#10;   1. Tested 10 EMA: Low <= 10 EMA * 1.015 &amp; Close >= PrevClose. Reversal candle allowed up to +4.0% above 10 EMA line.&#10;   2. Mid-Air Reversal: Distance within -2.5% to +3.0% &amp; Close >= PrevClose. Reversal candle allowed up to +3.0% above 10 EMA.&#10;• Stop Loss: min(dayLow, 10 EMA) * 0.985 (1.5% below support) | Target: 3R&#10;• Eviction: Evicts stocks breaking down below 10/20 EMA or breakouts older than 12 weeks.">
+              <button type="button" id="btn-darvasw-help" class="hidden p-1 rounded bg-dark-bg border border-dark-border text-slate-400 hover:text-emerald-400 hover:border-emerald-500/40 transition-colors cursor-help" title="DarvasW Mathematical Filter Rules:&#10;• Weekly Top: Price >= Weekly Darvas Box Top * 0.975 (or holding 20 EMA)&#10;• Macro Trend: Price > 200 EMA &amp; 50 EMA > 200 EMA&#10;• Stage 1 (Weekly Crossed): Fresh weekly breakout, extended above 10 EMA (> +3% or > +4%)&#10;• Stage 2 (Pullback): In 10 EMA zone (-2.5% to +3.0%), waiting for green reversal day&#10;• Stage 3 (Ready to Buy):&#10;   1. Tested 10 EMA: Low <= 10 EMA * 1.015 &amp; Close >= PrevClose. Reversal candle allowed up to +4.0% above 10 EMA line.&#10;   2. Mid-Air Reversal: Distance within -2.5% to +3.0% &amp; Close >= PrevClose. Reversal candle allowed up to +3.0% above 10 EMA.&#10;• Stop Loss: min(dayLow, 10 EMA) * 0.985 (1.5% below support) | Target: 3R&#10;• Eviction: Evicts stocks breaking down below 10/20 EMA or breakouts older than 12 weeks.">
                 <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -995,7 +996,7 @@
                 <option value="W">🔥 Ignited (W)</option>
                 <option value="M">🔥 Ignited (M)</option>
               </select>
-              <button type="button" id="btn-ignited-help" class="p-1 rounded bg-dark-bg border border-dark-border text-slate-400 hover:text-orange-400 hover:border-orange-500/40 transition-colors cursor-help" title="Ignited Multi-Timeframe Watchlists:&#10;• Ignited (Daily): Entry Daily High &gt; Daily Darvas Top | Exit: Daily Close &lt; Daily 10 EMA.&#10;• Ignited (W): Entry Weekly High &gt; Weekly Darvas Top | Exit: Daily Close &lt; Daily 20 EMA.&#10;• Ignited (M): Entry Monthly High &gt; Monthly Darvas Top | Exit: Daily Close &lt; Daily 50 EMA.&#10;• Manual removal suppresses re-entry until the timeframe's Darvas breakout resets.">
+              <button type="button" id="btn-ignited-help" class="hidden p-1 rounded bg-dark-bg border border-dark-border text-slate-400 hover:text-orange-400 hover:border-orange-500/40 transition-colors cursor-help" title="Ignited Multi-Timeframe Watchlists:&#10;• Ignited (Daily): Entry Daily High &gt; Daily Darvas Top | Exit: Daily Close &lt; Daily 10 EMA.&#10;• Ignited (W): Entry Weekly High &gt; Weekly Darvas Top | Exit: Daily Close &lt; Daily 20 EMA.&#10;• Ignited (M): Entry Monthly High &gt; Monthly Darvas Top | Exit: Daily Close &lt; Daily 50 EMA.&#10;• Manual removal suppresses re-entry until the timeframe's Darvas breakout resets.">
                 <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -1039,9 +1040,6 @@
                 <i data-lucide="play" class="w-3 h-3 fill-current"></i>
                 <span>RUN</span>
               </button>
-              <button id="btn-ignited-history" onclick="toggleIgnitedHistoryView()" title="View Automatic & Manual Removal History" class="p-1.5 rounded-lg bg-dark-bg border border-dark-border text-slate-400 hover:text-amber-300 hover:bg-dark-accent transition-colors cursor-pointer flex items-center justify-center">
-                <i data-lucide="history" class="w-3.5 h-3.5"></i>
-              </button>
               <button id="btn-copy-ignited-stocks" onclick="handleCopyIgnitedStocks()" title="Copy Stock Symbols" class="p-1.5 rounded-lg bg-dark-bg border border-dark-border text-slate-400 hover:text-orange-400 hover:bg-dark-accent transition-colors cursor-pointer flex items-center justify-center">
                 <i data-lucide="copy" class="w-3.5 h-3.5"></i>
               </button>
@@ -1049,20 +1047,6 @@
                 0
               </span>
             </div>
-          </div>
-
-          <!-- Inline Removal History Panel (toggled via History icon) -->
-          <div id="ignited-history-panel" class="hidden border-b border-dark-border bg-dark-bg/90 max-h-56 overflow-y-auto px-3 py-2 text-xs">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="font-bold text-slate-200 flex items-center gap-1.5 text-[11px]">
-                <i data-lucide="history" class="w-3.5 h-3.5 text-amber-400"></i>
-                <span>Ignited Removal History (Auto EMA Exit &amp; Manual)</span>
-              </span>
-              <button type="button" onclick="toggleIgnitedHistoryView(false)" class="text-slate-400 hover:text-white p-0.5 rounded cursor-pointer">
-                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
-            <div id="ignited-history-list" class="text-[11px] text-slate-400">Loading removal history...</div>
           </div>
 
           <!-- Ignited Results Table Container -->
@@ -1098,6 +1082,86 @@
           <!-- Ignited Scanner Footer -->
           <div class="p-2.5 border-t border-dark-border bg-dark-card/50 text-[10px] text-slate-500 flex items-center justify-between font-mono">
             <span id="ignited-footer-info">Persistent Ignited List • Entry: Daily High &gt; Darvas Top • Exit: Daily Close &lt; 10 EMA</span>
+            <span class="text-slate-400">Click row to load chart</span>
+          </div>
+        </div>
+
+        <!-- 6. HVE PERSISTENT WATCHLIST VIEW (Chartink hve-last20days + EOD Sync) -->
+        <div id="sidebar-hve-view" class="hidden flex-col flex-1">
+          <!-- Minimalist Toolbar -->
+          <div class="px-3 py-2 border-b border-dark-border bg-dark-card/80 flex items-center justify-between gap-2 flex-wrap text-xs">
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="px-2.5 py-1 text-[11px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30 rounded-lg select-none">
+                ⚡ HVE (Last 20D)
+              </span>
+            </div>
+
+            <!-- Market Cap 1k & 2k Toggles -->
+            <div class="flex items-center gap-1.5 px-2 py-1 bg-dark-bg border border-dark-border rounded-lg shrink-0">
+              <label class="flex items-center gap-1 cursor-pointer select-none group" title="Market Cap > ₹1000 Cr">
+                <input type="checkbox" id="chk-hve-mc1000" onchange="state.hveFilterMc1000 = this.checked; renderHveTable();" class="rounded border-slate-700 text-sky-500 focus:ring-0 bg-dark-card w-3.5 h-3.5 cursor-pointer">
+                <span class="text-slate-400 group-hover:text-slate-200 text-xs font-mono font-medium transition-colors">1k</span>
+              </label>
+              <span class="text-slate-600 text-[10px] select-none">|</span>
+              <label class="flex items-center gap-1 cursor-pointer select-none group" title="Market Cap > ₹2000 Cr">
+                <input type="checkbox" id="chk-hve-mc2000" onchange="state.hveFilterMc2000 = this.checked; renderHveTable();" class="rounded border-slate-700 text-sky-500 focus:ring-0 bg-dark-card w-3.5 h-3.5 cursor-pointer">
+                <span class="text-slate-400 group-hover:text-slate-200 text-xs font-mono font-medium transition-colors">2k</span>
+              </label>
+            </div>
+
+            <!-- Filter Pills: All | EMAs Aligned -->
+            <div class="rec-filter-strip shrink-0" id="hve-filter-pills-bar">
+              <button type="button" data-hvefilter="all" class="rec-pill active" onclick="setHveFilter('all')">All</button>
+              <button type="button" data-hvefilter="emas-aligned" class="rec-pill" onclick="setHveFilter('emas-aligned')" title="Price > 10 > 20 > 50 > 150 EMA">EMAs Aligned</button>
+            </div>
+
+            <!-- Right: Search, Sync, Copy & Count -->
+            <div class="flex items-center gap-1.5 shrink-0">
+              <input type="text" id="input-hve-search" oninput="renderHveTable()" placeholder="Search stock..." class="w-24 sm:w-28 px-2 py-1 text-xs bg-dark-bg border border-dark-border rounded-lg text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-400 transition-colors" title="Filter results by symbol or company name">
+              <button id="btn-sync-hve" onclick="runHveSync()" class="px-3 py-1 text-xs font-bold bg-sky-600 hover:bg-sky-500 active:scale-95 text-white rounded-lg shadow-md transition-all flex items-center gap-1 cursor-pointer" title="Sync latest stocks from Chartink hve-last20days and add to persistent HVE list">
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                <span>SYNC</span>
+              </button>
+              <button id="btn-copy-hve-stocks" onclick="handleCopyHveStocks()" title="Copy Stock Symbols" class="p-1.5 rounded-lg bg-dark-bg border border-dark-border text-slate-400 hover:text-sky-400 hover:bg-dark-accent transition-colors cursor-pointer flex items-center justify-center">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              </button>
+              <span id="hve-results-count-badge" class="px-1.5 py-0.5 rounded-md bg-dark-bg text-sky-400 font-mono text-[10px] font-bold border border-dark-border" title="Matching Stocks Count">
+                0
+              </span>
+            </div>
+          </div>
+
+          <!-- HVE Results Table Container -->
+          <div class="flex-1 overflow-y-auto max-h-[590px] divide-y divide-dark-border/50" id="hve-table-container">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-dark-bg/80 sticky top-0 z-10 text-slate-400 font-semibold uppercase tracking-wider text-[10px] border-b border-dark-border">
+                <tr>
+                  <th class="py-2.5 px-3 cursor-pointer hover:text-slate-200 select-none" onclick="sortHveBy('symbol')">Stock</th>
+                  <th class="py-2.5 px-2 text-right cursor-pointer hover:text-slate-200 select-none" onclick="sortHveBy('close')">LTP (₹)</th>
+                  <th class="py-2.5 px-2 text-right cursor-pointer hover:text-slate-200 select-none" onclick="sortHveBy('changePercent')">Chg %</th>
+                  <th class="py-2.5 px-2 text-center cursor-pointer hover:text-sky-300 text-sky-400 font-bold select-none" onclick="sortHveBy('addedDate')">ADDED ON</th>
+                  <th class="py-2.5 px-2 text-right cursor-pointer hover:text-slate-200 select-none" onclick="sortHveBy('rvol')">RVOL</th>
+                  <th class="py-2.5 px-2 text-right cursor-pointer hover:text-slate-200 select-none" onclick="sortHveBy('marketCap')">MCap (Cr)</th>
+                  <th class="py-2.5 px-2 text-center w-8" title="Remove stock from HVE list"></th>
+                </tr>
+              </thead>
+              <tbody id="hve-tbody" class="divide-y divide-dark-border/30">
+                <tr>
+                  <td colspan="7" class="p-12 text-center text-slate-500">
+                    <div class="flex flex-col items-center justify-center gap-2">
+                      <i data-lucide="zap" class="w-8 h-8 text-sky-500/60"></i>
+                      <p class="text-xs text-slate-300 font-semibold">HVE Persistent Watchlist</p>
+                      <p class="text-[11px] text-slate-500">Synced daily with EOD from Chartink <span class="text-sky-400 font-mono">hve-last20days</span>.</p>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- HVE Footer -->
+          <div class="p-2.5 border-t border-dark-border bg-dark-card/50 text-[10px] text-slate-500 flex items-center justify-between font-mono">
+            <span id="hve-footer-info">Persistent HVE List • Source: Chartink hve-last20days • Synced Daily at EOD</span>
             <span class="text-slate-400">Click row to load chart</span>
           </div>
         </div>
