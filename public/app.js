@@ -7436,7 +7436,33 @@ function fallbackCopyText(text, count) {
 // Stock Navigation (Next / Previous) & Keyboard Shortcuts (↑ / ↓, J / K)
 // -------------------------------------------------------------
 
+function getActiveTabTableBody() {
+  const tab = state.activeSidebarTab || 'screeners';
+  if (tab === 'watchlists') return el.watchlistTbody || document.getElementById('watchlist-tbody');
+  if (tab === 'pricescan') return el.pricescanTbody || document.getElementById('pricescan-tbody');
+  if (tab === 'ssrvol') return el.ssrvolTbody || document.getElementById('ssrvol-tbody');
+  if (tab === 'darvasw' || tab === 'vcpscan') return el.darvaswTbody || el.vcpscanTbody || document.getElementById('darvasw-tbody');
+  if (tab === 'ignited') return document.getElementById('ignited-tbody');
+  if (tab === 'hve') return document.getElementById('hve-tbody');
+  return el.stocksTbody || document.getElementById('stocks-tbody');
+}
+
 function getActiveDisplayedStocksList() {
+  const tbody = getActiveTabTableBody();
+  if (tbody) {
+    const rows = Array.from(tbody.querySelectorAll('tr.stock-row, tr.pricescan-stock-row, tr.ssrvol-stock-row, tr.darvasw-stock-row, tr.ignited-stock-row, tr.hve-stock-row, tr[data-symbol]'));
+    if (rows.length > 0) {
+      const domList = [];
+      rows.forEach(r => {
+        const sym = (r.dataset?.symbol || r.querySelector('[data-symbol]')?.dataset?.symbol || r.querySelector('span.font-mono')?.textContent || '').trim().toUpperCase();
+        if (sym) {
+          domList.push({ symbol: sym, name: sym });
+        }
+      });
+      if (domList.length > 0) return domList;
+    }
+  }
+
   let list = [];
   if (state.activeSidebarTab === 'watchlists') {
     const activeWl = getActiveWatchlist();
@@ -7521,15 +7547,13 @@ function navigateStock(direction) {
     return;
   }
 
-  const currentSym = state.selectedStock?.symbol;
-  const currentIndex = list.findIndex(s => s.symbol === currentSym);
+  const currentSym = String(state.selectedStock?.symbol || state.currentStockData?.symbol || '').toUpperCase().trim().replace(/\.(NS|BO)$/, '');
+  const currentIndex = list.findIndex(s => String(s.symbol || '').toUpperCase().trim().replace(/\.(NS|BO)$/, '') === currentSym);
 
   let targetIndex = 0;
   if (direction > 0) {
-    // Next stock (wrap to top if at end)
     targetIndex = currentIndex === -1 ? 0 : (currentIndex + 1 >= list.length ? 0 : currentIndex + 1);
   } else {
-    // Previous stock (wrap to bottom if at top)
     targetIndex = currentIndex === -1 ? 0 : (currentIndex - 1 < 0 ? list.length - 1 : currentIndex - 1);
   }
 
@@ -7537,20 +7561,19 @@ function navigateStock(direction) {
     const nextStock = list[targetIndex];
     selectStock(nextStock);
 
-    const tbody = state.activeSidebarTab === 'watchlists' 
-      ? el.watchlistTbody 
-      : (state.activeSidebarTab === 'pricescan' ? el.pricescanTbody : el.stocksTbody);
+    const tbody = getActiveTabTableBody();
     if (tbody) {
-      const rows = tbody.querySelectorAll('tr.stock-row, tr.pricescan-stock-row');
+      const rows = tbody.querySelectorAll('tr.stock-row, tr.pricescan-stock-row, tr.ssrvol-stock-row, tr.darvasw-stock-row, tr.ignited-stock-row, tr.hve-stock-row, tr[data-symbol]');
+      const activeCls = (state.activeSidebarTab === 'pricescan' || state.activeSidebarTab === 'darvasw' || state.activeSidebarTab === 'vcpscan')
+        ? 'bg-emerald-600/20'
+        : (state.activeSidebarTab === 'ignited' ? 'bg-orange-600/20' : (state.activeSidebarTab === 'hve' ? 'bg-sky-600/20' : 'bg-blue-600/20'));
       rows.forEach((r, idx) => {
         if (idx === targetIndex) {
-          r.classList.add('selected', state.activeSidebarTab === 'pricescan' ? 'bg-emerald-600/20' : 'bg-blue-600/20');
-          // Smooth internal container scroll only (NEVER scrolls or shifts the page/chart window)
+          r.classList.add('selected', activeCls);
           const container = tbody.closest('.overflow-y-auto') || tbody.parentElement;
           if (container) {
             const cRect = container.getBoundingClientRect();
             const rRect = r.getBoundingClientRect();
-            // 35px buffer accounts for sticky table thead
             if (rRect.top < cRect.top + 35) {
               container.scrollTop += (rRect.top - (cRect.top + 38));
             } else if (rRect.bottom > cRect.bottom) {
@@ -7558,7 +7581,7 @@ function navigateStock(direction) {
             }
           }
         } else {
-          r.classList.remove('selected', 'bg-blue-600/20', 'bg-emerald-600/20');
+          r.classList.remove('selected', 'bg-blue-600/20', 'bg-emerald-600/20', 'bg-orange-600/20', 'bg-sky-600/20');
         }
       });
     }
@@ -8413,11 +8436,14 @@ function selectStock(stock) {
   }
 
   // Highlight selected row in table
-  document.querySelectorAll('.stock-row, .pricescan-stock-row').forEach(row => {
-    row.classList.remove('selected', 'bg-blue-600/20', 'bg-emerald-600/20');
+  const allRowSelector = '.stock-row, .pricescan-stock-row, .ssrvol-stock-row, .darvasw-stock-row, .ignited-stock-row, .hve-stock-row';
+  document.querySelectorAll(allRowSelector).forEach(row => {
+    row.classList.remove('selected', 'bg-blue-600/20', 'bg-emerald-600/20', 'bg-orange-600/20', 'bg-sky-600/20');
   });
-  const matchingRow = Array.from(document.querySelectorAll('.stock-row, .pricescan-stock-row')).find(row => {
-    return (row.dataset && row.dataset.symbol === stock.symbol) || row.querySelector('span.font-mono')?.textContent?.trim() === stock.symbol;
+  const targetSymUpper = String(stock.symbol || '').toUpperCase().trim();
+  const matchingRow = Array.from(document.querySelectorAll(allRowSelector)).find(row => {
+    const rSym = (row.dataset?.symbol || row.querySelector('[data-symbol]')?.dataset?.symbol || row.querySelector('span.font-mono')?.textContent || '').trim().toUpperCase();
+    return rSym === targetSymUpper;
   });
   if (matchingRow) {
     if (matchingRow.classList.contains('pricescan-stock-row')) {
