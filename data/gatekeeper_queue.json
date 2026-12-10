@@ -1,6 +1,62 @@
 {
   "items": [
     {
+      "symbol": "MATANGI",
+      "name": "MATANGI",
+      "status": "ADDED",
+      "reason": "Verified Equity + Live Quote",
+      "price": 180.15,
+      "volume": 909960,
+      "sector": "Consumer Cyclical",
+      "industry": "Auto Parts",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-10T05:10:44.259Z",
+      "lastSeenAt": "2026-12-10T05:10:44.259Z",
+      "seenCount": 1
+    },
+    {
+      "symbol": "SWARA",
+      "name": "SWARA",
+      "status": "ADDED",
+      "reason": "Verified Equity + Live Quote",
+      "price": 99.9,
+      "volume": 1562363,
+      "sector": "Consumer Defensive",
+      "industry": "Household & Personal Products",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-10T05:10:30.202Z",
+      "lastSeenAt": "2026-12-10T05:10:30.202Z",
+      "seenCount": 1
+    },
+    {
+      "symbol": "ENCUBE",
+      "name": "ENCUBE",
+      "status": "ADDED",
+      "reason": "Verified Equity + Live Quote",
+      "price": 921.25,
+      "volume": 28915555,
+      "sector": "Healthcare",
+      "industry": "Drug Manufacturers - Specialty & Generic",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-10T05:08:35.049Z",
+      "lastSeenAt": "2026-12-10T05:08:35.049Z",
+      "seenCount": 1
+    },
+    {
+      "symbol": "MONOMARK",
+      "name": "MONOMARK",
+      "status": "ADDED",
+      "reason": "Verified Equity + Live Quote",
+      "price": 77.22,
+      "volume": 4685151,
+      "sector": "Industrials",
+      "industry": "Metal Fabrication",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-10T05:08:23.205Z",
+      "lastSeenAt": "2026-12-10T05:08:23.205Z",
+      "seenCount": 1
+    },
+    {
       "symbol": "INDIAVIX",
       "name": "INDIAVIX",
       "status": "BLOCKED",

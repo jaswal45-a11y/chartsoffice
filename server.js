@@ -4955,6 +4955,10 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
     interval = '1wk';
     isIntraday = false;
     yahooRange = '2y';
+  } else if (customInterval === '1M' || customInterval === '1mo' || customInterval === 'm' || customInterval === 'M') {
+    interval = '1M';
+    isIntraday = false;
+    yahooRange = '2y';
   } else {
     interval = '1d';
     isIntraday = false;
@@ -5003,8 +5007,8 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
     }
   }
 
-  // 0a. Check MongoDB daily_ohlcv for instant chart loading across ALL daily & weekly ranges
-  if ((interval === '1d' || interval === '1wk') && !queryBefore) {
+  // 0a. Check MongoDB daily_ohlcv for instant chart loading across ALL daily, weekly & monthly ranges
+  if ((interval === '1d' || interval === '1wk' || interval === '1M') && !queryBefore) {
     const mongoCandles = await getOhlcvFromMongo(cleanSymUpper);
     if (mongoCandles && mongoCandles.length >= 5) {
       let allCandles = [...mongoCandles];
@@ -5165,9 +5169,11 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
         }
       }
 
-      // If weekly interval requested, aggregate daily candles into weekly bars
+      // If weekly or monthly interval requested, aggregate daily candles accordingly
       if (interval === '1wk') {
         allCandles = aggregateCandlesToWeekly(allCandles);
+      } else if (interval === '1M') {
+        allCandles = aggregateCandlesToMonthly(allCandles);
       }
 
       // Proactive Candle Sanitizer: Clean any flash anomaly spikes (e.g. needle glitches)
@@ -8280,7 +8286,9 @@ async function syncHveFromChartink() {
   const hveMap = await loadHveMap();
   const res = await executeChartinkScreener(HVE_CHARTINK_URL);
   const stocks = Array.isArray(res?.stocks) ? res.stocks : [];
-  const todayIST = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+  const tradingDate = isNSETradingSessionActive()
+    ? new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10)
+    : getLastCompletedTradingDateIST();
   const nowIso = new Date().toISOString();
   let addedCount = 0;
 
@@ -8292,8 +8300,8 @@ async function syncHveFromChartink() {
     hveMap.set(sym, {
       symbol: sym,
       name: st.name || prev?.name || sym,
-      addedDate: prev?.addedDate || todayIST,
-      lastSeenDate: todayIST,
+      addedDate: prev?.addedDate || tradingDate,
+      lastSeenDate: tradingDate,
       close: Number(st.close || prev?.close || 0),
       changePercent: Number(st.changePercent ?? prev?.changePercent ?? 0),
       volume: Number(st.volume || prev?.volume || 0),
@@ -13608,20 +13616,35 @@ const server = http.createServer(async (req, res) => {
         if (pathname === '/' || pathname === '') {
           const landingPath = path.join(PUBLIC_DIR, 'landing.html');
           if (fs.existsSync(landingPath)) {
-            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.writeHead(200, {
+              'Content-Type': 'text/html; charset=utf-8',
+              'Cache-Control': 'no-cache, no-store, must-revalidate',
+              'Pragma': 'no-cache',
+              'Expires': '0'
+            });
             return fs.createReadStream(landingPath).pipe(res);
           }
         }
 
         const analyticsPath = path.join(PUBLIC_DIR, 'analytics.html');
         if (pathname.startsWith('/analytics') && fs.existsSync(analyticsPath)) {
-          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          res.writeHead(200, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache',
+            'Expires': '0'
+          });
           return fs.createReadStream(analyticsPath).pipe(res);
         }
 
         const indexPath = path.join(PUBLIC_DIR, 'index.html');
         if (fs.existsSync(indexPath)) {
-          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          res.writeHead(200, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache',
+            'Expires': '0'
+          });
           return fs.createReadStream(indexPath).pipe(res);
         }
       }

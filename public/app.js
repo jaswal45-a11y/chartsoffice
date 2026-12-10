@@ -5454,6 +5454,7 @@ function applyActiveRangeZoom() {
 
   let barCount = 250;
   const isWeekly = state.activeInterval === '1wk';
+  const isMonthly = state.activeInterval === '1M';
   const is5m = state.activeInterval === '5m';
   const is15m = state.activeInterval === '15m';
   const is60m = state.activeInterval === '60m' || state.activeInterval === '1h';
@@ -5465,13 +5466,13 @@ function applyActiveRangeZoom() {
   } else if (is60m) {
     barCount = state.activeRange === '3mo' ? 40 : (state.activeRange === '6mo' ? 100 : (state.activeRange === '1y' ? 200 : 300));
   } else if (state.activeRange === '3mo') {
-    barCount = isWeekly ? 13 : 65;
+    barCount = isMonthly ? 3 : (isWeekly ? 13 : 65);
   } else if (state.activeRange === '6mo') {
-    barCount = isWeekly ? 26 : 130;
+    barCount = isMonthly ? 6 : (isWeekly ? 26 : 130);
   } else if (state.activeRange === '1y') {
-    barCount = isWeekly ? 52 : 250;
+    barCount = isMonthly ? 12 : (isWeekly ? 52 : 250);
   } else if (state.activeRange === '2y') {
-    barCount = isWeekly ? 104 : 500;
+    barCount = isMonthly ? 24 : (isWeekly ? 104 : 500);
   } else { // 3y / All
     barCount = totalCandles;
   }
@@ -7712,7 +7713,7 @@ function updateOption1LegendLine(hoverTime) {
 let chartAbortController = null;
 
 function applyChartPayload(data, cleanSymbol) {
-  const isDailyOrWeekly = !state.activeInterval || state.activeInterval === '1d' || state.activeInterval === '1wk';
+  const isDailyOrWeekly = !state.activeInterval || state.activeInterval === '1d' || state.activeInterval === '1wk' || state.activeInterval === '1M';
   if (Array.isArray(data.candles)) {
     const dedupMap = new Map();
     for (const c of data.candles) {
