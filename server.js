@@ -5932,9 +5932,139 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
   throw new Error(`Historical data not available for ${rawSymbol}`);
 }
 
-// In-memory & disk cache for MF Bulk / Block Deals (1 min TTL)
+// In-memory & disk + MongoDB persistent store for MF Bulk / Block Deals
 const MF_DEALS_CACHE_FILE = path.join(__dirname, 'data', 'mf_deals_cache.json');
+const MF_DELETED_IDS_FILE = path.join(__dirname, 'data', 'mf_deleted_ids.json');
 let mfDealsCache = { timestamp: 0, data: null };
+let memoryMfDealsMap = null; // Map<id, deal>
+let memoryMfDeletedIds = null; // Set<id>
+let mfIndexesEnsured = false;
+
+function parseMfDealDateToIso(rawDate) {
+  const s = String(rawDate || '').trim();
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const monMap = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06', jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
+  const m1 = s.match(/^(\d{1,2})[-\/\s]([A-Za-z]{3})[-\/\s](\d{2,4})$/);
+  if (m1) {
+    const dd = m1[1].padStart(2, '0');
+    const mm = monMap[m1[2].toLowerCase()];
+    const yyyy = m1[3].length === 2 ? `20${m1[3]}` : m1[3];
+    if (mm) return `${yyyy}-${mm}-${dd}`;
+  }
+  const m2 = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})$/);
+  if (m2) {
+    const dd = m2[1].padStart(2, '0');
+    const mm = m2[2].padStart(2, '0');
+    const yyyy = m2[3].length === 2 ? `20${m2[3]}` : m2[3];
+    return `${yyyy}-${mm}-${dd}`;
+  }
+  const dt = new Date(s);
+  if (!isNaN(dt.getTime())) return dt.toISOString().slice(0, 10);
+  return '';
+}
+
+function normalizeCompanyKey(str) {
+  return String(str || '')
+    .toLowerCase()
+    .replace(/\b(limited|ltd|india|industries|corporation|corp|enterprises|enterprise|holdings|holding|services|technologies|technology|pharma|pharmaceuticals|financial|finance|co|inc|plc|pvt|private)\b/g, '')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+let cachedCompanyLookup = { count: 0, byExactName: new Map(), byNormName: new Map(), bySym: new Map() };
+function resolveCompanyNameToSymbol(companyName, existingSym = '') {
+  const universe = getUniverseStocks();
+  if (universe.length !== cachedCompanyLookup.count) {
+    const byExactName = new Map();
+    const byNormName = new Map();
+    const bySym = new Map();
+    for (const u of universe) {
+      if (!u || !u.symbol) continue;
+      const sym = String(u.symbol).toUpperCase().trim().replace(/\.(NS|BO)$/, '');
+      bySym.set(sym, sym);
+      if (u.name) {
+        const lower = String(u.name).toLowerCase().trim();
+        if (!byExactName.has(lower)) byExactName.set(lower, sym);
+        const norm = normalizeCompanyKey(u.name);
+        if (norm && !byNormName.has(norm)) byNormName.set(norm, sym);
+      }
+    }
+    cachedCompanyLookup = { count: universe.length, byExactName, byNormName, bySym };
+  }
+
+  if (existingSym) {
+    const clean = String(existingSym).toUpperCase().trim().replace(/\.(NS|BO)$/, '');
+    if (cachedCompanyLookup.bySym.has(clean)) return clean;
+  }
+
+  const rawLower = String(companyName || '').toLowerCase().trim();
+  if (!rawLower) return '';
+  const asSym = rawLower.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (cachedCompanyLookup.bySym.has(asSym)) return asSym;
+  if (cachedCompanyLookup.byExactName.has(rawLower)) return cachedCompanyLookup.byExactName.get(rawLower);
+
+  const norm = normalizeCompanyKey(companyName);
+  if (norm && cachedCompanyLookup.byNormName.has(norm)) return cachedCompanyLookup.byNormName.get(norm);
+
+  if (norm && norm.length >= 4) {
+    for (const [k, sym] of cachedCompanyLookup.byNormName.entries()) {
+      if (k.startsWith(norm) || norm.startsWith(k)) return sym;
+    }
+  }
+  return '';
+}
+
+function enrichDealRecord(d) {
+  const numericVolume = Number(String(d.volume || '0').replace(/,/g, '')) || 0;
+  const numericPrice = Number(String(d.dealPrice || '0').replace(/,/g, '')) || 0;
+  const transactionValue = Number((numericVolume * numericPrice).toFixed(2));
+  const isoDate = d.isoDate || parseMfDealDateToIso(d.date);
+  const symbol = resolveCompanyNameToSymbol(d.companyName, d.symbol);
+  return {
+    ...d,
+    exchange: String(d.exchange || '').toUpperCase(),
+    dealType: String(d.dealType || '').toUpperCase(),
+    isoDate,
+    symbol,
+    numericVolume,
+    numericPrice,
+    transactionValue
+  };
+}
+
+async function ensureMfIndexes() {
+  if (mfIndexesEnsured || !MONGO_CONFIG.isConnected || !MONGO_CONFIG.db) return;
+  try {
+    await MONGO_CONFIG.db.collection('mf_bulk_deals').createIndex({ id: 1 }, { unique: true });
+    await MONGO_CONFIG.db.collection('mf_bulk_deals').createIndex({ isoDate: -1 });
+    await MONGO_CONFIG.db.collection('mf_bulk_deals').createIndex({ symbol: 1 });
+    await MONGO_CONFIG.db.collection('mf_deleted_ids').createIndex({ id: 1 }, { unique: true });
+    mfIndexesEnsured = true;
+  } catch (e) {
+    console.warn('[MF Deals] Index setup notice:', e.message);
+  }
+}
+
+async function loadDeletedMfDealIds() {
+  if (memoryMfDeletedIds) return memoryMfDeletedIds;
+  const set = new Set();
+  if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
+    try {
+      const docs = await MONGO_CONFIG.db.collection('mf_deleted_ids').find({}, { projection: { _id: 0, id: 1 } }).toArray();
+      for (const d of docs) {
+        if (d && d.id) set.add(String(d.id));
+      }
+    } catch (_) {}
+  }
+  if (set.size === 0 && fs.existsSync(MF_DELETED_IDS_FILE)) {
+    try {
+      const arr = JSON.parse(fs.readFileSync(MF_DELETED_IDS_FILE, 'utf8') || '[]');
+      for (const id of arr) if (id) set.add(String(id));
+    } catch (_) {}
+  }
+  memoryMfDeletedIds = set;
+  return set;
+}
 
 function loadPersistedMfDeals() {
   try {
@@ -5957,11 +6087,96 @@ function savePersistedMfDeals(data) {
   } catch (e) {}
 }
 
+async function loadAllMfDealsMap() {
+  if (memoryMfDealsMap && memoryMfDealsMap.size > 0) return memoryMfDealsMap;
+  await ensureMfIndexes();
+  const deletedIds = await loadDeletedMfDealIds();
+  const map = new Map();
+
+  if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
+    try {
+      const docs = await MONGO_CONFIG.db.collection('mf_bulk_deals').find({}, { projection: { _id: 0 } }).toArray();
+      for (const d of docs) {
+        if (d && d.id && !deletedIds.has(String(d.id))) {
+          map.set(String(d.id), enrichDealRecord(d));
+        }
+      }
+    } catch (e) {
+      console.warn('[MF Deals] MongoDB load notice:', e.message);
+    }
+  }
+
+  const disk = loadPersistedMfDeals();
+  if (disk && Array.isArray(disk.deals)) {
+    for (const d of disk.deals) {
+      if (d && d.id && !deletedIds.has(String(d.id)) && !map.has(String(d.id))) {
+        map.set(String(d.id), enrichDealRecord(d));
+      }
+    }
+  }
+
+  memoryMfDealsMap = map;
+  return map;
+}
+
+function getSortedMfDealsArray(map) {
+  return Array.from(map.values()).sort((a, b) => {
+    const dCmp = String(b.isoDate || '').localeCompare(String(a.isoDate || ''));
+    if (dCmp !== 0) return dCmp;
+    return String(a.companyName || '').localeCompare(String(b.companyName || ''));
+  });
+}
+
+async function deletePersistedMfDeal(dealId) {
+  const id = String(dealId || '').trim();
+  if (!id) throw new Error('Deal ID is required');
+
+  const map = await loadAllMfDealsMap();
+  const deletedIds = await loadDeletedMfDealIds();
+  map.delete(id);
+  deletedIds.add(id);
+
+  try {
+    const dir = path.dirname(MF_DELETED_IDS_FILE);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(MF_DELETED_IDS_FILE, JSON.stringify(Array.from(deletedIds), null, 2), 'utf8');
+  } catch (_) {}
+
+  if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
+    try {
+      await ensureMfIndexes();
+      await MONGO_CONFIG.db.collection('mf_bulk_deals').deleteOne({ id });
+      await MONGO_CONFIG.db.collection('mf_deleted_ids').updateOne(
+        { id },
+        { $set: { id, deletedAt: new Date().toISOString() } },
+        { upsert: true }
+      );
+    } catch (e) {
+      console.warn('[MF Deals] MongoDB delete notice:', e.message);
+    }
+  }
+
+  const sorted = getSortedMfDealsArray(map);
+  const payload = {
+    success: true,
+    count: sorted.length,
+    lastUpdated: new Date().toISOString(),
+    latestDealId: sorted[0]?.id || '',
+    deals: sorted
+  };
+  mfDealsCache = { timestamp: Date.now(), data: payload };
+  savePersistedMfDeals(payload);
+  return { success: true, id, count: sorted.length };
+}
+
 async function fetchMutualFundBulkDeals(forceRefresh = false) {
   const now = Date.now();
   if (!forceRefresh && mfDealsCache.data && (now - mfDealsCache.timestamp < 60000)) {
     return mfDealsCache.data;
   }
+
+  const existingMap = await loadAllMfDealsMap();
+  const deletedIds = await loadDeletedMfDealIds();
 
   const targetUrl = 'https://prudent.accordhostings.com/MutualFund/BulkBlockReport.aspx';
   let html = '';
@@ -5994,7 +6209,7 @@ async function fetchMutualFundBulkDeals(forceRefresh = false) {
     }
   }
 
-  const deals = [];
+  const fetchedDeals = [];
   if (html) {
     const tableMatches = html.match(/<table[^>]*>[\s\S]*?<\/table>/gi) || [];
 
@@ -6006,21 +6221,23 @@ async function fetchMutualFundBulkDeals(forceRefresh = false) {
           const cells = (r.match(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi) || []).map(c =>
             c.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
           );
-          // Skip header row
           if (cells.length >= 7 && cells[0].toLowerCase() !== 'exchange') {
             const [exchange, date, clientName, companyName, dealType, volume, dealPrice] = cells;
             if (exchange && companyName && dealType) {
               const id = crypto.createHash('md5').update([date, exchange, clientName, companyName, dealType, volume, dealPrice].join('_')).digest('hex').substring(0, 12);
-              deals.push({
-                id,
-                exchange: exchange.toUpperCase(),
-                date,
-                clientName,
-                companyName,
-                dealType: dealType.toUpperCase(),
-                volume: volume,
-                dealPrice: dealPrice
-              });
+              if (!deletedIds.has(id)) {
+                fetchedDeals.push(enrichDealRecord({
+                  id,
+                  exchange: exchange.toUpperCase(),
+                  date,
+                  clientName,
+                  companyName,
+                  dealType: dealType.toUpperCase(),
+                  volume,
+                  dealPrice,
+                  createdAt: new Date().toISOString()
+                }));
+              }
             }
           }
         }
@@ -6029,38 +6246,42 @@ async function fetchMutualFundBulkDeals(forceRefresh = false) {
     }
   }
 
-  if (deals.length > 0) {
-    const latestDealId = deals[0].id;
-    const resultPayload = {
-      success: true,
-      count: deals.length,
-      lastUpdated: new Date().toISOString(),
-      latestDealId,
-      deals
-    };
-    mfDealsCache = { timestamp: now, data: resultPayload };
-    savePersistedMfDeals(resultPayload);
-    return resultPayload;
+  let addedCount = 0;
+  const newDocs = [];
+  for (const d of fetchedDeals) {
+    if (!existingMap.has(d.id)) {
+      addedCount++;
+      newDocs.push(d);
+    }
+    existingMap.set(d.id, d);
   }
 
-  // Fallback to in-memory or persisted disk cache
-  if (mfDealsCache.data) {
-    return mfDealsCache.data;
+  if (newDocs.length > 0 && MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
+    try {
+      await ensureMfIndexes();
+      await MONGO_CONFIG.db.collection('mf_bulk_deals').bulkWrite(
+        newDocs.map(d => ({
+          updateOne: { filter: { id: d.id }, update: { $set: d }, upsert: true }
+        })),
+        { ordered: false }
+      );
+    } catch (e) {
+      console.warn('[MF Deals] MongoDB upsert notice:', e.message);
+    }
   }
 
-  const persisted = loadPersistedMfDeals();
-  if (persisted) {
-    mfDealsCache = { timestamp: now, data: persisted };
-    return persisted;
-  }
-
-  return {
+  const allSorted = getSortedMfDealsArray(existingMap);
+  const resultPayload = {
     success: true,
-    count: 0,
+    count: allSorted.length,
+    added: addedCount,
     lastUpdated: new Date().toISOString(),
-    latestDealId: '',
-    deals: []
+    latestDealId: allSorted[0]?.id || '',
+    deals: allSorted
   };
+  mfDealsCache = { timestamp: now, data: resultPayload };
+  savePersistedMfDeals(resultPayload);
+  return resultPayload;
 }
 
 let mfDealsPollerStarted = false;
@@ -12609,14 +12830,49 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
-      // 8c. GET /api/mf-deals - Live Mutual Fund Bulk & Block Deals Report
+      // 8c. GET /api/mf-deals - Persistent Mutual Fund Bulk & Block Deals Report
       if (pathname === '/api/mf-deals' && method === 'GET') {
         try {
           const forceRefresh = parsedUrl.query.refresh === 'true' || parsedUrl.query.refresh === '1';
+          const symbolFilter = parsedUrl.query.symbol ? String(parsedUrl.query.symbol).toUpperCase().trim().replace(/\.(NS|BO)$/, '') : '';
           const data = await fetchMutualFundBulkDeals(forceRefresh);
+          if (symbolFilter) {
+            const normTarget = normalizeCompanyKey(symbolFilter);
+            const uStock = getUniverseStocks().find(u => u && u.symbol && u.symbol.toUpperCase().replace(/\.(NS|BO)$/, '') === symbolFilter);
+            const normUName = uStock?.name ? normalizeCompanyKey(uStock.name) : '';
+            const filtered = (data.deals || []).filter(d => {
+              if (d.symbol && d.symbol.toUpperCase() === symbolFilter) return true;
+              const nComp = normalizeCompanyKey(d.companyName);
+              return (normTarget && nComp === normTarget) || (normUName && (nComp === normUName || nComp.startsWith(normUName) || normUName.startsWith(nComp)));
+            });
+            return sendJson(res, 200, { ...data, count: filtered.length, deals: filtered });
+          }
           return sendJson(res, 200, data);
         } catch (err) {
           console.error('Error fetching MF Bulk Deals:', err.message);
+          return sendJson(res, 500, { success: false, error: err.message });
+        }
+      }
+
+      if (pathname === '/api/mf-deals/sync' && method === 'POST') {
+        try {
+          const data = await fetchMutualFundBulkDeals(true);
+          return sendJson(res, 200, data);
+        } catch (err) {
+          return sendJson(res, 500, { success: false, error: err.message });
+        }
+      }
+
+      if (pathname === '/api/mf-deals/delete' && method === 'POST') {
+        const authUser = getAuthenticatedUser(req);
+        if (!authUser) {
+          return sendJson(res, 401, { success: false, error: 'Authentication required.' });
+        }
+        try {
+          const body = await parseJsonBody(req);
+          const result = await deletePersistedMfDeal(body?.id);
+          return sendJson(res, 200, result);
+        } catch (err) {
           return sendJson(res, 500, { success: false, error: err.message });
         }
       }
@@ -13635,6 +13891,17 @@ const server = http.createServer(async (req, res) => {
             'Expires': '0'
           });
           return fs.createReadStream(analyticsPath).pipe(res);
+        }
+
+        const activityPath = path.join(PUBLIC_DIR, 'activity.html');
+        if (pathname.startsWith('/activity') && fs.existsSync(activityPath)) {
+          res.writeHead(200, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache',
+            'Expires': '0'
+          });
+          return fs.createReadStream(activityPath).pipe(res);
         }
 
         const indexPath = path.join(PUBLIC_DIR, 'index.html');

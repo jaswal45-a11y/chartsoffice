@@ -1,18 +1,89 @@
 {
   "success": true,
   "count": 20,
-  "lastUpdated": "2026-12-10T08:33:56.717Z",
-  "latestDealId": "e9f59ec74915",
+  "added": 0,
+  "lastUpdated": "2026-12-10T18:54:59.687Z",
+  "latestDealId": "c740a2593021",
   "deals": [
     {
-      "id": "e9f59ec74915",
+      "id": "c740a2593021",
       "exchange": "NSE",
-      "date": "09-Dec-26",
-      "clientName": "QUANT MUTUAL FUND",
-      "companyName": "NCC",
-      "dealType": "SELL",
-      "volume": "3784769",
-      "dealPrice": "124.03"
+      "date": "10-Dec-26",
+      "clientName": "BNP PARIBAS ARBITRAGE",
+      "companyName": "Mphasis",
+      "dealType": "BUY",
+      "volume": "2251000",
+      "dealPrice": "2450.1",
+      "createdAt": "2026-12-10T18:54:59.686Z",
+      "isoDate": "2026-12-10",
+      "symbol": "MPHASIS",
+      "numericVolume": 2251000,
+      "numericPrice": 2450.1,
+      "transactionValue": 5515175100
+    },
+    {
+      "id": "d37a01b89179",
+      "exchange": "NSE",
+      "date": "10-Dec-26",
+      "clientName": "EDELWEISS MUTUAL FUND",
+      "companyName": "Mphasis",
+      "dealType": "BUY",
+      "volume": "1630000",
+      "dealPrice": "2450.1",
+      "createdAt": "2026-12-10T18:54:59.686Z",
+      "isoDate": "2026-12-10",
+      "symbol": "MPHASIS",
+      "numericVolume": 1630000,
+      "numericPrice": 2450.1,
+      "transactionValue": 3993663000
+    },
+    {
+      "id": "b5fec8dc3b83",
+      "exchange": "NSE",
+      "date": "10-Dec-26",
+      "clientName": "ICICI PRUDENTIAL MUTUAL FUND",
+      "companyName": "Mphasis",
+      "dealType": "BUY",
+      "volume": "2673000",
+      "dealPrice": "2450.1",
+      "createdAt": "2026-12-10T18:54:59.686Z",
+      "isoDate": "2026-12-10",
+      "symbol": "MPHASIS",
+      "numericVolume": 2673000,
+      "numericPrice": 2450.1,
+      "transactionValue": 6549117300
+    },
+    {
+      "id": "44ac5f87626b",
+      "exchange": "NSE",
+      "date": "10-Dec-26",
+      "clientName": "SUNDARAM MUTUAL FUND",
+      "companyName": "Mphasis",
+      "dealType": "BUY",
+      "volume": "1220000",
+      "dealPrice": "2450.1",
+      "createdAt": "2026-12-10T18:54:59.686Z",
+      "isoDate": "2026-12-10",
+      "symbol": "MPHASIS",
+      "numericVolume": 1220000,
+      "numericPrice": 2450.1,
+      "transactionValue": 2989122000
+    },
+    {
+      "id": "a4a04192585e",
+      "exchange": "NSE",
+      "date": "10-Dec-26",
+      "clientName": "TATA MUTUAL FUND",
+      "companyName": "Mphasis",
+      "dealType": "BUY",
+      "volume": "1490000",
+      "dealPrice": "2450.1",
+      "createdAt": "2026-12-10T18:54:59.686Z",
+      "isoDate": "2026-12-10",
+      "symbol": "MPHASIS",
+      "numericVolume": 1490000,
+      "numericPrice": 2450.1,
+      "transactionValue": 3650649000
     },
     {
       "id": "e8427a9cbf7b",
@@ -22,7 +93,29 @@
       "companyName": "BlackBuck",
       "dealType": "BUY",
       "volume": "2700000",
-      "dealPrice": "505"
+      "dealPrice": "505",
+      "createdAt": "2026-12-10T18:54:59.686Z",
+      "isoDate": "2026-12-09",
+      "symbol": "BLACKBUCK",
+      "numericVolume": 2700000,
+      "numericPrice": 505,
+      "transactionValue": 1363500000
+    },
+    {
+      "id": "e9f59ec74915",
+      "exchange": "NSE",
+      "date": "09-Dec-26",
+      "clientName": "QUANT MUTUAL FUND",
+      "companyName": "NCC",
+      "dealType": "SELL",
+      "volume": "3784769",
+      "dealPrice": "124.03",
+      "createdAt": "2026-12-10T18:54:59.686Z",
+      "isoDate": "2026-12-09",
+      "symbol": "NCC",
+      "numericVolume": 3784769,
+      "numericPrice": 124.03,
+      "transactionValue": 469424899.07
     },
     {
       "id": "4967008c7e2c",
@@ -32,7 +125,13 @@
       "companyName": "Anthem Biosciences",
       "dealType": "BUY",
       "volume": "9018020",
-      "dealPrice": "1010"
+      "dealPrice": "1010",
+      "createdAt": "2026-12-10T18:54:59.686Z",
+      "isoDate": "2026-12-08",
+      "symbol": "ANTHEM",
+      "numericVolume": 9018020,
+      "numericPrice": 1010,
+      "transactionValue": 9108200200
     },
     {
       "id": "c743b7e5254f",
@@ -42,7 +141,13 @@
       "companyName": "Anthem Biosciences",
       "dealType": "BUY",
       "volume": "12056441",
-      "dealPrice": "1010"
+      "dealPrice": "1010",
+      "createdAt": "2026-12-10T18:54:59.686Z",
+      "isoDate": "2026-12-08",
+      "symbol": "ANTHEM",
+      "numericVolume": 12056441,
+      "numericPrice": 1010,
+      "transactionValue": 12177005410
     },
     {
       "id": "915a89f53374",
@@ -52,7 +157,13 @@
       "companyName": "Aster DM Quality",
       "dealType": "BUY",
       "volume": "5220000",
-      "dealPrice": "767"
+      "dealPrice": "767",
+      "createdAt": "2026-12-10T18:54:59.686Z",
+      "isoDate": "2026-12-08",
+      "symbol": "",
+      "numericVolume": 5220000,
+      "numericPrice": 767,
+      "transactionValue": 4003740000
     },
     {
       "id": "7f7c166d7638",
@@ -62,7 +173,13 @@
       "companyName": "Shilpa Medicare",
       "dealType": "BUY",
       "volume": "1675818",
-      "dealPrice": "896"
+      "dealPrice": "896",
+      "createdAt": "2026-12-10T18:54:59.687Z",
+      "isoDate": "2026-12-08",
+      "symbol": "SHILPAMED",
+      "numericVolume": 1675818,
+      "numericPrice": 896,
+      "transactionValue": 1501532928
     },
     {
       "id": "c32e78d7b0c9",
@@ -72,7 +189,13 @@
       "companyName": "TTK Prestige",
       "dealType": "SELL",
       "volume": "4506491",
-      "dealPrice": "505.05"
+      "dealPrice": "505.05",
+      "createdAt": "2026-12-10T18:54:59.687Z",
+      "isoDate": "2026-12-07",
+      "symbol": "TTKPRESTIG",
+      "numericVolume": 4506491,
+      "numericPrice": 505.05,
+      "transactionValue": 2276003279.55
     },
     {
       "id": "2c7b580d9ef5",
@@ -82,7 +205,13 @@
       "companyName": "CORONA Remedies",
       "dealType": "BUY",
       "volume": "1155926",
-      "dealPrice": "2216.5"
+      "dealPrice": "2216.5",
+      "createdAt": "2026-12-10T18:54:59.687Z",
+      "isoDate": "2026-12-04",
+      "symbol": "CORONA",
+      "numericVolume": 1155926,
+      "numericPrice": 2216.5,
+      "transactionValue": 2562109979
     },
     {
       "id": "4deda3d73da2",
@@ -92,7 +221,13 @@
       "companyName": "Suraksha Diagnostic",
       "dealType": "BUY",
       "volume": "800000",
-      "dealPrice": "285"
+      "dealPrice": "285",
+      "createdAt": "2026-12-10T18:54:59.687Z",
+      "isoDate": "2026-12-03",
+      "symbol": "SURAKSHA",
+      "numericVolume": 800000,
+      "numericPrice": 285,
+      "transactionValue": 228000000
     },
     {
       "id": "add94f394980",
@@ -102,7 +237,13 @@
       "companyName": "CMS Info Systems",
       "dealType": "BUY",
       "volume": "805134",
-      "dealPrice": "207.5"
+      "dealPrice": "207.5",
+      "createdAt": "2026-12-10T18:54:59.687Z",
+      "isoDate": "2026-12-02",
+      "symbol": "CMSINFO",
+      "numericVolume": 805134,
+      "numericPrice": 207.5,
+      "transactionValue": 167065305
     },
     {
       "id": "e6dd7c65002e",
@@ -112,7 +253,13 @@
       "companyName": "CMS Info Systems",
       "dealType": "BUY",
       "volume": "1000000",
-      "dealPrice": "207.5"
+      "dealPrice": "207.5",
+      "createdAt": "2026-12-10T18:54:59.687Z",
+      "isoDate": "2026-12-02",
+      "symbol": "CMSINFO",
+      "numericVolume": 1000000,
+      "numericPrice": 207.5,
+      "transactionValue": 207500000
     },
     {
       "id": "0a689c24ea8f",
@@ -122,7 +269,13 @@
       "companyName": "CORONA Remedies",
       "dealType": "BUY",
       "volume": "1220043",
-      "dealPrice": "2216.47"
+      "dealPrice": "2216.47",
+      "createdAt": "2026-12-10T18:54:59.687Z",
+      "isoDate": "2026-12-01",
+      "symbol": "CORONA",
+      "numericVolume": 1220043,
+      "numericPrice": 2216.47,
+      "transactionValue": 2704188708.21
     },
     {
       "id": "1287423a3330",
@@ -132,7 +285,13 @@
       "companyName": "CORONA Remedies",
       "dealType": "BUY",
       "volume": "451161",
-      "dealPrice": "2216.47"
+      "dealPrice": "2216.47",
+      "createdAt": "2026-12-10T18:54:59.687Z",
+      "isoDate": "2026-12-01",
+      "symbol": "CORONA",
+      "numericVolume": 451161,
+      "numericPrice": 2216.47,
+      "transactionValue": 999984821.67
     },
     {
       "id": "88c7ad91d61f",
@@ -142,7 +301,13 @@
       "companyName": "ITC Hotels",
       "dealType": "BUY",
       "volume": "22099447",
-      "dealPrice": "181"
+      "dealPrice": "181",
+      "createdAt": "2026-12-10T18:54:59.687Z",
+      "isoDate": "2026-11-30",
+      "symbol": "ITCHOTELS",
+      "numericVolume": 22099447,
+      "numericPrice": 181,
+      "transactionValue": 3999999907
     },
     {
       "id": "86ac64c19d81",
@@ -152,57 +317,13 @@
       "companyName": "ITC Hotels",
       "dealType": "BUY",
       "volume": "20718232",
-      "dealPrice": "181"
-    },
-    {
-      "id": "94277978d850",
-      "exchange": "NSE",
-      "date": "30-Nov-26",
-      "clientName": "SBI MUTUAL FUND",
-      "companyName": "ITC Hotels",
-      "dealType": "BUY",
-      "volume": "12661141",
-      "dealPrice": "181"
-    },
-    {
-      "id": "f49afb7ec3ab",
-      "exchange": "NSE",
-      "date": "27-Nov-26",
-      "clientName": "OLD BRIDGE MUTUAL FUND",
-      "companyName": "International Gemolo",
-      "dealType": "BUY",
-      "volume": "2400000",
-      "dealPrice": "417"
-    },
-    {
-      "id": "d5ba2a440a9f",
-      "exchange": "NSE",
-      "date": "26-Nov-26",
-      "clientName": "ADITYA BIRLA SUN LIFE MUTUAL FUND",
-      "companyName": "Amagi Media Labs",
-      "dealType": "BUY",
-      "volume": "3327204",
-      "dealPrice": "554"
-    },
-    {
-      "id": "87f067f62fe2",
-      "exchange": "NSE",
-      "date": "26-Nov-26",
-      "clientName": "SBI MUTUAL FUND",
-      "companyName": "Carborundum Univers.",
-      "dealType": "BUY",
-      "volume": "3344472",
-      "dealPrice": "975"
-    },
-    {
-      "id": "ea47a3480ab8",
-      "exchange": "NSE",
-      "date": "26-Nov-26",
-      "clientName": "SBI MUTUAL FUND",
-      "companyName": "Carborundum Univers.",
-      "dealType": "SELL",
-      "volume": "2793669",
-      "dealPrice": "975"
+      "dealPrice": "181",
+      "createdAt": "2026-12-10T18:54:59.687Z",
+      "isoDate": "2026-11-30",
+      "symbol": "ITCHOTELS",
+      "numericVolume": 20718232,
+      "numericPrice": 181,
+      "transactionValue": 3749999992
     }
   ]
 }

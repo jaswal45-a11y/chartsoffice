@@ -153,6 +153,12 @@
               <span id="journal-count-badge" class="hidden px-1.5 py-0.2 text-[9px] rounded-full font-bold" style="background: rgba(99,102,241,0.2); color: #818CF8;">0</span>
             </button>
 
+            <!-- Activity (Persistent MF Bulk & Block Deals) -->
+            <a id="link-user-activity" href="/activity" target="_blank" rel="noopener noreferrer" onclick="closeUserProfileDropdown();" class="w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-500/15 flex items-center gap-2 transition-colors cursor-pointer text-left">
+              <i data-lucide="heart" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span>Activity</span>
+            </a>
+
             <!-- Update NSE Circuit Limits Button -->
             <button id="btn-open-circuit-modal" onclick="openCircuitModal(); closeUserProfileDropdown();" class="w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-500/15 flex items-center gap-2 transition-colors cursor-pointer text-left">
               <i data-lucide="shield-alert" class="w-3.5 h-3.5" style="color: #F43F5E;"></i>
@@ -3965,7 +3971,7 @@
   <!-- Client-Side Progressive Candle IndexedDB Cache -->
   <script src="candle-cache.js?v=1.0.2"></script>
   <!-- Application Script -->
-  <script src="app.js?v=3.6.1"></script>
+  <script src="app.js?v=3.6.3"></script>
   <!-- Sticky Synchronized Notes Script -->
   <script src="notes.js?v=3.1.0"></script>
   <!-- Mutual Fund Deals Script -->

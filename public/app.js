@@ -5211,6 +5211,9 @@ function initNativeCharts() {
       if (typeof updateLockedMeasureOverlay === 'function') {
         updateLockedMeasureOverlay();
       }
+      if (typeof positionMfHeartMarkers === 'function') {
+        positionMfHeartMarkers();
+      }
       isSyncing = false;
     });
   });
@@ -5445,6 +5448,7 @@ function handleResize() {
   }
 
   syncChartPriceScales();
+  if (typeof positionMfHeartMarkers === 'function') positionMfHeartMarkers();
 }
 
 // Set viewport zoom to activeRange (3M, 6M, 12M) without discarding historical candles
@@ -7916,6 +7920,7 @@ function applyChartPayload(data, cleanSymbol) {
 
   // Render any active drawings (AVWAPs, H-lines, V-lines) for this stock
   try { renderPersistedDrawings(); } catch (err) { console.warn('[Chart] Drawings render warning:', err.message); }
+  try { loadAndRenderMfHeartMarkers(cleanSymbol); } catch (err) { console.warn('[Chart] MF hearts warning:', err.message); }
 
   // Force price scale to autoscale mode immediately to prevent canvas blanking
   try {
@@ -9978,6 +9983,199 @@ function handleCopyVcpscanStocks() {
 }
 
 // -------------------------------------------------------------
+function getMfWeekMonday(isoDate) {
+  const dt = new Date(`${isoDate}T00:00:00Z`);
+  if (isNaN(dt.getTime())) return '';
+  const day = dt.getUTCDay();
+  const diff = dt.getUTCDate() - day + (day === 0 ? -6 : 1);
+  return new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), diff)).toISOString().slice(0, 10);
+}
+
+function formatMfDealValueInr(val) {
+  const n = Number(val || 0);
+  if (!n || isNaN(n)) return '--';
+  if (n >= 1e7) return `₹${(n / 1e7).toFixed(2)} Cr`;
+  if (n >= 1e5) return `₹${(n / 1e5).toFixed(2)} L`;
+  return `₹${Math.round(n).toLocaleString('en-IN')}`;
+}
+
+function ensureMfHeartLayers() {
+  const host = el.tvMainChart;
+  if (!host) return { layer: null, tip: null };
+  if (getComputedStyle(host).position === 'static') {
+    host.style.position = 'relative';
+  }
+  let layer = document.getElementById('chart-mf-hearts-layer');
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.id = 'chart-mf-hearts-layer';
+    layer.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:25;overflow:hidden;';
+    host.appendChild(layer);
+  }
+  let tip = document.getElementById('chart-mf-heart-tooltip');
+  if (!tip) {
+    tip = document.createElement('div');
+    tip.id = 'chart-mf-heart-tooltip';
+    tip.className = 'hidden fixed z-[160] max-w-xs bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-xl shadow-2xl p-2.5 text-[11px] text-slate-200 pointer-events-none';
+    document.body.appendChild(tip);
+  }
+  return { layer, tip };
+}
+
+function positionMfHeartMarkers() {
+  const { layer, tip } = ensureMfHeartLayers();
+  if (!layer) return;
+  const deals = state.activeChartMfDeals || [];
+  const candles = state.currentStockData?.candles || [];
+  const mainChart = state.charts?.main;
+  const candleSeries = state.charts?.series?.candles;
+
+  layer.innerHTML = '';
+  if (tip) tip.classList.add('hidden');
+  if (!mainChart || !candleSeries || deals.length === 0 || candles.length === 0) return;
+
+  const interval = state.activeInterval || '1d';
+  if (['5m', '15m', '60m', '1h'].includes(interval)) return;
+
+  const candleByTime = new Map();
+  candles.forEach(c => {
+    if (c && c.time) candleByTime.set(String(c.time).slice(0, 10), c);
+  });
+
+  const grouped = new Map();
+  deals.forEach(d => {
+    const iso = String(d.isoDate || '').slice(0, 10);
+    if (!iso) return;
+    let targetKey = iso;
+    if (interval === '1wk') targetKey = getMfWeekMonday(iso);
+    else if (interval === '1M') targetKey = `${iso.slice(0, 7)}-01`;
+
+    const c = candleByTime.get(targetKey);
+    if (!c) return;
+    const isBuy = String(d.dealType || '').toUpperCase().includes('BUY');
+    const dir = isBuy ? 'BUY' : 'SELL';
+    const gKey = `${c.time}_${dir}`;
+    if (!grouped.has(gKey)) grouped.set(gKey, { candle: c, dir, deals: [] });
+    grouped.get(gKey).deals.push(d);
+  });
+
+  const timeScale = mainChart.timeScale();
+  const volSeries = state.charts?.series?.volume;
+  const hostW = el.tvMainChart?.clientWidth || 0;
+  const hostH = el.tvMainChart?.clientHeight || 0;
+
+  // Detect dates that already have Q/Y or 'e' markers above the volume bar so hearts sit cleanly above them
+  const qyTimes = new Set();
+  const qyList = state.currentStockData?.volIntel?.qyVolumeMarkers;
+  if (Array.isArray(qyList)) {
+    qyList.forEach(m => {
+      if (m && m.time) qyTimes.add(String(m.time).slice(0, 10));
+    });
+  }
+  const eTimes = new Set();
+  const eList = state.currentStockData?.earningsDates;
+  if (Array.isArray(eList)) {
+    eList.forEach(d => {
+      if (typeof d === 'string' && d >= '2026-01-01') eTimes.add(d.slice(0, 10));
+    });
+  }
+
+  // Group by date first so if both BUY & SELL occur on the same volume bar they don't overlap
+  const byTime = new Map();
+  grouped.forEach(grp => {
+    const tKey = String(grp.candle.time).slice(0, 10);
+    if (!byTime.has(tKey)) byTime.set(tKey, []);
+    byTime.get(tKey).push(grp);
+  });
+
+  byTime.forEach((grpList, tKey) => {
+    grpList.forEach((grp, idxInBar) => {
+      const x = timeScale.timeToCoordinate(grp.candle.time);
+      const volY = volSeries ? volSeries.priceToCoordinate(Number(grp.candle.volume || 0)) : null;
+      const fallbackY = candleSeries.priceToCoordinate(grp.candle.low);
+      const baseY = (volY != null && Number.isFinite(volY)) ? volY : fallbackY;
+      if (x == null || baseY == null || !Number.isFinite(x) || !Number.isFinite(baseY)) return;
+      if (x < 0 || x > hostW - 50) return;
+
+      let aboveOffset = 18;
+      if (qyTimes.has(tKey)) aboveOffset += 15;
+      if (eTimes.has(tKey)) aboveOffset += 15;
+      aboveOffset += idxInBar * 15;
+
+      const topY = Math.max(6, Math.min(hostH - 22, baseY - aboveOffset));
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.style.cssText = `position:absolute;left:${Math.round(x - 7)}px;top:${Math.round(topY)}px;width:14px;height:14px;padding:0;border:none;background:transparent;pointer-events:auto;cursor:pointer;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.85));`;
+
+    const fillColor = grp.dir === 'BUY' ? '#22c55e' : '#ffffff';
+    const strokeColor = grp.dir === 'BUY' ? '#052e16' : '#1e293b';
+    btn.innerHTML = `<svg viewBox="0 0 24 24" width="12" height="12" fill="${fillColor}" stroke="${strokeColor}" stroke-width="1.8"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+
+    btn.addEventListener('mouseenter', () => {
+      if (!tip) return;
+      const isBuy = grp.dir === 'BUY';
+      const titleBadge = isBuy
+        ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold text-[10px]">💚 MF BUY</span>'
+        : '<span class="px-1.5 py-0.5 rounded bg-white/15 text-white border border-slate-400/50 font-bold text-[10px]">🤍 MF SELL</span>';
+      tip.innerHTML = `
+        <div class="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-slate-700/80">
+          ${titleBadge}
+          <span class="font-mono text-[10px] text-slate-400">${grp.deals[0]?.date || grp.candle.time}</span>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          ${grp.deals.map(d => {
+            const vol = Number(d.numericVolume || String(d.volume || '0').replace(/,/g, '') || 0);
+            const val = Number(d.transactionValue || (vol * (Number(d.numericPrice || d.dealPrice || 0))));
+            return `
+              <div class="leading-snug">
+                <div class="font-semibold text-slate-100">${d.clientName || '--'}</div>
+                <div class="text-[10px] font-mono text-slate-300 flex items-center justify-between gap-3 mt-0.5">
+                  <span>Qty: <strong class="text-white">${vol.toLocaleString('en-IN')}</strong></span>
+                  <span>Val: <strong class="text-amber-300">${formatMfDealValueInr(val)}</strong></span>
+                </div>
+              </div>
+            `;
+          }).join('<div class="border-t border-slate-800"></div>')}
+        </div>
+      `;
+      const rect = btn.getBoundingClientRect();
+      tip.classList.remove('hidden');
+      const tipW = tip.offsetWidth || 240;
+      const tipH = tip.offsetHeight || 90;
+      const left = Math.min(window.innerWidth - tipW - 12, Math.max(12, rect.left + 16));
+      const top = Math.max(12, rect.top - tipH - 6);
+      tip.style.left = `${left}px`;
+      tip.style.top = `${top}px`;
+    });
+
+    btn.addEventListener('mouseleave', () => {
+      if (tip) tip.classList.add('hidden');
+    });
+
+      layer.appendChild(btn);
+    });
+  });
+}
+
+async function loadAndRenderMfHeartMarkers(symbol) {
+  const sym = String(symbol || '').toUpperCase().trim().replace(/\.(NS|BO)$/, '');
+  state.activeChartMfDeals = [];
+  positionMfHeartMarkers();
+  if (!sym) return;
+  try {
+    const res = await fetch(`/api/mf-deals?symbol=${encodeURIComponent(sym)}`);
+    const data = await res.json();
+    const activeSym = (state.selectedStock?.symbol || state.currentStockData?.symbol || '').toUpperCase().trim().replace(/\.(NS|BO)$/, '');
+    if (activeSym && activeSym !== sym) return;
+    if (data && data.success && Array.isArray(data.deals)) {
+      state.activeChartMfDeals = data.deals;
+      positionMfHeartMarkers();
+    }
+  } catch (_) {}
+}
+
+// =============================================================
 // IGNITED PERSISTENT WATCHLISTS ENGINE (Daily, Weekly & Monthly)
 // -------------------------------------------------------------
 function getIgnitedTimeframeLabel(tf) {

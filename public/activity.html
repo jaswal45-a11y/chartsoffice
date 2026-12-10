@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Activity · Mutual Fund Bulk &amp; Block Deals</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            dark: {
+              bg: '#0b1120',
+              card: '#111827',
+              accent: '#1e293b',
+              border: '#1f2937'
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-dark-bg text-slate-100 min-h-screen flex flex-col font-sans">
+  <!-- Header -->
+  <header class="border-b border-dark-border bg-dark-card/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3">
+        <a href="/screener" class="px-2.5 py-1.5 rounded-lg bg-dark-bg border border-dark-border text-xs text-slate-300 hover:text-white hover:border-slate-500 flex items-center gap-1.5 transition-colors">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <span>Chart &amp; Screener</span>
+        </a>
+        <div class="flex items-center gap-2">
+          <span class="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            <i data-lucide="heart" class="w-4 h-4"></i>
+          </span>
+          <div>
+            <h1 class="text-sm font-bold text-white tracking-tight">MF Activity · Bulk &amp; Block Deals</h1>
+            <p class="text-[11px] text-slate-400">Persisted from Prudent / Accord Bulk &amp; Block Report · Sorted &amp; searchable</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="activity-count-badge" class="px-2.5 py-1 rounded-lg bg-dark-bg border border-dark-border text-xs font-mono text-emerald-400 font-bold">0 Deals</span>
+        <span id="activity-updated-at" class="text-[11px] text-slate-400 font-mono hidden sm:inline">--</span>
+        <button id="btn-sync-activity" onclick="syncActivityDeals()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow transition-all cursor-pointer">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>Sync Report</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Filters Toolbar -->
+  <section class="max-w-7xl w-full mx-auto px-4 pt-4 pb-2 flex items-center justify-between gap-3 flex-wrap">
+    <div class="flex items-center gap-2 flex-wrap">
+      <div class="relative">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+        <input id="activity-search" type="text" oninput="renderActivityTable()" placeholder="Search company, symbol, or MF client..." class="pl-8 pr-3 py-1.5 w-64 sm:w-80 bg-dark-card border border-dark-border rounded-lg text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+      </div>
+
+      <select id="activity-deal-filter" onchange="renderActivityTable()" class="px-2.5 py-1.5 bg-dark-card border border-dark-border rounded-lg text-xs text-slate-200 focus:outline-none focus:border-emerald-500 cursor-pointer">
+        <option value="all">All Deal Types</option>
+        <option value="BUY">BUY Only</option>
+        <option value="SELL">SELL Only</option>
+      </select>
+
+      <select id="activity-exchange-filter" onchange="renderActivityTable()" class="px-2.5 py-1.5 bg-dark-card border border-dark-border rounded-lg text-xs text-slate-200 focus:outline-none focus:border-emerald-500 cursor-pointer">
+        <option value="all">All Exchanges</option>
+        <option value="NSE">NSE</option>
+        <option value="BSE">BSE</option>
+      </select>
+    </div>
+
+    <div class="flex items-center gap-2 text-xs text-slate-400">
+      <span>Quick Sort:</span>
+      <button onclick="setActivitySort('isoDate', false)" class="px-2 py-1 rounded bg-dark-card border border-dark-border hover:text-white cursor-pointer">Newest Date</button>
+      <button onclick="setActivitySort('companyName', true)" class="px-2 py-1 rounded bg-dark-card border border-dark-border hover:text-white cursor-pointer">Stock (A–Z)</button>
+      <button onclick="setActivitySort('transactionValue', false)" class="px-2 py-1 rounded bg-dark-card border border-dark-border hover:text-white cursor-pointer">Highest Value</button>
+    </div>
+  </section>
+
+  <!-- Main Table -->
+  <main class="max-w-7xl w-full mx-auto px-4 pb-8 flex-1">
+    <div class="bg-dark-card border border-dark-border rounded-xl overflow-hidden shadow-xl">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="bg-dark-bg/90 text-slate-400 uppercase tracking-wider text-[10.5px] font-mono border-b border-dark-border select-none">
+            <tr>
+              <th class="py-3 px-3 cursor-pointer hover:text-white" onclick="setActivitySort('exchange')">Exchange ⇅</th>
+              <th class="py-3 px-3 cursor-pointer hover:text-white" onclick="setActivitySort('isoDate')">Date ⇅</th>
+              <th class="py-3 px-3 cursor-pointer hover:text-white" onclick="setActivitySort('clientName')">Client Name ⇅</th>
+              <th class="py-3 px-3 cursor-pointer hover:text-white" onclick="setActivitySort('companyName')">Company Name ⇅</th>
+              <th class="py-3 px-3 text-center cursor-pointer hover:text-white" onclick="setActivitySort('dealType')">Deal Type ⇅</th>
+              <th class="py-3 px-3 text-right cursor-pointer hover:text-white" onclick="setActivitySort('numericVolume')">Volume ⇅</th>
+              <th class="py-3 px-3 text-right cursor-pointer hover:text-white" onclick="setActivitySort('numericPrice')">Deal Price ⇅</th>
+              <th class="py-3 px-3 text-right cursor-pointer hover:text-white" onclick="setActivitySort('transactionValue')">Value (₹) ⇅</th>
+              <th class="py-3 px-3 text-center w-12">Del</th>
+            </tr>
+          </thead>
+          <tbody id="activity-tbody" class="divide-y divide-dark-border/50">
+            <tr>
+              <td colspan="9" class="py-12 text-center text-slate-400">Loading persisted Mutual Fund deals...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <div id="activity-toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-2xl"></div>
+
+  <script>
+    const activityState = {
+      deals: [],
+      sortField: 'isoDate',
+      sortAsc: false
+    };
+
+    function getAuthHeaders() {
+      const token = localStorage.getItem('authToken') || localStorage.getItem('adminToken');
+      return token ? { 'Authorization': 'Bearer ' + token } : {};
+    }
+
+    function showActivityToast(msg, type = 'info') {
+      const el = document.getElementById('activity-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = 'fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-2xl ' + (
+        type === 'error'
+          ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+          : (type === 'success' ? 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200' : 'bg-slate-900/95 border-slate-700 text-slate-200')
+      );
+      setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function formatValueInr(val) {
+      const n = Number(val || 0);
+      if (!n || isNaN(n)) return '--';
+      if (n >= 1e7) return `₹${(n / 1e7).toFixed(2)} Cr`;
+      if (n >= 1e5) return `₹${(n / 1e5).toFixed(2)} L`;
+      return `₹${Math.round(n).toLocaleString('en-IN')}`;
+    }
+
+    function setActivitySort(field, forceAsc = null) {
+      if (forceAsc !== null) {
+        activityState.sortField = field;
+        activityState.sortAsc = Boolean(forceAsc);
+      } else if (activityState.sortField === field) {
+        activityState.sortAsc = !activityState.sortAsc;
+      } else {
+        activityState.sortField = field;
+        activityState.sortAsc = (field === 'companyName' || field === 'clientName' || field === 'exchange' || field === 'dealType');
+      }
+      renderActivityTable();
+    }
+
+    function getFilteredDeals() {
+      const q = (document.getElementById('activity-search')?.value || '').trim().toLowerCase();
+      const dealFilter = document.getElementById('activity-deal-filter')?.value || 'all';
+      const exchFilter = document.getElementById('activity-exchange-filter')?.value || 'all';
+
+      const list = (activityState.deals || []).filter(d => {
+        if (dealFilter !== 'all' && String(d.dealType || '').toUpperCase() !== dealFilter) return false;
+        if (exchFilter !== 'all' && String(d.exchange || '').toUpperCase() !== exchFilter) return false;
+        if (q) {
+          const hay = `${d.companyName || ''} ${d.symbol || ''} ${d.clientName || ''} ${d.date || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const f = activityState.sortField || 'isoDate';
+      const asc = activityState.sortAsc;
+      list.sort((a, b) => {
+        let va = a[f];
+        let vb = b[f];
+        if (f === 'numericVolume' || f === 'numericPrice' || f === 'transactionValue') {
+          const na = Number(va || 0), nb = Number(vb || 0);
+          return asc ? na - nb : nb - na;
+        }
+        const cmp = String(va || '').localeCompare(String(vb || ''));
+        return asc ? cmp : -cmp;
+      });
+      return list;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderActivityTable() {
+      const tbody = document.getElementById('activity-tbody');
+      const badge = document.getElementById('activity-count-badge');
+      const list = getFilteredDeals();
+      if (badge) badge.textContent = `${list.length} Deals`;
+
+      if (!tbody) return;
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="py-12 text-center text-slate-500">No Mutual Fund deals match your filter.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(d => {
+        const isBuy = String(d.dealType || '').toUpperCase().includes('BUY');
+        const typeCls = isBuy
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+          : 'bg-slate-200/15 text-slate-100 border-slate-400/40';
+        const volNum = Number(d.numericVolume || String(d.volume || '0').replace(/,/g, '') || 0);
+        const priceNum = Number(d.numericPrice || String(d.dealPrice || '0').replace(/,/g, '') || 0);
+        const valNum = Number(d.transactionValue || (volNum * priceNum));
+        const symBadge = d.symbol ? `<span class="ml-1.5 px-1.5 py-0.2 rounded text-[10px] font-mono bg-dark-bg text-sky-300 border border-dark-border">${escapeHtml(d.symbol)}</span>` : '';
+
+        return `
+          <tr class="hover:bg-dark-accent/40 transition-colors">
+            <td class="py-2.5 px-3 font-mono text-slate-300">${escapeHtml(d.exchange)}</td>
+            <td class="py-2.5 px-3 font-mono text-slate-300 whitespace-nowrap">${escapeHtml(d.date)}</td>
+            <td class="py-2.5 px-3 text-slate-200 font-medium">${escapeHtml(d.clientName)}</td>
+            <td class="py-2.5 px-3 text-white font-semibold">${escapeHtml(d.companyName)}${symBadge}</td>
+            <td class="py-2.5 px-3 text-center">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold font-mono border ${typeCls}">${escapeHtml(d.dealType)}</span>
+            </td>
+            <td class="py-2.5 px-3 text-right font-mono text-slate-200">${volNum ? volNum.toLocaleString('en-IN') : escapeHtml(d.volume)}</td>
+            <td class="py-2.5 px-3 text-right font-mono text-slate-200">₹${priceNum ? priceNum.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : escapeHtml(d.dealPrice)}</td>
+            <td class="py-2.5 px-3 text-right font-mono font-semibold text-amber-300">${formatValueInr(valNum)}</td>
+            <td class="py-2.5 px-3 text-center">
+              <button type="button" onclick="deleteActivityDeal('${escapeHtml(d.id)}', '${escapeHtml(d.companyName)}')" class="p-1.5 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-500/15 transition-colors cursor-pointer" title="Delete row">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function loadActivityDeals() {
+      try {
+        const res = await fetch('/api/mf-deals');
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Failed to load deals');
+        activityState.deals = data.deals || [];
+        const upd = document.getElementById('activity-updated-at');
+        if (upd && data.lastUpdated) {
+          upd.textContent = `Updated: ${new Date(data.lastUpdated).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`;
+        }
+        renderActivityTable();
+      } catch (err) {
+        showActivityToast(err.message, 'error');
+      }
+    }
+
+    async function syncActivityDeals() {
+      const btn = document.getElementById('btn-sync-activity');
+      if (btn) { btn.disabled = true; btn.classList.add('opacity-60'); }
+      try {
+        const res = await fetch('/api/mf-deals/sync', { method: 'POST', headers: getAuthHeaders() });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Sync failed');
+        activityState.deals = data.deals || [];
+        renderActivityTable();
+        showActivityToast(`Synced: +${data.added || 0} new (${activityState.deals.length} total)`, 'success');
+      } catch (err) {
+        showActivityToast(err.message, 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
+      }
+    }
+
+    async function deleteActivityDeal(id, companyName) {
+      if (!confirm(`Delete "${companyName}" deal from Activity?`)) return;
+      try {
+        const res = await fetch('/api/mf-deals/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+          body: JSON.stringify({ id })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Delete failed (login required)');
+        activityState.deals = activityState.deals.filter(d => d.id !== id);
+        renderActivityTable();
+        showActivityToast(`Deleted ${companyName} deal`, 'info');
+      } catch (err) {
+        showActivityToast(err.message, 'error');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      loadActivityDeals();
+    });
+  </script>
+</body>
+</html>
