@@ -1222,23 +1222,6 @@
             <span class="stats-pill" id="pill-ath" title="All-Time High price & distance from ATH" style="font-size: 10.5px; padding: 2px 7px;">
               ATH: <strong id="val-ath">--</strong>
             </span>
-
-            <!-- Add to Watchlist Dropdown Button -->
-            <div class="relative" id="chart-watchlist-wrapper">
-              <button id="btn-chart-watchlist-toggle" class="sb-action-btn" title="Add / Remove current stock from watchlists">
-                <i data-lucide="star" class="w-3.5 h-3.5 fill-current" style="color: #F59E0B;"></i>
-                <span>Watchlist</span>
-              </button>
-
-              <!-- Watchlists Checklist Dropdown Menu -->
-              <div id="chart-watchlist-menu" class="hidden absolute right-0 top-full mt-1.5 w-64 dropdown-menu-card z-50 p-2.5">
-                <div class="px-1 py-1 text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
-                  <span>Save to Watchlist</span>
-                  <span class="text-[10px] font-mono font-normal">Max 50/list</span>
-                </div>
-                <div id="chart-watchlist-checklist" class="py-1.5 flex flex-col gap-1 max-h-52 overflow-y-auto"></div>
-              </div>
-            </div>
           </div>
 
         </div>
@@ -1337,8 +1320,23 @@
             </div>
           </div>
 
-          <!-- Right: Action Buttons (Screenshot, Measure, Line Settings, Stock Prev/Next) -->
+          <!-- Right: Action Buttons (Watchlist, Screenshot, Measure, Line Settings, Stock Prev/Next) -->
           <div style="display: flex; align-items: center; gap: 4px;">
+            <!-- Add to Watchlist Dropdown Button -->
+            <div class="relative" id="chart-watchlist-wrapper">
+              <button id="btn-chart-watchlist-toggle" class="sb-action-btn" title="Add / Remove current stock from watchlists">
+                <i data-lucide="star" class="w-3.5 h-3.5 fill-current" style="color: #F59E0B;"></i>
+              </button>
+
+              <!-- Watchlists Checklist Dropdown Menu -->
+              <div id="chart-watchlist-menu" class="hidden absolute right-0 top-full mt-1.5 w-64 dropdown-menu-card z-50 p-2.5">
+                <div class="px-1 py-1 text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                  <span>Save to Watchlist</span>
+                  <span class="text-[10px] font-mono font-normal">Max 50/list</span>
+                </div>
+                <div id="chart-watchlist-checklist" class="py-1.5 flex flex-col gap-1 max-h-52 overflow-y-auto"></div>
+              </div>
+            </div>
             <button id="btn-save-chart-screenshot" onclick="openSaveChartModal()" class="sb-action-btn" title="Save Chart Screenshot">
               <i data-lucide="camera" class="w-3.5 h-3.5"></i>
               <span class="hidden sm:inline">Save</span>
@@ -3971,7 +3969,7 @@
   <!-- Client-Side Progressive Candle IndexedDB Cache -->
   <script src="candle-cache.js?v=1.0.2"></script>
   <!-- Application Script -->
-  <script src="app.js?v=3.6.4"></script>
+  <script src="app.js?v=3.6.5"></script>
   <!-- Sticky Synchronized Notes Script -->
   <script src="notes.js?v=3.1.0"></script>
   <!-- Mutual Fund Deals Script -->

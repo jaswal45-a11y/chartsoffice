@@ -3835,12 +3835,12 @@ function renderChartWatchlistDropdown() {
   const anyWlHasStock = state.watchlists.some(wl => wl.stocks.some(s => (s.symbol || '').toUpperCase() === activeSym));
   if (el.btnChartWatchlistToggle) {
     if (anyWlHasStock) {
-      el.btnChartWatchlistToggle.className = 'px-2.5 py-1 rounded-lg bg-amber-500 text-black border border-amber-400 shadow-sm transition-all cursor-pointer select-none flex items-center gap-1.5 font-sans font-semibold text-[11px]';
-      el.btnChartWatchlistToggle.innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5 fill-black text-black"></i><span>Watchlist</span>`;
+      el.btnChartWatchlistToggle.className = 'sb-action-btn bg-amber-500 text-black border border-amber-400 shadow-sm transition-all cursor-pointer select-none flex items-center justify-center';
+      el.btnChartWatchlistToggle.innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5 fill-black text-black"></i>`;
       el.btnChartWatchlistToggle.title = `${activeSym} is in your watchlist (Click to manage)`;
     } else {
-      el.btnChartWatchlistToggle.className = 'px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500 text-amber-400 hover:text-black border border-amber-500/30 shadow-sm transition-all cursor-pointer select-none flex items-center gap-1.5 font-sans font-semibold text-[11px]';
-      el.btnChartWatchlistToggle.innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5 fill-none text-amber-400"></i><span>Watchlist</span>`;
+      el.btnChartWatchlistToggle.className = 'sb-action-btn transition-all cursor-pointer select-none flex items-center justify-center';
+      el.btnChartWatchlistToggle.innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5 fill-none text-amber-400"></i>`;
       el.btnChartWatchlistToggle.title = `Add ${activeSym} to watchlist`;
     }
     lucide.createIcons();
