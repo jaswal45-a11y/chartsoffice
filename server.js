@@ -7127,6 +7127,18 @@ async function scanDarvasEma(targetEma = 10, scope = 'current', stockList = [], 
     filteredMatches.sort((a, b) => a.spreadPercent - b.spreadPercent);
   }
 
+  // Enrich Dscan matches with 52W High metrics from universeMap
+  for (const m of filteredMatches) {
+    const symKey = String(m.symbol || '').toUpperCase().trim();
+    const u = universeMap.get(symKey) || universeMap.get(symKey.replace(/\.(NS|BO)$/, '')) || {};
+    const c = Number(m.close || m.ltp || 0);
+    const dHigh = Number(m.dayHigh || u.dayHigh || 0);
+    const raw52wHigh = Number(m.fiftyTwoWeekHigh || m.high52w || u.fiftyTwoWeekHigh || u.high52w || 0);
+    const valid52wHigh = Math.max(c, dHigh, raw52wHigh);
+    m.high52w = valid52wHigh > 0 ? Number(valid52wHigh.toFixed(2)) : (c > 0 ? Number(c.toFixed(2)) : 0);
+    m.pctFrom52wHigh = m.high52w > 0 ? Math.min(0, Number((((c - m.high52w) / m.high52w) * 100).toFixed(2))) : 0;
+  }
+
   return {
     success: true,
     totalScanned: uniqueList.length,
@@ -7661,6 +7673,11 @@ async function scanDarvasW(stageFilter = 'all', scope = 'universe', stockList = 
     const riskPct = Number((((close - stopLoss) / close) * 100).toFixed(2));
     const target3R = Number((close * (1 + (riskPct * 3) / 100)).toFixed(2));
 
+    const raw52wHigh = Number(u.fiftyTwoWeekHigh || u.high52w || item.fiftyTwoWeekHigh || item.high52w || 0);
+    const dHigh = Number(u.dayHigh || item.dayHigh || 0);
+    const high52w = Math.max(close, dHigh, raw52wHigh);
+    const pctFrom52wHigh = high52w > 0 ? Math.min(0, Number((((close - high52w) / high52w) * 100).toFixed(2))) : 0;
+
     matches.push({
       symbol: item.symbol,
       name: u.name || item.name || item.symbol,
@@ -7682,6 +7699,8 @@ async function scanDarvasW(stageFilter = 'all', scope = 'universe', stockList = 
       weeklyBottom: !isNaN(weeklyBottom) && weeklyBottom > 0 ? Number(weeklyBottom.toFixed(2)) : null,
       rvol,
       volume: Number(u.volume || item.volume || 0),
+      high52w: high52w > 0 ? Number(high52w.toFixed(2)) : Number(close.toFixed(2)),
+      pctFrom52wHigh,
       stopLoss,
       riskPct,
       target3R,
@@ -8338,6 +8357,11 @@ async function scanIgnited(uniqueList, universeMap, mc1000Set, mc2000Set, scope 
     const activeTfs = tfMembership.get(symKey) || [tf];
     const tfTopFallback = tf === 'W' ? u.darvasGreen_weekly : (tf === 'M' ? u.darvasGreen_monthly : u.darvasGreen_daily);
 
+    const raw52wHigh = Number(lq.fiftyTwoWeekHigh || u.fiftyTwoWeekHigh || u.high52w || item.fiftyTwoWeekHigh || item.high52w || 0);
+    const dHigh = Number(lq.high || lq.dayHigh || u.dayHigh || item.dayHigh || 0);
+    const high52w = Math.max(close, dHigh, raw52wHigh);
+    const pctFrom52wHigh = high52w > 0 ? Math.min(0, Number((((close - high52w) / high52w) * 100).toFixed(2))) : 0;
+
     matches.push({
       symbol: item.symbol,
       name: u.name || item.name || item.symbol,
@@ -8368,6 +8392,8 @@ async function scanIgnited(uniqueList, universeMap, mc1000Set, mc2000Set, scope 
       weeklyBottom: null,
       rvol,
       volume: Number(lq.volume || u.volume || 0),
+      high52w: high52w > 0 ? Number(high52w.toFixed(2)) : Number(close.toFixed(2)),
+      pctFrom52wHigh,
       stopLoss,
       riskPct,
       target3R,
@@ -8568,6 +8594,11 @@ async function getEnrichedHveResults() {
     const isOver2000 = mc2000Set.has(sym) || mcap >= 2000;
     const isOver1000 = isOver2000 || mc1000Set.has(sym) || mcap >= 1000;
 
+    const raw52wHigh = Number(lq.fiftyTwoWeekHigh || u?.fiftyTwoWeekHigh || u?.high52w || 0);
+    const dHigh = Number(lq.high || lq.dayHigh || u?.dayHigh || 0);
+    const high52w = Math.max(close, dHigh, raw52wHigh);
+    const pctFrom52wHigh = high52w > 0 ? Math.min(0, Number((((close - high52w) / high52w) * 100).toFixed(2))) : 0;
+
     results.push({
       symbol: sym,
       name: u?.name || rec.name || sym,
@@ -8578,6 +8609,8 @@ async function getEnrichedHveResults() {
       addedDate: rec.addedDate || '--',
       lastSeenDate: rec.lastSeenDate || rec.addedDate || '--',
       rvol: typeof u?.rvol === 'number' ? Number(u.rvol.toFixed(2)) : 1.0,
+      high52w: high52w > 0 ? Number(high52w.toFixed(2)) : Number(close.toFixed(2)),
+      pctFrom52wHigh,
       volume: Number(lq.volume || u?.volume || rec.volume || 0),
       ema10: typeof u?.ema10 === 'number' ? Number(u.ema10.toFixed(2)) : null,
       ema20: typeof u?.ema20 === 'number' ? Number(u.ema20.toFixed(2)) : null,

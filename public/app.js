@@ -9080,7 +9080,7 @@ function renderPricescanTable() {
   if (matches.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="6" class="p-8 text-center text-slate-500">
+        <td colspan="7" class="p-8 text-center text-slate-500">
           <div class="flex flex-col items-center justify-center gap-2">
             <i data-lucide="inbox" class="w-8 h-8 text-slate-600"></i>
             <p class="text-xs text-slate-300">No stocks matched the condition: <span class="font-mono text-amber-400">${conditionDesc}</span>${state.pricescanEmasAligned ? ' <span class="text-emerald-400 font-semibold">+ EMAs Aligned</span>' : ''}</p>
@@ -9103,6 +9103,9 @@ function renderPricescanTable() {
     } else if (sortField === 'rvol') {
       valA = (typeof a.rvol === 'number') ? a.rvol : 1.0;
       valB = (typeof b.rvol === 'number') ? b.rvol : 1.0;
+    } else if (sortField === 'pctFrom52wHigh') {
+      valA = (typeof a.pctFrom52wHigh === 'number') ? a.pctFrom52wHigh : -999;
+      valB = (typeof b.pctFrom52wHigh === 'number') ? b.pctFrom52wHigh : -999;
     } else if (sortField === 'spreadPercent' || sortField === 'dgreenDist') {
       valA = (typeof a.dgreenDist === 'number') ? a.dgreenDist : (typeof a.spreadPercent === 'number' ? a.spreadPercent : 0);
       valB = (typeof b.dgreenDist === 'number') ? b.dgreenDist : (typeof b.spreadPercent === 'number' ? b.spreadPercent : 0);
@@ -9217,6 +9220,14 @@ function renderPricescanTable() {
         </td>
         <td class="py-2.5 px-2 text-right">
           ${formatRvolBadge(stockRvol)}
+        </td>
+        <td class="py-2.5 px-2 text-right font-mono text-[11px]" title="52W High: ${m.high52w ? fmt.currency(m.high52w) : '—'}">
+          ${(() => {
+            const p = typeof m.pctFrom52wHigh === 'number' ? m.pctFrom52wHigh : null;
+            if (p === null) return '<span class="text-slate-500">—</span>';
+            const cls = p >= -5 ? 'text-emerald-400 font-bold' : (p >= -15 ? 'text-amber-300' : 'text-slate-400');
+            return `<span class="${cls}">${p.toFixed(1)}%</span>`;
+          })()}
         </td>
         <td class="py-2.5 px-2 text-center font-mono text-[11px]">
           ${lastColHtml}
@@ -9460,7 +9471,7 @@ function renderSsrvolTable() {
   if (matches.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="6" class="p-8 text-center text-slate-500">
+        <td colspan="7" class="p-8 text-center text-slate-500">
           <div class="flex flex-col items-center justify-center gap-2">
             <i data-lucide="inbox" class="w-8 h-8 text-slate-600"></i>
             <p class="text-xs text-slate-300">No stocks matched the SS_RVOL criteria.</p>
@@ -9832,7 +9843,7 @@ function renderDarvaswTable() {
   if (matches.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="8" class="p-8 text-center text-slate-500">
+        <td colspan="9" class="p-8 text-center text-slate-500">
           <div class="flex flex-col items-center justify-center gap-2">
             <i data-lucide="inbox" class="w-8 h-8 text-slate-600"></i>
             <p class="text-xs text-slate-300">No stocks matched the DarvasW criteria.</p>
@@ -9852,6 +9863,9 @@ function renderDarvaswTable() {
     if (sortField === 'close' || sortField === 'ltp') {
       valA = (typeof a.close === 'number' && a.close > 0) ? a.close : (a.ltp || 0);
       valB = (typeof b.close === 'number' && b.close > 0) ? b.close : (b.ltp || 0);
+    } else if (sortField === 'pctFrom52wHigh') {
+      valA = (typeof a.pctFrom52wHigh === 'number') ? a.pctFrom52wHigh : -999;
+      valB = (typeof b.pctFrom52wHigh === 'number') ? b.pctFrom52wHigh : -999;
     }
     if (typeof valA === 'string') {
       return isAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
@@ -9930,6 +9944,14 @@ function renderDarvaswTable() {
         </td>
         <td class="py-2.5 px-2 text-right font-mono text-xs ${rvolClass}">
           ${m.rvol}x
+        </td>
+        <td class="py-2.5 px-2 text-right font-mono text-[11px]" title="52W High: ${m.high52w ? fmt.currency(m.high52w) : '—'}">
+          ${(() => {
+            const p = typeof m.pctFrom52wHigh === 'number' ? m.pctFrom52wHigh : null;
+            if (p === null) return '<span class="text-slate-500">—</span>';
+            const cls = p >= -5 ? 'text-emerald-400 font-bold' : (p >= -15 ? 'text-amber-300' : 'text-slate-400');
+            return `<span class="${cls}">${p.toFixed(1)}%</span>`;
+          })()}
         </td>
         <td class="py-2.5 px-2 text-right font-mono text-xs text-slate-300">
           ₹${m.weeklyTop}
@@ -10341,7 +10363,7 @@ async function runIgnitedScan() {
   } catch (err) {
     showToast('Ignited Scan error: ' + err.message, 'error');
     if (tbody) {
-      tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-rose-400 text-xs">${err.message}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="10" class="p-8 text-center text-rose-400 text-xs">${err.message}</td></tr>`;
     }
     if (countBadge) countBadge.textContent = '0';
   } finally {
@@ -10380,6 +10402,11 @@ function getFilteredIgnitedResults() {
       const cmp = String(va || '').localeCompare(String(vb || ''));
       return isAsc ? cmp : -cmp;
     }
+    if (sortField === 'pctFrom52wHigh') {
+      va = typeof va === 'number' ? va : -999;
+      vb = typeof vb === 'number' ? vb : -999;
+      return isAsc ? va - vb : vb - va;
+    }
     va = Number(va ?? 0);
     vb = Number(vb ?? 0);
     return isAsc ? va - vb : vb - va;
@@ -10410,7 +10437,7 @@ function renderIgnitedTable() {
   if (matches.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="9" class="p-10 text-center text-slate-500">
+        <td colspan="10" class="p-10 text-center text-slate-500">
           <p class="text-xs font-semibold text-slate-400">No ${getIgnitedTimeframeLabel(tf)} stocks match the current filter criteria</p>
         </td>
       </tr>
@@ -10448,6 +10475,14 @@ function renderIgnitedTable() {
           <div class="text-[10px] ${distPos ? 'text-emerald-400' : 'text-amber-400'}">${distPos ? '+' : ''}${distVal.toFixed(2)}%</div>
         </td>
         <td class="py-2.5 px-2 text-right font-mono text-slate-300">${Number(m.rvol || 1).toFixed(2)}x</td>
+        <td class="py-2.5 px-2 text-right font-mono text-[11px]" title="52W High: ${m.high52w ? fmt.currency(m.high52w) : '—'}">
+          ${(() => {
+            const p = typeof m.pctFrom52wHigh === 'number' ? m.pctFrom52wHigh : null;
+            if (p === null) return '<span class="text-slate-500">—</span>';
+            const cls = p >= -5 ? 'text-emerald-400 font-bold' : (p >= -15 ? 'text-amber-300' : 'text-slate-400');
+            return `<span class="${cls}">${p.toFixed(1)}%</span>`;
+          })()}
+        </td>
         <td class="py-2.5 px-2 text-right font-mono text-emerald-300">₹${Number(m.darvasTop || m.weeklyTop || 0).toFixed(2)}</td>
         <td class="py-2.5 px-2 text-right font-mono text-xs">
           <div class="flex flex-col items-end">
@@ -10624,7 +10659,7 @@ async function loadHveWatchlist() {
     if (footer) footer.textContent = `Persistent HVE List · ${state.hveResults.length} stocks · Synced Daily at EOD`;
   } catch (err) {
     showToast('HVE load error: ' + err.message, 'error');
-    if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-rose-400 text-xs">${err.message}</td></tr>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-rose-400 text-xs">${err.message}</td></tr>`;
   }
 }
 
@@ -10684,6 +10719,11 @@ function getFilteredHveResults() {
       const cmp = String(va || '').localeCompare(String(vb || ''));
       return isAsc ? cmp : -cmp;
     }
+    if (sortField === 'pctFrom52wHigh') {
+      va = typeof va === 'number' ? va : -999;
+      vb = typeof vb === 'number' ? vb : -999;
+      return isAsc ? va - vb : vb - va;
+    }
     va = Number(va ?? 0);
     vb = Number(vb ?? 0);
     return isAsc ? va - vb : vb - va;
@@ -10702,7 +10742,7 @@ function renderHveTable() {
   if (matches.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="7" class="p-10 text-center text-slate-500">
+        <td colspan="8" class="p-10 text-center text-slate-500">
           <p class="text-xs font-semibold text-slate-400">No HVE stocks match the current filter criteria</p>
         </td>
       </tr>
@@ -10732,6 +10772,14 @@ function renderHveTable() {
           <span class="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-sky-500/15 text-sky-300 border border-sky-500/30">${m.addedDate || '--'}</span>
         </td>
         <td class="py-2.5 px-2 text-right font-mono text-slate-300">${Number(m.rvol || 1).toFixed(2)}x</td>
+        <td class="py-2.5 px-2 text-right font-mono text-[11px]" title="52W High: ${m.high52w ? fmt.currency(m.high52w) : '—'}">
+          ${(() => {
+            const p = typeof m.pctFrom52wHigh === 'number' ? m.pctFrom52wHigh : null;
+            if (p === null) return '<span class="text-slate-500">—</span>';
+            const cls = p >= -5 ? 'text-emerald-400 font-bold' : (p >= -15 ? 'text-amber-300' : 'text-slate-400');
+            return `<span class="${cls}">${p.toFixed(1)}%</span>`;
+          })()}
+        </td>
         <td class="py-2.5 px-2 text-right font-mono text-slate-300">${mcapText}</td>
         <td class="py-2.5 px-1.5 text-center">
           <button type="button" onclick="removeHveStock(event, '${safeSym}')" class="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-500/15 transition-colors cursor-pointer" title="Remove ${m.symbol} from HVE list">

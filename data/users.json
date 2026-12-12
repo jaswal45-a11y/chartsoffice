@@ -9872,6 +9872,42 @@
             "name": "K.p.r. Mill Limited",
             "addedAt": "2026-12-11T18:12:56.918Z",
             "addedPrice": 1241.2
+          },
+          {
+            "symbol": "MMFL",
+            "name": "Mm Forgings Limited",
+            "addedAt": "2026-12-11T18:19:47.660Z",
+            "addedPrice": 701.4
+          },
+          {
+            "symbol": "APOLLOHOSP",
+            "name": "Apollo Hospitals Enterprise Limited",
+            "addedAt": "2026-12-11T18:27:10.618Z",
+            "addedPrice": 9360
+          },
+          {
+            "symbol": "INDHOTEL",
+            "name": "The Indian Hotels Company Limited",
+            "addedAt": "2026-12-11T18:29:37.069Z",
+            "addedPrice": 920.25
+          },
+          {
+            "symbol": "LOTUSDEV",
+            "name": "Sri Lotus Developers & Realty Ltd",
+            "addedAt": "2026-12-11T18:30:03.545Z",
+            "addedPrice": 235.33
+          },
+          {
+            "symbol": "EICHERMOT",
+            "name": "Eicher Motors Limited",
+            "addedAt": "2026-12-11T18:30:40.059Z",
+            "addedPrice": 8301
+          },
+          {
+            "symbol": "ORIENTHOT",
+            "name": "Oriental Hotels Limited",
+            "addedAt": "2026-12-11T18:31:48.429Z",
+            "addedPrice": 183.42
           }
         ],
         "stockHistory": {
@@ -9882,6 +9918,30 @@
           "KPRMILL": {
             "addedAt": "2026-12-11T18:12:56.918Z",
             "addedPrice": 1241.2
+          },
+          "MMFL": {
+            "addedAt": "2026-12-11T18:19:47.660Z",
+            "addedPrice": 701.4
+          },
+          "APOLLOHOSP": {
+            "addedAt": "2026-12-11T18:27:10.618Z",
+            "addedPrice": 9360
+          },
+          "INDHOTEL": {
+            "addedAt": "2026-12-11T18:29:37.069Z",
+            "addedPrice": 920.25
+          },
+          "LOTUSDEV": {
+            "addedAt": "2026-12-11T18:30:03.545Z",
+            "addedPrice": 235.33
+          },
+          "EICHERMOT": {
+            "addedAt": "2026-12-11T18:30:40.059Z",
+            "addedPrice": 8301
+          },
+          "ORIENTHOT": {
+            "addedAt": "2026-12-11T18:31:48.429Z",
+            "addedPrice": 183.42
           }
         }
       }
