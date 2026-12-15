@@ -1105,11 +1105,21 @@ async function loadAnalyticsData() {
 function formatBreadthDate(dateStr) {
   if (!dateStr) return '--';
   try {
-    const parts = dateStr.split('-');
-    if (parts.length === 3) {
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      const mIdx = parseInt(parts[1], 10) - 1;
-      return `${parts[2]}-${months[mIdx] || parts[1]}-${parts[0]}`;
+    const s = String(dateStr).trim();
+    const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (iso) {
+      return `${iso[3]}-${iso[2]}-${iso[1]}`;
+    }
+    const dmy = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})/);
+    if (dmy) {
+      return `${dmy[1]}-${dmy[2]}-${dmy[3]}`;
+    }
+    const dt = new Date(s);
+    if (!isNaN(dt.getTime())) {
+      const dd = String(dt.getDate()).padStart(2, '0');
+      const mm = String(dt.getMonth() + 1).padStart(2, '0');
+      const yyyy = dt.getFullYear();
+      return `${dd}-${mm}-${yyyy}`;
     }
   } catch (e) {}
   return dateStr;
@@ -1209,6 +1219,31 @@ async function fetchAndRenderBreadthHistory() {
   }
 }
 
+function getRatio52wBadge(ratioVal, high52w = null, low52w = null) {
+  let effectiveVal = ratioVal;
+  if (typeof high52w === 'number' && typeof low52w === 'number' && !isNaN(high52w) && !isNaN(low52w)) {
+    effectiveVal = low52w > 0 ? Number((high52w / low52w).toFixed(2)) : (high52w > 0 ? Number(high52w.toFixed(2)) : 0);
+  }
+  if (typeof effectiveVal !== 'number' || isNaN(effectiveVal)) {
+    return '<span class="text-slate-500">--</span>';
+  }
+  const val = Number(effectiveVal.toFixed(2));
+  let label = 'weak';
+  let cls = 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+  if (val >= 4.0) {
+    label = 'Strong';
+    cls = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+  } else if (val >= 2.0) {
+    label = 'okGood';
+    cls = 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+  } else if (val >= 0.5) {
+    label = 'weakOk';
+    cls = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+  }
+  const ruleTip = `52W R = ${val.toFixed(2)} (${label}) · Rules: >= 4.00 Strong | >= 2.00 okGood | >= 0.50 weakOk | < 0.50 weak`;
+  return `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold font-mono border cursor-help ${cls}" title="${ruleTip}">${val.toFixed(2)}</span>`;
+}
+
 function getRatio45Badge(ratioVal, up45 = null, down45 = null) {
   let effectiveVal = ratioVal;
   if (typeof up45 === 'number' && typeof down45 === 'number' && !isNaN(up45) && !isNaN(down45)) {
@@ -1295,13 +1330,13 @@ function renderMarketBreadthQuickSummary(latest) {
 
     <!-- Card 4: 52W Highs / Lows -->
     <div class="p-3 rounded-xl bg-dark-bg/60 border border-dark-border flex flex-col gap-1">
-      <span class="text-[10px] uppercase font-bold text-slate-400">52WH / 52WL Touched</span>
+      <span class="text-[10px] uppercase font-bold text-slate-400">52WH / 52WL &amp; 52W R</span>
       <div class="flex items-baseline gap-1.5 font-mono">
         <span class="text-base font-bold text-emerald-400">${(latest.high52wCount ?? 0).toLocaleString()}</span>
         <span class="text-xs text-slate-500">/</span>
         <span class="text-base font-bold text-rose-400">${(latest.low52wCount ?? 0).toLocaleString()}</span>
       </div>
-      <span class="text-[10px] text-slate-400">52-Week Highs vs Lows</span>
+      <div class="text-[10px] text-slate-400">52W R: ${getRatio52wBadge(latest.ratio52w, latest.high52wCount, latest.low52wCount)}</div>
     </div>
 
     <!-- Card 6: Market Regime -->
@@ -1343,7 +1378,7 @@ function renderMarketBreadthRows() {
   if (pageRows.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="13" class="px-4 py-8 text-center text-slate-500 font-sans">
+        <td colspan="14" class="px-4 py-8 text-center text-slate-500 font-sans">
           No market breadth records found matching "${query}".
         </td>
       </tr>
@@ -1375,6 +1410,9 @@ function renderMarketBreadthRows() {
           </td>
           <td class="px-3 py-2 text-right text-rose-300 font-mono font-semibold">
             ${r.low52wCount?.toLocaleString() ?? '--'}
+          </td>
+          <td class="px-3 py-2 text-center">
+            ${getRatio52wBadge(r.ratio52w, r.high52wCount, r.low52wCount)}
           </td>
           <td class="px-3 py-2 text-right text-emerald-400 font-mono">
             ${r.up45pct?.toLocaleString() ?? '--'}

@@ -4834,23 +4834,15 @@ function initNativeCharts() {
     if (typeof businessDayOrTimestamp === 'object') {
       if (businessDayOrTimestamp.year && businessDayOrTimestamp.month && businessDayOrTimestamp.day) {
         const y = businessDayOrTimestamp.year;
-        const m = businessDayOrTimestamp.month;
-        const d = businessDayOrTimestamp.day;
-        const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
-        return dt.toLocaleDateString('en-IN', {
-          timeZone: 'Asia/Kolkata',
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric'
-        });
+        const m = String(businessDayOrTimestamp.month).padStart(2, '0');
+        const d = String(businessDayOrTimestamp.day).padStart(2, '0');
+        return `${d}-${m}-${y}`;
       }
       if (businessDayOrTimestamp instanceof Date) {
-        return businessDayOrTimestamp.toLocaleDateString('en-IN', {
-          timeZone: 'Asia/Kolkata',
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric'
-        });
+        const d = String(businessDayOrTimestamp.getDate()).padStart(2, '0');
+        const m = String(businessDayOrTimestamp.getMonth() + 1).padStart(2, '0');
+        const y = businessDayOrTimestamp.getFullYear();
+        return `${d}-${m}-${y}`;
       }
     }
 
@@ -4858,12 +4850,9 @@ function initNativeCharts() {
     if (typeof businessDayOrTimestamp === 'number') {
       const ms = businessDayOrTimestamp > 1e11 ? businessDayOrTimestamp : businessDayOrTimestamp * 1000;
       const d = new Date(ms);
-      const dateStr = d.toLocaleDateString('en-IN', {
-        timeZone: 'Asia/Kolkata',
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-      });
+      const iso = d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      const parts = iso.split('-');
+      const dateStr = parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : iso;
       if (typeof state !== 'undefined' && state.activeInterval && state.activeInterval !== '1d' && state.activeInterval !== '1w' && state.activeInterval !== '1M') {
         const timeStr = d.toLocaleTimeString('en-IN', {
           timeZone: 'Asia/Kolkata',
@@ -4878,17 +4867,9 @@ function initNativeCharts() {
 
     // 3. Date string 'YYYY-MM-DD'
     if (typeof businessDayOrTimestamp === 'string') {
-      const parts = businessDayOrTimestamp.split('-');
-      if (parts.length === 3) {
-        const dt = new Date(Date.UTC(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10), 12, 0, 0));
-        if (!isNaN(dt.getTime())) {
-          return dt.toLocaleDateString('en-IN', {
-            timeZone: 'Asia/Kolkata',
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric'
-          });
-        }
+      const parts = businessDayOrTimestamp.trim().split('-');
+      if (parts.length === 3 && parts[0].length === 4) {
+        return `${parts[2].slice(0, 2)}-${parts[1]}-${parts[0]}`;
       }
       return businessDayOrTimestamp;
     }
@@ -5219,37 +5200,89 @@ function initNativeCharts() {
   });
 
   // ==========================================
-  // Synchronize Crosshairs & Floating Volume Badge Updates
+  // Synchronize Crosshairs & Floating Volume Badge Updates (Optimized O(1) + rAF)
   // ==========================================
-  function handleCrosshairUpdate(param) {
-    if (!param.time) {
+  const normalizeCrosshairTimeKey = (t) => {
+    if (!t) return '';
+    if (typeof t === 'string') return t;
+    if (typeof t === 'object' && t.year) {
+      return `${t.year}-${String(t.month).padStart(2, '0')}-${String(t.day).padStart(2, '0')}`;
+    }
+    return String(t);
+  };
+
+  function getCrosshairLookupIndex(d) {
+    if (!d) return null;
+    const sig = `${d.candles?.length || 0}_${d.rsi14?.length || 0}_${d.ema10?.length || 0}_${d.volIntel?.barSignals?.length || 0}_${d.candles?.[d.candles.length - 1]?.time || ''}`;
+    if (d._crosshairIdx && d._crosshairIdx.sig === sig) {
+      return d._crosshairIdx;
+    }
+    const buildValMap = (arr) => {
+      const m = new Map();
+      if (Array.isArray(arr)) {
+        for (let i = 0; i < arr.length; i++) {
+          const item = arr[i];
+          if (item && item.time != null) m.set(normalizeCrosshairTimeKey(item.time), item);
+        }
+      }
+      return m;
+    };
+    const candleMap = new Map();
+    if (Array.isArray(d.candles)) {
+      for (let i = 0; i < d.candles.length; i++) {
+        const c = d.candles[i];
+        if (c && c.time != null) candleMap.set(normalizeCrosshairTimeKey(c.time), { c, idx: i });
+      }
+    }
+    const barSigMap = new Map();
+    if (Array.isArray(d.volIntel?.barSignals)) {
+      for (let i = 0; i < d.volIntel.barSignals.length; i++) {
+        const s = d.volIntel.barSignals[i];
+        if (s && s.time != null) barSigMap.set(normalizeCrosshairTimeKey(s.time), s);
+      }
+    }
+    const idxObj = {
+      sig,
+      candleMap,
+      volMap: buildValMap(d.volumeSeries),
+      volAvgMap: buildValMap(d.volAvg9),
+      rsiMap: buildValMap(d.rsi14),
+      rsiSmaMap: buildValMap(d.rsiSma14),
+      ema10Map: buildValMap(d.ema10),
+      ema20Map: buildValMap(d.ema20),
+      ema50Map: buildValMap(d.ema50),
+      ema150Map: buildValMap(d.ema150),
+      ema200Map: buildValMap(d.ema200),
+      barSigMap
+    };
+    d._crosshairIdx = idxObj;
+    return idxObj;
+  }
+
+  let _lastCrosshairTimeKey = '__init__';
+  let _crosshairRafId = 0;
+  let _pendingCrosshairArgs = null;
+
+  function flushCrosshairBadges() {
+    _crosshairRafId = 0;
+    const args = _pendingCrosshairArgs;
+    _pendingCrosshairArgs = null;
+    if (!args) return;
+
+    const { paramTime, pTimeKey, volFromSeries, volAvgFromSeries } = args;
+    if (!paramTime) {
       updateDefaultVolumeBadges();
       if (typeof updateOption1LegendLine === 'function') updateOption1LegendLine();
       return;
     }
 
-    const normalizeTimeKey = (t) => {
-      if (!t) return '';
-      if (typeof t === 'string') return t;
-      if (typeof t === 'object' && t.year) {
-        return `${t.year}-${String(t.month).padStart(2, '0')}-${String(t.day).padStart(2, '0')}`;
-      }
-      return String(t);
-    };
-    const pTimeKey = normalizeTimeKey(param.time);
+    const d = state.currentStockData;
+    const idx = getCrosshairLookupIndex(d);
 
-    // Track price at current mouse crosshair point for Alt+H
-    if (param.point && candlestickSeries) {
-      const p = candlestickSeries.coordinateToPrice(param.point.y);
-      if (typeof p === 'number' && !isNaN(p)) {
-        state.lastCrosshairPrice = Number(p.toFixed(2));
-      }
-    }
-
-    const vol = param.seriesData.get(volumeSeries) || state.currentStockData?.volumeSeries?.find(v => normalizeTimeKey(v.time) === pTimeKey);
-    const volAvg = param.seriesData.get(volAvgSeries) || state.currentStockData?.volAvg9?.find(v => normalizeTimeKey(v.time) === pTimeKey);
-    const rsiVal = state.currentStockData?.rsi14?.find(r => normalizeTimeKey(r.time) === pTimeKey)?.value;
-    const rsiSmaVal = state.currentStockData?.rsiSma14?.find(r => normalizeTimeKey(r.time) === pTimeKey)?.value;
+    const vol = volFromSeries || idx?.volMap.get(pTimeKey);
+    const volAvg = volAvgFromSeries || idx?.volAvgMap.get(pTimeKey);
+    const rsiVal = idx?.rsiMap.get(pTimeKey)?.value;
+    const rsiSmaVal = idx?.rsiSmaMap.get(pTimeKey)?.value;
 
     if (vol && el.volLiveBadge) {
       el.volLiveBadge.textContent = fmt.volume(vol.value);
@@ -5257,14 +5290,14 @@ function initNativeCharts() {
     if (volAvg && el.volAvgLiveBadge) {
       el.volAvgLiveBadge.textContent = fmt.volume(volAvg.value);
     }
-    if (el.candleChgBadge && state.currentStockData?.candles) {
-      const candles = state.currentStockData.candles;
-      const candleIdx = candles.findIndex(c => normalizeTimeKey(c.time) === pTimeKey);
-      if (candleIdx !== -1) {
-        const c = candles[candleIdx];
+    if (el.candleChgBadge && idx && d?.candles) {
+      const entry = idx.candleMap.get(pTimeKey);
+      if (entry) {
+        const c = entry.c;
+        const candleIdx = entry.idx;
         let chgPercent = 0;
-        if (candleIdx > 0 && candles[candleIdx - 1]?.close) {
-          const prevClose = candles[candleIdx - 1].close;
+        if (candleIdx > 0 && d.candles[candleIdx - 1]?.close) {
+          const prevClose = d.candles[candleIdx - 1].close;
           chgPercent = Number((((c.close - prevClose) / prevClose) * 100).toFixed(2));
         } else if (c.open) {
           chgPercent = Number((((c.close - c.open) / c.open) * 100).toFixed(2));
@@ -5282,40 +5315,62 @@ function initNativeCharts() {
     }
 
     // Update Vol Intel badges on hover
-    const viData = state.currentStockData?.volIntel;
-    if (viData?.barSignals) {
-      const barSig = viData.barSignals.find(s => s.time === param.time);
-      if (barSig) {
-        if (el.viRvolBadge) el.viRvolBadge.textContent = `${barSig.rvol}x`;
-        if (el.viVolBadge) el.viVolBadge.textContent = fmt.volume(barSig.vol);
-        if (el.viSmaBadge) el.viSmaBadge.textContent = fmt.volume(barSig.ma);
-        if (el.viSignalsBadge) {
-          if (barSig.signals && barSig.signals.length > 0) {
-            el.viSignalsBadge.textContent = barSig.signals.join(' · ');
-            el.viSignalsBadge.classList.remove('hidden');
-          } else {
-            el.viSignalsBadge.classList.add('hidden');
-          }
+    const barSig = idx?.barSigMap.get(pTimeKey);
+    if (barSig) {
+      if (el.viRvolBadge) el.viRvolBadge.textContent = `${barSig.rvol}x`;
+      if (el.viVolBadge) el.viVolBadge.textContent = fmt.volume(barSig.vol);
+      if (el.viSmaBadge) el.viSmaBadge.textContent = fmt.volume(barSig.ma);
+      if (el.viSignalsBadge) {
+        if (barSig.signals && barSig.signals.length > 0) {
+          el.viSignalsBadge.textContent = barSig.signals.join(' · ');
+          el.viSignalsBadge.classList.remove('hidden');
+        } else {
+          el.viSignalsBadge.classList.add('hidden');
         }
       }
     }
 
-    if (typeof updateOption1LegendLine === 'function') updateOption1LegendLine(param.time);
+    if (typeof updateOption1LegendLine === 'function') updateOption1LegendLine(paramTime, pTimeKey);
+  }
+
+  function handleCrosshairUpdate(param) {
+    // Track price at current mouse crosshair point for Alt+H (lightweight, immediate)
+    if (param.time && param.point && candlestickSeries) {
+      const p = candlestickSeries.coordinateToPrice(param.point.y);
+      if (typeof p === 'number' && !isNaN(p)) {
+        state.lastCrosshairPrice = Number(p.toFixed(2));
+      }
+    }
+
+    const pTimeKey = param.time ? normalizeCrosshairTimeKey(param.time) : '';
+    if (pTimeKey === _lastCrosshairTimeKey) return; // Moving vertically on same candle -> zero DOM work
+    _lastCrosshairTimeKey = pTimeKey;
+
+    _pendingCrosshairArgs = {
+      paramTime: param.time,
+      pTimeKey,
+      volFromSeries: param.time ? param.seriesData.get(volumeSeries) : null,
+      volAvgFromSeries: param.time ? param.seriesData.get(volAvgSeries) : null
+    };
+    if (!_crosshairRafId) {
+      _crosshairRafId = requestAnimationFrame(flushCrosshairBadges);
+    }
   }
 
   // Synchronize Crosshairs across Main and RSI Charts
   let isCrosshairSyncing = false;
 
   mainChart.subscribeCrosshairMove(param => {
-    handleCrosshairUpdate(param);
     if (isCrosshairSyncing) return;
+    handleCrosshairUpdate(param);
     isCrosshairSyncing = true;
     try {
       if (!param.time || !param.point) {
         if (rsiChart && typeof rsiChart.clearCrosshairPosition === 'function') rsiChart.clearCrosshairPosition();
       } else {
         if (rsiChart && rsiSeries && typeof rsiChart.setCrosshairPosition === 'function') {
-          const rsiItem = state.currentStockData?.rsi14?.find(r => r.time === param.time);
+          const idx = getCrosshairLookupIndex(state.currentStockData);
+          const rsiItem = idx?.rsiMap.get(normalizeCrosshairTimeKey(param.time));
           const rsiVal = (rsiItem && typeof rsiItem.value === 'number') ? rsiItem.value : 50;
           rsiChart.setCrosshairPosition(rsiVal, param.time, rsiSeries);
         }
@@ -5326,16 +5381,17 @@ function initNativeCharts() {
 
   if (rsiChart && rsiSeries) {
     rsiChart.subscribeCrosshairMove(param => {
-      handleCrosshairUpdate(param);
       if (isCrosshairSyncing) return;
+      handleCrosshairUpdate(param);
       isCrosshairSyncing = true;
       try {
         if (!param.time || !param.point) {
           if (mainChart && typeof mainChart.clearCrosshairPosition === 'function') mainChart.clearCrosshairPosition();
         } else {
           if (mainChart && candlestickSeries && typeof mainChart.setCrosshairPosition === 'function') {
-            const candle = state.currentStockData?.candles?.find(c => c.time === param.time);
-            const price = candle ? (candle.close ?? candle.value) : (state.lastCrosshairPrice || 0);
+            const idx = getCrosshairLookupIndex(state.currentStockData);
+            const entry = idx?.candleMap.get(normalizeCrosshairTimeKey(param.time));
+            const price = entry ? (entry.c.close ?? entry.c.value) : (state.lastCrosshairPrice || 0);
             if (price) mainChart.setCrosshairPosition(price, param.time, candlestickSeries);
           }
         }
@@ -7681,56 +7737,67 @@ function updateDefaultLegend() {
   }
 }
 
-function updateOption1LegendLine(hoverTime) {
+const _option1LegendDomCache = { initialized: false };
+
+function updateOption1LegendLine(hoverTime, preNormalizedKey) {
   const d = state.currentStockData;
   if (!d) return;
 
-  const normalizeTimeKey = (t) => {
-    if (!t) return '';
-    if (typeof t === 'string') return t;
-    if (typeof t === 'object' && t.year) {
-      return `${t.year}-${String(t.month).padStart(2, '0')}-${String(t.day).padStart(2, '0')}`;
-    }
-    return String(t);
-  };
-  const targetKey = normalizeTimeKey(hoverTime);
+  if (!_option1LegendDomCache.initialized) {
+    _option1LegendDomCache.e10 = document.getElementById('legend-ema10');
+    _option1LegendDomCache.e20 = document.getElementById('legend-ema20');
+    _option1LegendDomCache.e50 = document.getElementById('legend-ema50');
+    _option1LegendDomCache.e150 = document.getElementById('legend-ema150');
+    _option1LegendDomCache.e200 = document.getElementById('legend-ema200');
+    _option1LegendDomCache.vol = document.getElementById('legend-volume');
+    _option1LegendDomCache.initialized = true;
+  }
 
-  const findVal = (series) => {
-    if (!series || !series.length) return null;
-    if (targetKey) {
-      const match = series.find(item => normalizeTimeKey(item.time) === targetKey);
-      if (match && typeof match.value === 'number') return match.value;
+  let targetKey = preNormalizedKey || '';
+  if (!targetKey && hoverTime) {
+    if (typeof hoverTime === 'string') targetKey = hoverTime;
+    else if (typeof hoverTime === 'object' && hoverTime.year) {
+      targetKey = `${hoverTime.year}-${String(hoverTime.month).padStart(2, '0')}-${String(hoverTime.day).padStart(2, '0')}`;
+    } else {
+      targetKey = String(hoverTime);
     }
-    return series[series.length - 1]?.value;
+  }
+
+  const idx = d._crosshairIdx;
+  const getVal = (map, arr) => {
+    if (targetKey && map) {
+      const m = map.get(targetKey);
+      if (m && typeof m.value === 'number') return m.value;
+    } else if (targetKey && Array.isArray(arr)) {
+      const m = arr.find(item => String(item.time) === targetKey);
+      if (m && typeof m.value === 'number') return m.value;
+    }
+    return arr && arr.length ? arr[arr.length - 1]?.value : null;
   };
 
-  const e10Val = findVal(d.ema10);
-  const e20Val = findVal(d.ema20);
-  const e50Val = findVal(d.ema50);
-  const e150Val = findVal(d.ema150);
-  const e200Val = findVal(d.ema200);
+  const e10Val = getVal(idx?.ema10Map, d.ema10);
+  const e20Val = getVal(idx?.ema20Map, d.ema20);
+  const e50Val = getVal(idx?.ema50Map, d.ema50);
+  const e150Val = getVal(idx?.ema150Map, d.ema150);
+  const e200Val = getVal(idx?.ema200Map, d.ema200);
 
   let volVal = '--';
-  if (targetKey && d.candles) {
-    const cMatch = d.candles.find(c => normalizeTimeKey(c.time) === targetKey);
+  if (targetKey && idx?.candleMap) {
+    const entry = idx.candleMap.get(targetKey);
+    if (entry?.c?.volume) volVal = fmt.volume(entry.c.volume);
+  } else if (targetKey && d.candles) {
+    const cMatch = d.candles.find(c => String(c.time) === targetKey);
     if (cMatch && cMatch.volume) volVal = fmt.volume(cMatch.volume);
   } else if (d.candles && d.candles.length > 0) {
     volVal = fmt.volume(d.candles[d.candles.length - 1].volume);
   }
 
-  const elE10 = document.getElementById('legend-ema10');
-  const elE20 = document.getElementById('legend-ema20');
-  const elE50 = document.getElementById('legend-ema50');
-  const elE150 = document.getElementById('legend-ema150');
-  const elE200 = document.getElementById('legend-ema200');
-  const elVol = document.getElementById('legend-volume');
-
-  if (elE10) elE10.textContent = e10Val != null ? e10Val.toFixed(1) : '--';
-  if (elE20) elE20.textContent = e20Val != null ? e20Val.toFixed(1) : '--';
-  if (elE50) elE50.textContent = e50Val != null ? e50Val.toFixed(1) : '--';
-  if (elE150) elE150.textContent = e150Val != null ? e150Val.toFixed(1) : '--';
-  if (elE200) elE200.textContent = e200Val != null ? e200Val.toFixed(1) : '--';
-  if (elVol) elVol.textContent = volVal;
+  if (_option1LegendDomCache.e10) _option1LegendDomCache.e10.textContent = e10Val != null ? e10Val.toFixed(1) : '--';
+  if (_option1LegendDomCache.e20) _option1LegendDomCache.e20.textContent = e20Val != null ? e20Val.toFixed(1) : '--';
+  if (_option1LegendDomCache.e50) _option1LegendDomCache.e50.textContent = e50Val != null ? e50Val.toFixed(1) : '--';
+  if (_option1LegendDomCache.e150) _option1LegendDomCache.e150.textContent = e150Val != null ? e150Val.toFixed(1) : '--';
+  if (_option1LegendDomCache.e200) _option1LegendDomCache.e200.textContent = e200Val != null ? e200Val.toFixed(1) : '--';
+  if (_option1LegendDomCache.vol) _option1LegendDomCache.vol.textContent = volVal;
 }
 
 // -------------------------------------------------------------
@@ -9165,7 +9232,7 @@ function renderPricescanTable() {
       const isDistPos = distVal >= 0;
       const distColor = isDistPos ? 'text-emerald-400' : 'text-rose-400';
       const distSign = isDistPos ? '+' : '';
-      const dateSubtitle = m.crossDate ? ` on ${m.crossDate}` : '';
+      const dateSubtitle = m.crossDate ? ` on ${formatDateDMY(m.crossDate)}` : '';
 
       lastColHtml = `
         <div class="flex items-center justify-center gap-1.5" title="Crossed ${daysAgo === 0 ? 'today' : daysAgo + ' days ago'}${dateSubtitle} | Darvas Green: ₹${m.darvasGreen || '—'} | Distance: ${distSign}${distVal}%">
@@ -10414,6 +10481,23 @@ function getFilteredIgnitedResults() {
   return matches;
 }
 
+function formatDateDMY(val) {
+  if (!val || val === '--') return '--';
+  const s = String(val).trim();
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[3]}-${iso[2]}-${iso[1]}`;
+  const dmy = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})/);
+  if (dmy) return `${dmy[1]}-${dmy[2]}-${dmy[3]}`;
+  const dt = new Date(s);
+  if (!isNaN(dt.getTime())) {
+    const d = String(dt.getDate()).padStart(2, '0');
+    const m = String(dt.getMonth() + 1).padStart(2, '0');
+    const y = dt.getFullYear();
+    return `${d}-${m}-${y}`;
+  }
+  return s;
+}
+
 function formatIgnitedTfBadgesHtml(tfs) {
   if (!Array.isArray(tfs) || tfs.length === 0) return '';
   if (tfs.length === 3) {
@@ -10468,7 +10552,7 @@ function renderIgnitedTable() {
         <td class="py-2.5 px-2 text-right font-mono font-semibold text-slate-100">₹${Number(m.close || 0).toFixed(2)}</td>
         <td class="py-2.5 px-2 text-right font-mono font-semibold ${chgCls}">${chgSign}${Number(m.changePercent || 0).toFixed(2)}%</td>
         <td class="py-2.5 px-2 text-center">
-          <span class="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-orange-500/15 text-orange-300 border border-orange-500/30">${m.ignitedDate || '--'}</span>
+          <span class="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-orange-500/15 text-orange-300 border border-orange-500/30">${formatDateDMY(m.ignitedDate)}</span>
         </td>
         <td class="py-2.5 px-2 text-right font-mono">
           <div class="text-slate-200">₹${emaVal.toFixed(2)}</div>
@@ -10769,7 +10853,7 @@ function renderHveTable() {
         <td class="py-2.5 px-2 text-right font-mono font-semibold text-slate-100">₹${Number(m.close || 0).toFixed(2)}</td>
         <td class="py-2.5 px-2 text-right font-mono font-semibold ${chgCls}">${chgSign}${Number(m.changePercent || 0).toFixed(2)}%</td>
         <td class="py-2.5 px-2 text-center">
-          <span class="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-sky-500/15 text-sky-300 border border-sky-500/30">${m.addedDate || '--'}</span>
+          <span class="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-sky-500/15 text-sky-300 border border-sky-500/30">${formatDateDMY(m.addedDate)}</span>
         </td>
         <td class="py-2.5 px-2 text-right font-mono text-slate-300">${Number(m.rvol || 1).toFixed(2)}x</td>
         <td class="py-2.5 px-2 text-right font-mono text-[11px]" title="52W High: ${m.high52w ? fmt.currency(m.high52w) : '—'}">
@@ -13804,7 +13888,7 @@ function renderAdminUsersTable(usersList) {
     tr.className = 'hover:bg-dark-accent/40 transition-colors';
 
     const isRootMaster = u.isMaster || u.id === 'usr_admin' || u.username === 'admin';
-    const regDate = u.createdAt ? (u.createdAt.includes('T') ? new Date(u.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : u.createdAt) : '--';
+    const regDate = u.createdAt ? formatDateDMY(u.createdAt) : '--';
     const roleBadge = u.role === 'admin'
       ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">ADMIN</span>'
       : '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30">USER</span>';
@@ -14466,7 +14550,7 @@ function captureChartScreenshot() {
     const symbol = getSelectedStockSymbol();
     const timeframe = state.activeInterval === '1wk' ? '1W (Weekly)' : (state.activeInterval === '1h' ? '1H' : (state.activeInterval === '15m' ? '15m' : (state.activeInterval === '5m' ? '5m' : '1D (Daily)')));
     const now = new Date();
-    const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    const dateStr = formatDateDMY(now) + ', ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
     // Watermark badge
     const badgePadX = 14;
@@ -14532,7 +14616,7 @@ function openSaveChartModal() {
   const symbol = getSelectedStockSymbol();
   const tfLabel = state.activeInterval === '1wk' ? 'Weekly (1W)' : (state.activeInterval === '1h' ? '1 Hour' : (state.activeInterval === '15m' ? '15 Min' : (state.activeInterval === '5m' ? '5 Min' : 'Daily (1D)')));
   const now = new Date();
-  const dateFormatted = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  const dateFormatted = formatDateDMY(now) + ', ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
   const symEl = document.getElementById('save-chart-symbol');
   const tfEl = document.getElementById('save-chart-timeframe');
@@ -14791,7 +14875,7 @@ function renderJournalGrid(charts) {
     card.onclick = () => openChartLightbox(c.id);
 
     const setupBadgeColor = getSetupBadgeColor(c.setup);
-    const dateFormatted = new Date(c.createdAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    const dateFormatted = formatDateDMY(new Date(c.createdAt || Date.now()));
     const notesPreview = c.notes ? escapeHtml(c.notes.slice(0, 90) + (c.notes.length > 90 ? '...' : '')) : '<span class="text-slate-500 italic">No notes</span>';
 
     card.innerHTML = `

@@ -189,6 +189,20 @@
       return list;
     }
 
+    function formatDateDMY(val) {
+      if (!val) return '--';
+      const s = String(val).trim();
+      const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (iso) return `${iso[3]}-${iso[2]}-${iso[1]}`;
+      const dmy = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})/);
+      if (dmy) return `${dmy[1]}-${dmy[2]}-${dmy[3]}`;
+      const dt = new Date(s);
+      if (!isNaN(dt.getTime())) {
+        return `${String(dt.getDate()).padStart(2, '0')}-${String(dt.getMonth() + 1).padStart(2, '0')}-${dt.getFullYear()}`;
+      }
+      return s;
+    }
+
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
@@ -222,7 +236,7 @@
         return `
           <tr class="hover:bg-dark-accent/40 transition-colors">
             <td class="py-2.5 px-3 font-mono text-slate-300">${escapeHtml(d.exchange)}</td>
-            <td class="py-2.5 px-3 font-mono text-slate-300 whitespace-nowrap">${escapeHtml(d.date)}</td>
+            <td class="py-2.5 px-3 font-mono text-slate-300 whitespace-nowrap">${escapeHtml(formatDateDMY(d.isoDate || d.date))}</td>
             <td class="py-2.5 px-3 text-slate-200 font-medium">${escapeHtml(d.clientName)}</td>
             <td class="py-2.5 px-3 text-white font-semibold">${escapeHtml(d.companyName)}${symBadge}</td>
             <td class="py-2.5 px-3 text-center">

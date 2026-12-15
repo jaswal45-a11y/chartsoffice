@@ -736,6 +736,72 @@ const LIVE_QUOTES_CACHE = {
   TTL_MS: 25000
 };
 
+// RAM-Only Live Market Overlay Helper (0 MongoDB writes, <0.001ms per stock)
+// Combines yesterday's EOD baseline from memoryUniverse with live quotes from LIVE_QUOTES_CACHE
+// and computes exact developing intraday EMAs recursively: EMA_live = Price * k + EMA_prev * (1 - k)
+function getLiveStockOverlay(u, symKey) {
+  const key = String(symKey || u?.symbol || '').toUpperCase().trim().replace(/\.(NS|BO)$/, '');
+  const lq = LIVE_QUOTES_CACHE.data[key];
+  const baseClose = Number(u?.price || u?.ltp || 0);
+  const isMarketActive = typeof isNSETradingSessionActive === 'function' ? isNSETradingSessionActive() : false;
+
+  // Use live quote only when market is active (or quote was fetched today IST)
+  let useLive = false;
+  if (lq && Number(lq.price) > 0) {
+    if (isMarketActive) {
+      useLive = true;
+    } else if (lq.timestamp) {
+      const todayIST = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      const quoteDayIST = new Date(lq.timestamp).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      if (quoteDayIST === todayIST) useLive = true;
+    }
+  }
+
+  if (!useLive) {
+    return {
+      isLive: false,
+      close: baseClose,
+      dayHigh: Number(u?.dayHigh || baseClose),
+      dayLow: Number(u?.dayLow || baseClose),
+      volume: Number(u?.volume || 0),
+      changePercent: u?.changePercent ?? 0,
+      rvol: typeof u?.rvol === 'number' ? u.rvol : 1.0,
+      ema10: Number(u?.ema10 || 0),
+      ema20: Number(u?.ema20 || 0),
+      ema50: typeof u?.ema50 === 'number' ? u.ema50 : null,
+      ema150: typeof u?.ema150 === 'number' ? u.ema150 : null,
+      ema200: typeof u?.ema200 === 'number' ? u.ema200 : null
+    };
+  }
+
+  const liveClose = Number(lq.price);
+  const liveVol = Number(lq.volume || u?.volume || 0);
+  const liveRvol = (typeof u?.avgVolume20 === 'number' && u.avgVolume20 > 0 && liveVol > 0)
+    ? Number((liveVol / u.avgVolume20).toFixed(2))
+    : (typeof u?.rvol === 'number' ? u.rvol : 1.0);
+
+  const calcLiveEma = (prevEma, period) => {
+    if (typeof prevEma !== 'number' || !Number.isFinite(prevEma) || prevEma <= 0) return prevEma;
+    const k = 2 / (period + 1);
+    return Number((liveClose * k + prevEma * (1 - k)).toFixed(2));
+  };
+
+  return {
+    isLive: true,
+    close: liveClose,
+    dayHigh: Number(lq.dayHigh || u?.dayHigh || liveClose),
+    dayLow: Number(lq.dayLow || u?.dayLow || liveClose),
+    volume: liveVol,
+    changePercent: lq.changePercent ?? u?.changePercent ?? 0,
+    rvol: liveRvol,
+    ema10: calcLiveEma(Number(u?.ema10 || 0), 10) || Number(u?.ema10 || 0),
+    ema20: calcLiveEma(Number(u?.ema20 || 0), 20) || Number(u?.ema20 || 0),
+    ema50: typeof u?.ema50 === 'number' ? calcLiveEma(u.ema50, 50) : null,
+    ema150: typeof u?.ema150 === 'number' ? calcLiveEma(u.ema150, 150) : null,
+    ema200: typeof u?.ema200 === 'number' ? calcLiveEma(u.ema200, 200) : null
+  };
+}
+
 // Yahoo Finance single quote fetcher (supports both NSE .NS and BSE .BO)
 function fetchSingleLiveQuote(symbol, preferredExchange = null) {
   return new Promise((resolve) => {
@@ -877,6 +943,7 @@ async function getOrFetchLiveQuotes(symbols) {
             fiftyTwoWeekHigh: q.fiftyTwoWeekHigh,
             fiftyTwoWeekLow: q.fiftyTwoWeekLow,
             marketCap: q.marketCap,
+            marketTime: q.marketTime || null,
             exchange: q.exchange || 'NSE',
             source: 'backup',
             timestamp: now
@@ -1423,33 +1490,55 @@ function updateLiveDailyCandle(symbol, quote) {
   if (istDay === 0 || istDay === 6) return null;
   if (isNSETradingHoliday(todayIST)) return null;
 
-  let existing = LIVE_DAILY_CANDLES.get(cleanSym);
-  const dayHigh = Number(quote.dayHigh || price);
-  const dayLow = Number(quote.dayLow || price);
-  const vol = Number(quote.volume || 0);
+  // Check quote marketTime date when available so yesterday's quote is never stamped onto today
+  if (quote.marketTime) {
+    const quoteDateIST = getISTDateString(quote.marketTime);
+    if (quoteDateIST && quoteDateIST < todayIST) {
+      return LIVE_DAILY_CANDLES.get(cleanSym) || null;
+    }
+  }
 
+  let existing = LIVE_DAILY_CANDLES.get(cleanSym);
+  const rawHigh = quote.dayHigh != null && !isNaN(Number(quote.dayHigh)) && Number(quote.dayHigh) > 0 ? Number(quote.dayHigh) : null;
+  const rawLow = quote.dayLow != null && !isNaN(Number(quote.dayLow)) && Number(quote.dayLow) > 0 ? Number(quote.dayLow) : null;
+  const vol = Number(quote.volume || 0);
   const incomingOpen = (quote.open != null && !isNaN(Number(quote.open)) && Number(quote.open) > 0) ? Number(quote.open) : null;
 
   if (!existing || existing.date !== todayIST) {
+    const openVal = incomingOpen !== null ? incomingOpen : price;
+    const highVal = rawHigh !== null ? Math.max(rawHigh, openVal, price) : Math.max(openVal, price);
+    const lowVal = rawLow !== null ? Math.min(rawLow, openVal, price) : Math.min(openVal, price);
     existing = {
       symbol: cleanSym,
       date: todayIST,
-      open: incomingOpen !== null ? incomingOpen : price,
-      high: Math.max(dayHigh, incomingOpen || price, price),
-      low: Math.min(dayLow, incomingOpen || price, price),
-      close: price,
-      volume: vol,
+      open: Number(openVal.toFixed(2)),
+      high: Number(highVal.toFixed(2)),
+      low: Number(lowVal.toFixed(2)),
+      close: Number(price.toFixed(2)),
+      volume: Math.round(vol),
+      hasValidOpen: incomingOpen !== null,
       isProvisional: true,
       updatedAt: Date.now()
     };
   } else {
     if (incomingOpen !== null) {
-      existing.open = incomingOpen;
+      existing.open = Number(incomingOpen.toFixed(2));
+      existing.hasValidOpen = true;
     }
-    existing.close = price;
-    existing.high = Math.max(existing.high, price, dayHigh, existing.open || price);
-    existing.low = Math.min(existing.low, price, dayLow, existing.open || price);
-    if (vol > 0) existing.volume = Math.max(existing.volume, vol);
+    const openVal = existing.open || price;
+    existing.close = Number(price.toFixed(2));
+    // Trust fresh exchange dayHigh/dayLow when provided (bounded by open & close) so stale spikes don't stick
+    if (rawHigh !== null) {
+      existing.high = Number(Math.max(rawHigh, openVal, price).toFixed(2));
+    } else {
+      existing.high = Number(Math.max(existing.high, openVal, price).toFixed(2));
+    }
+    if (rawLow !== null) {
+      existing.low = Number(Math.min(rawLow, openVal, price).toFixed(2));
+    } else {
+      existing.low = Number(Math.min(existing.low, openVal, price).toFixed(2));
+    }
+    if (vol > 0) existing.volume = Math.max(existing.volume || 0, Math.round(vol));
     existing.updatedAt = Date.now();
   }
 
@@ -4981,7 +5070,9 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
   const cleanSymUpper = rawSymbol.toUpperCase().replace(/\.(NS|BO)$/, '');
   const cacheKey = `${cleanSymUpper}_${selectedRange}_${interval}_${queryBefore || 'latest'}`;
   const cached = historyCache.get(cacheKey);
-  if (cached && (Date.now() - cached.timestamp < (isIntraday ? 10000 : 60000))) {
+  const isMarketLive = isNSETradingSessionActive();
+  const cacheTtlMs = isIntraday ? 10000 : (isMarketLive ? 15000 : 60000);
+  if (cached && (Date.now() - cached.timestamp < cacheTtlMs)) {
     return cached.data;
   }
 
@@ -5068,22 +5159,21 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
                     if (dStr === metaDateStr && meta.regularMarketPrice) {
                       if (c === null || c === undefined) c = meta.regularMarketPrice;
                       if (o === null || o === undefined) o = meta.regularMarketOpen || c;
-                      if (meta.regularMarketDayHigh) h = Math.max(h || 0, meta.regularMarketDayHigh);
-                      if (meta.regularMarketDayLow) l = l != null ? Math.min(l, meta.regularMarketDayLow) : meta.regularMarketDayLow;
+                      if (h === null || h === undefined) h = meta.regularMarketDayHigh || c;
+                      if (l === null || l === undefined) l = meta.regularMarketDayLow || c;
+                      if (meta.regularMarketDayHigh) h = Math.max(h, meta.regularMarketDayHigh);
+                      if (meta.regularMarketDayLow) l = Math.min(l, meta.regularMarketDayLow);
                       if (meta.regularMarketVolume) v = Math.max(v, meta.regularMarketVolume);
                     }
-                    if (c === null || c === undefined) c = meta.regularMarketPrice;
-                    if (o === null || o === undefined) o = meta.regularMarketOpen || c;
-                    if (h === null || h === undefined) h = meta.regularMarketDayHigh || c;
-                    if (l === null || l === undefined) l = meta.regularMarketDayLow || c;
-                    if (c != null && o != null) {
+                    // Never fill historical bars with today's live meta.regularMarket* values
+                    if (c != null && o != null && h != null && l != null) {
                       const newCandle = {
                         time: dStr,
                         open: Number(Number(o).toFixed(2)),
                         high: Number(Number(h).toFixed(2)),
                         low: Number(Number(l).toFixed(2)),
                         close: Number(Number(c).toFixed(2)),
-                        volume: v || meta.regularMarketVolume || 0,
+                        volume: Math.round(v || 0),
                         isFinalized: true
                       };
                       if (existingIdx !== undefined) {
@@ -5129,12 +5219,17 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
         allCandles = allCandles.filter(c => c.time < todayStr);
       } else {
         let liveCandle = LIVE_DAILY_CANDLES.get(cleanSymUpper);
-        if (!liveCandle) {
+        const isLiveCandleStale = !liveCandle
+          || liveCandle.date !== todayStr
+          || (isMarketOpen && (Date.now() - (liveCandle.updatedAt || 0) > 20000))
+          || !liveCandle.hasValidOpen;
+        if (isLiveCandleStale) {
           let q = LIVE_QUOTES_CACHE.data[cleanSymUpper] || quotesCache.get(cleanSymUpper)?.data;
-          if (!q || !q.price) {
+          const isQuoteStale = !q || !q.price || (isMarketOpen && (Date.now() - (q.timestamp || 0) > 20000)) || q.open == null;
+          if (isQuoteStale) {
             try {
               const liveRes = await getOrFetchLiveQuotes([cleanSymUpper]);
-              q = liveRes[cleanSymUpper];
+              if (liveRes[cleanSymUpper]) q = liveRes[cleanSymUpper];
             } catch (e) {}
           }
           if (q && q.price) liveCandle = updateLiveDailyCandle(cleanSymUpper, q);
@@ -5143,15 +5238,17 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
         if (liveCandle && liveCandle.date === todayStr && !isNSETradingHoliday(todayStr)) {
           const lastIdx = allCandles.length - 1;
           const openToUse = (liveCandle.open && liveCandle.open > 0) ? liveCandle.open : (allCandles[lastIdx]?.open || liveCandle.close);
+          const mergedHigh = Number(Math.max(liveCandle.high || 0, openToUse, liveCandle.close).toFixed(2));
+          const mergedLow = Number(Math.min(liveCandle.low || Infinity, openToUse, liveCandle.close).toFixed(2));
           if (allCandles[lastIdx] && allCandles[lastIdx].time === todayStr) {
             const existingCandle = allCandles[lastIdx];
             if (isMarketOpen || !existingCandle.isFinalized) {
               allCandles[lastIdx] = {
                 time: todayStr,
-                open: openToUse,
-                high: Math.max(existingCandle.high || 0, liveCandle.high || 0, openToUse),
-                low: Math.min(existingCandle.low || Infinity, liveCandle.low || Infinity, openToUse),
-                close: liveCandle.close,
+                open: Number(openToUse.toFixed(2)),
+                high: liveCandle.hasValidOpen ? mergedHigh : Math.max(existingCandle.high || 0, mergedHigh),
+                low: liveCandle.hasValidOpen ? mergedLow : Math.min(existingCandle.low || Infinity, mergedLow),
+                close: Number(liveCandle.close.toFixed(2)),
                 volume: Math.max(existingCandle.volume || 0, liveCandle.volume || 0),
                 isFinalized: existingCandle.isFinalized
               };
@@ -5159,10 +5256,10 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
           } else if (isMarketOpen || hasMarketOpened) {
             allCandles.push({
               time: todayStr,
-              open: openToUse,
-              high: Math.max(liveCandle.high, openToUse),
-              low: Math.min(liveCandle.low, openToUse),
-              close: liveCandle.close,
+              open: Number(openToUse.toFixed(2)),
+              high: mergedHigh,
+              low: mergedLow,
+              close: Number(liveCandle.close.toFixed(2)),
               volume: liveCandle.volume
             });
           }
@@ -6630,19 +6727,23 @@ async function scanDarvasEma(targetEma = 10, scope = 'current', stockList = [], 
     const symKey = (item.symbol || '').toUpperCase().trim().replace(/\.(NS|BO)$/, '');
     if (failedScanSymbols.has(symKey)) continue; // Skip known unresolvable / non-equity symbols
     const u = universeMap.get(symKey) || universeMap.get((item.symbol || '').toUpperCase().trim());
+    const liveOv = getLiveStockOverlay(u, symKey);
 
-    const close = Number(u?.price || u?.ltp || item.close || item.ltp || item.price);
-    const ema10 = Number(isWeekly ? (u?.ema10_weekly ?? u?.ema10) : u?.ema10);
-    const ema20 = Number(isWeekly ? (u?.ema20_weekly ?? u?.ema20) : u?.ema20);
+    const close = Number(liveOv.close || item.close || item.ltp || item.price);
+    const ema10 = Number(isWeekly ? (u?.ema10_weekly ?? liveOv.ema10) : liveOv.ema10);
+    const ema20 = Number(isWeekly ? (u?.ema20_weekly ?? liveOv.ema20) : liveOv.ema20);
     const darvasGreen = Number(isWeekly ? u?.darvasGreen_weekly : u?.darvasGreen_daily);
     const darvasBottom = Number(isWeekly ? u?.darvasBottom_weekly : u?.darvasBottom_daily);
     const selectedEmaVal = emaPeriod === 20 ? ema20 : ema10;
 
-    const volume = Number(u?.volume || item.volume || 0);
+    const volume = Number(liveOv.volume || item.volume || 0);
     const symUpper = item.symbol.toUpperCase();
     const isOver2000 = (item.mcOver2000Cr === true) || mc2000Set.has(symUpper) || (typeof item.marketCap === 'number' && item.marketCap >= 2000) || (typeof u?.marketCap === 'number' && u.marketCap >= 2000);
     const isOver1000 = isOver2000 || (item.mcOver1000Cr === true) || mc1000Set.has(symUpper) || (typeof item.marketCap === 'number' && item.marketCap >= 1000) || (typeof u?.marketCap === 'number' && u.marketCap >= 1000);
-    const rvolVal = typeof u?.rvol === 'number' ? u.rvol : (typeof item.rvol === 'number' ? item.rvol : 1.0);
+    const rvolVal = typeof liveOv.rvol === 'number' ? liveOv.rvol : (typeof item.rvol === 'number' ? item.rvol : 1.0);
+    const effectiveChgPct = liveOv.isLive ? liveOv.changePercent : (u?.changePercent ?? item.changePercent ?? 0);
+    const effectiveEma50 = liveOv.ema50 != null ? liveOv.ema50 : (u?.ema50 ? Number(Number(u.ema50).toFixed(2)) : (item.ema50 ? Number(Number(item.ema50).toFixed(2)) : null));
+    const effectiveEma150 = liveOv.ema150 != null ? liveOv.ema150 : (u?.ema150 ? Number(Number(u.ema150).toFixed(2)) : (item.ema150 ? Number(Number(item.ema150).toFixed(2)) : null));
 
     if (isCrossoverMode) {
       const precomputedDaysAgo = isWeekly ? u?.darvasCrossedDaysAgo_weekly : u?.darvasCrossedDaysAgo;
@@ -6658,7 +6759,7 @@ async function scanDarvasEma(targetEma = 10, scope = 'current', stockList = [], 
             exchange: u?.exchange || item.exchange || 'NSE',
             close: Number(close.toFixed(2)),
             ltp: Number(close.toFixed(2)),
-            changePercent: u?.changePercent ?? item.changePercent ?? 0,
+            changePercent: effectiveChgPct,
             volume,
             rvol: Number(rvolVal.toFixed(2)),
             timeframe: scanInterval,
@@ -6666,8 +6767,8 @@ async function scanDarvasEma(targetEma = 10, scope = 'current', stockList = [], 
             mcOver2000Cr: Boolean(isOver2000),
             ema10: Number(ema10.toFixed(2)),
             ema20: Number(ema20.toFixed(2)),
-            ema50: u?.ema50 ? Number(Number(u.ema50).toFixed(2)) : (item.ema50 ? Number(Number(item.ema50).toFixed(2)) : null),
-            ema150: u?.ema150 ? Number(Number(u.ema150).toFixed(2)) : (item.ema150 ? Number(Number(item.ema150).toFixed(2)) : null),
+            ema50: effectiveEma50,
+            ema150: effectiveEma150,
             darvasGreen: Number(darvasGreen.toFixed(2)),
             darvasBottom: !isNaN(darvasBottom) && darvasBottom > 0 ? Number(darvasBottom.toFixed(2)) : null,
             scanMode: isCrossToday ? 'cross_today' : 'cross_5d',
@@ -6769,7 +6870,7 @@ async function scanDarvasEma(targetEma = 10, scope = 'current', stockList = [], 
             exchange: u?.exchange || item.exchange || 'NSE',
             close: Number((crossInfo.todayClose || close).toFixed(2)),
             ltp: Number((crossInfo.todayClose || close).toFixed(2)),
-            changePercent: u?.changePercent ?? item.changePercent ?? 0,
+            changePercent: effectiveChgPct,
             volume,
             rvol: Number(rvolVal.toFixed(2)),
             timeframe: scanInterval,
@@ -6777,8 +6878,8 @@ async function scanDarvasEma(targetEma = 10, scope = 'current', stockList = [], 
             mcOver2000Cr: Boolean(isOver2000),
             ema10: Number(ema10.toFixed(2)),
             ema20: Number(ema20.toFixed(2)),
-            ema50: u?.ema50 ? Number(Number(u.ema50).toFixed(2)) : (item.ema50 ? Number(Number(item.ema50).toFixed(2)) : null),
-            ema150: u?.ema150 ? Number(Number(u.ema150).toFixed(2)) : (item.ema150 ? Number(Number(item.ema150).toFixed(2)) : null),
+            ema50: effectiveEma50,
+            ema150: effectiveEma150,
             darvasGreen: Number(darvasGreen.toFixed(2)),
             darvasBottom: !isNaN(darvasBottom) && darvasBottom > 0 ? Number(darvasBottom.toFixed(2)) : null,
             scanMode: isCrossToday ? 'cross_today' : 'cross_5d',
@@ -6827,7 +6928,7 @@ async function scanDarvasEma(targetEma = 10, scope = 'current', stockList = [], 
             exchange: u?.exchange || item.exchange || 'NSE',
             close: Number(close.toFixed(2)),
             ltp: Number(close.toFixed(2)),
-            changePercent: u?.changePercent ?? item.changePercent ?? 0,
+            changePercent: effectiveChgPct,
             volume,
             rvol: Number(rvolVal.toFixed(2)),
             timeframe: scanInterval,
@@ -6835,8 +6936,8 @@ async function scanDarvasEma(targetEma = 10, scope = 'current', stockList = [], 
             mcOver2000Cr: Boolean(isOver2000),
             ema10: Number(ema10.toFixed(2)),
             ema20: Number(ema20.toFixed(2)),
-            ema50: u?.ema50 ? Number(Number(u.ema50).toFixed(2)) : (item.ema50 ? Number(Number(item.ema50).toFixed(2)) : null),
-            ema150: u?.ema150 ? Number(Number(u.ema150).toFixed(2)) : (item.ema150 ? Number(Number(item.ema150).toFixed(2)) : null),
+            ema50: effectiveEma50,
+            ema150: effectiveEma150,
             darvasGreen: Number(darvasGreen.toFixed(2)),
             darvasBottom: Number(darvasBottom.toFixed(2)),
             scanMode: isWithin5 ? 'within_5pct' : 'within_10pct',
@@ -6871,7 +6972,7 @@ async function scanDarvasEma(targetEma = 10, scope = 'current', stockList = [], 
             exchange: u?.exchange || item.exchange || 'NSE',
             close: Number(close.toFixed(2)),
             ltp: Number(close.toFixed(2)),
-            changePercent: u?.changePercent ?? item.changePercent ?? 0,
+            changePercent: effectiveChgPct,
             volume,
             rvol: Number(rvolVal.toFixed(2)),
             timeframe: scanInterval,
@@ -6879,8 +6980,8 @@ async function scanDarvasEma(targetEma = 10, scope = 'current', stockList = [], 
             mcOver2000Cr: Boolean(isOver2000),
             ema10: Number(ema10.toFixed(2)),
             ema20: Number(ema20.toFixed(2)),
-            ema50: u?.ema50 ? Number(Number(u.ema50).toFixed(2)) : (item.ema50 ? Number(Number(item.ema50).toFixed(2)) : null),
-            ema150: u?.ema150 ? Number(Number(u.ema150).toFixed(2)) : (item.ema150 ? Number(Number(item.ema150).toFixed(2)) : null),
+            ema50: effectiveEma50,
+            ema150: effectiveEma150,
             darvasGreen: Number(darvasGreen.toFixed(2)),
             darvasBottom: !isNaN(darvasBottom) && darvasBottom > 0 ? Number(darvasBottom.toFixed(2)) : null,
             scanMode: 'channel',
@@ -7583,22 +7684,24 @@ async function scanDarvasW(stageFilter = 'all', scope = 'universe', stockList = 
     const u = universeMap.get(symKey) || universeMap.get((item.symbol || '').toUpperCase().trim());
     if (!u) continue;
 
-    // Check if live chart history cache is populated with verified candle EMA & Darvas metrics
+    const liveOv = getLiveStockOverlay(u, symKey);
+
+    // Prefer fresh live RAM overlay during market hours; fall back to cachedHist / EOD baseline
     const cachedHist = historyCache.get(`${symKey}_1y_1d`)?.data 
       || historyCache.get(`${symKey}_2y_1d`)?.data
       || historyCache.get(`${symKey}_1y_1wk`)?.data;
 
-    const close = Number(cachedHist?.ltp || u.price || u.ltp || item.close || item.ltp || 0);
+    const close = Number(liveOv.isLive ? liveOv.close : (cachedHist?.ltp || liveOv.close || item.close || item.ltp || 0));
     const weeklyTop = Number(cachedHist?.latestDarvasTopWeekly || u.darvasGreen_weekly || 0);
     const weeklyBottom = Number(cachedHist?.latestDarvasBottomWeekly || u.darvasBottom_weekly || 0);
-    const ema10 = Number((typeof cachedHist?.latestEMA10 === 'number') ? cachedHist.latestEMA10 : (u.ema10 || 0));
-    const ema20 = Number((typeof cachedHist?.latestEMA20 === 'number') ? cachedHist.latestEMA20 : (u.ema20 || 0));
-    const ema50 = Number((typeof cachedHist?.latestEMA50 === 'number') ? cachedHist.latestEMA50 : (u.ema50 || 0));
-    const ema200 = Number((typeof cachedHist?.latestEMA200 === 'number') ? cachedHist.latestEMA200 : (u.ema200 || 0));
+    const ema10 = Number(liveOv.isLive ? liveOv.ema10 : ((typeof cachedHist?.latestEMA10 === 'number') ? cachedHist.latestEMA10 : (u.ema10 || 0)));
+    const ema20 = Number(liveOv.isLive ? liveOv.ema20 : ((typeof cachedHist?.latestEMA20 === 'number') ? cachedHist.latestEMA20 : (u.ema20 || 0)));
+    const ema50 = Number(liveOv.isLive && liveOv.ema50 != null ? liveOv.ema50 : ((typeof cachedHist?.latestEMA50 === 'number') ? cachedHist.latestEMA50 : (u.ema50 || 0)));
+    const ema200 = Number(liveOv.isLive && liveOv.ema200 != null ? liveOv.ema200 : ((typeof cachedHist?.latestEMA200 === 'number') ? cachedHist.latestEMA200 : (u.ema200 || 0)));
     const prevClose = Number(cachedHist ? (cachedHist.candles?.slice(-2)[0]?.close || close) : (u.prevClose || close));
-    const dayLow = Number(cachedHist ? (cachedHist.candles?.slice(-1)[0]?.low || close) : (u.dayLow || close));
-    const dayHigh = Number(cachedHist ? (cachedHist.candles?.slice(-1)[0]?.high || close) : (u.dayHigh || close));
-    const rvol = typeof u.rvol === 'number' ? Number(u.rvol.toFixed(2)) : 1.0;
+    const dayLow = Number(liveOv.isLive ? liveOv.dayLow : (cachedHist ? (cachedHist.candles?.slice(-1)[0]?.low || close) : (u.dayLow || close)));
+    const dayHigh = Number(liveOv.isLive ? liveOv.dayHigh : (cachedHist ? (cachedHist.candles?.slice(-1)[0]?.high || close) : (u.dayHigh || close)));
+    const rvol = typeof liveOv.rvol === 'number' ? Number(liveOv.rvol.toFixed(2)) : 1.0;
     const crossedWeeksAgo = (cachedHist && cachedHist.darvasCrossedDaysAgo_weekly !== undefined) ? cachedHist.darvasCrossedDaysAgo_weekly : u.darvasCrossedDaysAgo_weekly;
 
     if (close <= 0 || weeklyTop <= 0 || ema10 <= 0) continue;
@@ -7684,7 +7787,7 @@ async function scanDarvasW(stageFilter = 'all', scope = 'universe', stockList = 
       exchange: u.exchange || item.exchange || 'NSE',
       close: Number(close.toFixed(2)),
       ltp: Number(close.toFixed(2)),
-      changePercent: u.changePercent ?? item.changePercent ?? 0,
+      changePercent: liveOv.isLive ? liveOv.changePercent : (u.changePercent ?? item.changePercent ?? 0),
       stage,
       stageCode,
       stageLabel,
@@ -7698,7 +7801,7 @@ async function scanDarvasW(stageFilter = 'all', scope = 'universe', stockList = 
       weeklyTop: Number(weeklyTop.toFixed(2)),
       weeklyBottom: !isNaN(weeklyBottom) && weeklyBottom > 0 ? Number(weeklyBottom.toFixed(2)) : null,
       rvol,
-      volume: Number(u.volume || item.volume || 0),
+      volume: Number(liveOv.isLive ? liveOv.volume : (u.volume || item.volume || 0)),
       high52w: high52w > 0 ? Number(high52w.toFixed(2)) : Number(close.toFixed(2)),
       pctFrom52wHigh,
       stopLoss,
@@ -9479,6 +9582,7 @@ async function fetchBatchQuotes(symbols, forceRefresh = false) {
                     fiftyTwoWeekHigh,
                     fiftyTwoWeekLow,
                     marketCap: q.marketCap ? Number((q.marketCap / 1e7).toFixed(2)) : undefined,
+                    marketTime: q.regularMarketTime || null,
                     exchange: returnedSym.endsWith('.BO') ? 'BSE' : 'NSE'
                   };
                   quotesCache.set(origSym, { timestamp: now, data: quote });
@@ -10114,6 +10218,10 @@ function computeDailyMarketBreadthRecord(targetDate = null) {
     ? Number((up45pct / down45pct).toFixed(2))
     : (up45pct > 0 ? Number(up45pct.toFixed(2)) : 0);
 
+  const ratio52w = low52wCount > 0
+    ? Number((high52wCount / low52wCount).toFixed(2))
+    : (high52wCount > 0 ? Number(high52wCount.toFixed(2)) : 0);
+
   return {
     date: dateStr,
     day: dayName,
@@ -10123,6 +10231,7 @@ function computeDailyMarketBreadthRecord(targetDate = null) {
     down45pct,
     high52wCount,
     low52wCount,
+    ratio52w,
     ratio45,
     universe_pctAbove10: Number(((uAbove10 / uTot10) * 100).toFixed(1)),
     universe_pctAbove20: Number(((uAbove20 / uTot20) * 100).toFixed(1)),
@@ -14770,6 +14879,74 @@ async function verifyAndCatchUpLatestEOD() {
   }
 }
 
+// =============================================================
+// 15-MINUTE RAM-ONLY LIVE MARKET QUOTE REFRESHER (0 MongoDB Writes)
+// =============================================================
+const LIVE_RAM_REFRESH_INTERVAL_MS = 15 * 60 * 1000; // 15 minutes
+let isLiveRamRefreshRunning = false;
+
+async function refreshAllUniverseLiveQuotesInRam() {
+  if (isLiveRamRefreshRunning) return;
+  if (!isNSETradingSessionActive()) return;
+  isLiveRamRefreshRunning = true;
+  const startedAt = Date.now();
+  try {
+    const universe = getUniverseStocks();
+    const symbols = universe
+      .map(u => String(u?.symbol || '').toUpperCase().trim())
+      .filter(Boolean);
+    if (symbols.length === 0) return;
+
+    const batchQuotes = await fetchBatchQuotes(symbols, true);
+    const now = Date.now();
+    let updated = 0;
+
+    for (const q of batchQuotes) {
+      if (!q || !q.symbol || !q.ltp) continue;
+      const sym = String(q.symbol).toUpperCase().trim();
+      const formatted = {
+        symbol: sym,
+        price: q.ltp,
+        open: q.open != null ? q.open : undefined,
+        changePercent: q.changePercent || 0,
+        prevClose: q.prevClose || Number((q.ltp / (1 + (q.changePercent || 0) / 100)).toFixed(2)),
+        volume: q.volume || 0,
+        dayHigh: q.dayHigh || q.ltp,
+        dayLow: q.dayLow || q.ltp,
+        fiftyTwoWeekHigh: q.fiftyTwoWeekHigh,
+        fiftyTwoWeekLow: q.fiftyTwoWeekLow,
+        marketCap: q.marketCap,
+        marketTime: q.marketTime || null,
+        exchange: q.exchange || 'NSE',
+        source: 'ram_15m',
+        timestamp: now
+      };
+      LIVE_QUOTES_CACHE.data[sym] = formatted;
+      updateLiveDailyCandle(sym, formatted);
+      updated++;
+    }
+    LIVE_QUOTES_CACHE.lastUpdated = now;
+    const elapsedSec = ((Date.now() - startedAt) / 1000).toFixed(1);
+    console.log(`[LIVE-RAM] Refreshed ${updated}/${symbols.length} quotes in RAM in ${elapsedSec}s (0 DB writes).`);
+  } catch (err) {
+    console.warn('[LIVE-RAM] Refresh error:', err.message);
+  } finally {
+    isLiveRamRefreshRunning = false;
+  }
+}
+
+function scheduleLiveMarketRamRefresh() {
+  console.log('[LIVE-RAM] Initialized 15-min RAM-only live quote refresher (active during NSE hours only, 0 DB writes).');
+  if (isNSETradingSessionActive()) {
+    setTimeout(() => refreshAllUniverseLiveQuotesInRam(), 6000);
+  }
+  setInterval(() => {
+    if (isNSETradingSessionActive()) {
+      refreshAllUniverseLiveQuotesInRam();
+    }
+  }, LIVE_RAM_REFRESH_INTERVAL_MS);
+}
+
 function scheduleDailyEodSync() {
   console.log(`[EOD-SYNC] Initialized Automated Daily EOD Baseline Scheduler (Active when market is off / 4:30 PM daily).`);
   
@@ -14917,6 +15094,7 @@ async function startServer() {
   console.log(`🗄️ Database: ${MONGO_CONFIG.isConnected ? '🟢 MongoDB Atlas (Persistent)' : '📁 Local JSON Files (Fallback)'}`);
   startMutualFundDealsPoller();
   scheduleDailyEodSync();
+  scheduleLiveMarketRamRefresh();
   setTimeout(() => verifyAndCatchUpLatestEOD(), 3000);
   setTimeout(() => backfillUniverseEmaCrossesFromOhlcv(), 4000);
   setTimeout(() => warmUpTopStocksTechnicalCache(300), 5000);
