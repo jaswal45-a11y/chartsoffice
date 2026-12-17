@@ -95,6 +95,7 @@
       <a href="/" class="nav-btn">Home</a>
       <a href="/screener" class="nav-btn active">Charts</a>
       <a id="btn-nav-analytics" href="/analytics" target="_blank" rel="noopener noreferrer" class="nav-btn">Analytics ↗</a>
+      <a id="btn-nav-rs" href="/rs" target="_blank" rel="noopener noreferrer" class="nav-btn">RS ↗</a>
       <a id="btn-nav-fno" href="/fno" target="_blank" rel="noopener noreferrer" class="nav-btn hidden">F&O ↗</a>
     </div>
 
@@ -609,6 +610,12 @@
                   <th class="py-2.5 px-2 text-right cursor-pointer hover:text-amber-300 text-amber-400 font-bold transition-colors" data-wlsort="rvol" title="Relative Volume (RVOL): Current Volume vs 20-Day Average Volume (e.g. 2.0x = 2x average volume). Click to sort.">
                     <div class="flex items-center justify-end gap-1">
                       <span>RVOL</span>
+                      <i data-lucide="arrow-up-down" class="w-3 h-3 opacity-60"></i>
+                    </div>
+                  </th>
+                  <th class="py-2.5 px-2 text-right cursor-pointer hover:text-slate-200 transition-colors" data-wlsort="pctFrom52wHigh" title="Sort by Distance from 52-Week High (%)">
+                    <div class="flex items-center justify-end gap-1">
+                      <span>52WH</span>
                       <i data-lucide="arrow-up-down" class="w-3 h-3 opacity-60"></i>
                     </div>
                   </th>
@@ -3977,7 +3984,7 @@
   <!-- Client-Side Progressive Candle IndexedDB Cache -->
   <script src="candle-cache.js?v=1.0.2"></script>
   <!-- Application Script -->
-  <script src="app.js?v=3.6.9"></script>
+  <script src="app.js?v=3.7.3"></script>
   <!-- Sticky Synchronized Notes Script -->
   <script src="notes.js?v=3.1.0"></script>
   <!-- Mutual Fund Deals Script -->

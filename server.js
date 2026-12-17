@@ -10,6 +10,7 @@ const path = require('node:path');
 const url = require('node:url');
 const crypto = require('node:crypto');
 const dns = require('node:dns');
+const rsIntel = require('./rs_intelligence');
 
 // Configure reliable DNS servers for MongoDB Atlas SRV lookups across all environments
 try {
@@ -972,6 +973,12 @@ async function getOrFetchLiveQuotes(symbols) {
         } else if (typeof u.rvol === 'number') {
           q.rvol = u.rvol;
         }
+        const price = Number(q.price || q.ltp || u.price || u.ltp || 0);
+        const raw52wHigh = Number(q.fiftyTwoWeekHigh || u.fiftyTwoWeekHigh || u.high52w || 0);
+        const dHigh = Number(q.dayHigh || u.dayHigh || 0);
+        const high52w = Math.max(price, dHigh, raw52wHigh);
+        q.high52w = high52w > 0 ? Number(high52w.toFixed(2)) : (price > 0 ? Number(price.toFixed(2)) : 0);
+        q.pctFrom52wHigh = q.high52w > 0 && price > 0 ? Math.min(0, Number((((price - q.high52w) / q.high52w) * 100).toFixed(2))) : null;
       }
       if (q.rvol === undefined) q.rvol = 1.0;
     });
@@ -8647,11 +8654,22 @@ async function syncHveFromChartink() {
     if (!sym) continue;
     const prev = hveMap.get(sym);
     if (!prev) addedCount++;
+    const seenSet = new Set(Array.isArray(prev?.seenDates) ? prev.seenDates : (prev?.addedDate ? [prev.addedDate] : []));
+    seenSet.add(tradingDate);
+    const seenDates = Array.from(seenSet).sort();
+    const repeatCount = Math.max(Number(prev?.repeatCount || 1), seenDates.length);
+    const latestDate = [prev?.addedDate, prev?.lastSeenDate, tradingDate]
+      .filter(Boolean)
+      .sort()
+      .pop() || tradingDate;
+
     hveMap.set(sym, {
       symbol: sym,
       name: st.name || prev?.name || sym,
-      addedDate: prev?.addedDate || tradingDate,
-      lastSeenDate: tradingDate,
+      addedDate: latestDate,
+      lastSeenDate: latestDate,
+      seenDates,
+      repeatCount,
       close: Number(st.close || prev?.close || 0),
       changePercent: Number(st.changePercent ?? prev?.changePercent ?? 0),
       volume: Number(st.volume || prev?.volume || 0),
@@ -8711,6 +8729,7 @@ async function getEnrichedHveResults() {
       changePercent: Number(changePercent.toFixed(2)),
       addedDate: rec.addedDate || '--',
       lastSeenDate: rec.lastSeenDate || rec.addedDate || '--',
+      repeatCount: Number(rec.repeatCount || (Array.isArray(rec.seenDates) ? rec.seenDates.length : 1)) || 1,
       rvol: typeof u?.rvol === 'number' ? Number(u.rvol.toFixed(2)) : 1.0,
       high52w: high52w > 0 ? Number(high52w.toFixed(2)) : Number(close.toFixed(2)),
       pctFrom52wHigh,
@@ -12420,9 +12439,122 @@ const server = http.createServer(async (req, res) => {
 
         const parsedUrl = new URL(req.url, 'http://localhost');
         const forceRefresh = parsedUrl.searchParams.get('fresh') === '1' || parsedUrl.searchParams.get('force') === '1';
+        const isMarketOpen = isNSETradingSessionActive();
 
-        const symbols = (wl.stocks || []).map(s => s.symbol);
-        const quotes = await fetchBatchQuotes(symbols, forceRefresh);
+        const universe = getUniverseStocks();
+        const universeMap = new Map();
+        for (const u of universe) {
+          if (u && u.symbol) {
+            const k = u.symbol.toUpperCase().trim();
+            universeMap.set(k, u);
+            universeMap.set(k.replace(/\.(NS|BO)$/, ''), u);
+          }
+        }
+
+        const quotes = [];
+        const needYahoo = [];
+
+        if (forceRefresh) {
+          needYahoo.push(...(wl.stocks || []).map(s => s.symbol));
+        } else if (!isMarketOpen) {
+          // Market closed: serve directly from EOD-synced Master Universe (<1ms, 0 Yahoo calls)
+          for (const s of (wl.stocks || [])) {
+            const symKey = String(s.symbol || '').toUpperCase().trim().replace(/\.(NS|BO)$/, '');
+            const u = universeMap.get(symKey) || universeMap.get(String(s.symbol || '').toUpperCase().trim());
+            if (u && Number(u.price || u.ltp || 0) > 0) {
+              const ltp = Number(u.price || u.ltp || 0);
+              const high52w = Math.max(ltp, Number(u.dayHigh || 0), Number(u.fiftyTwoWeekHigh || u.high52w || 0));
+              quotes.push({
+                symbol: s.symbol,
+                ltp: Number(ltp.toFixed(2)),
+                changePercent: u.changePercent ?? 0,
+                volume: Number(u.volume || 0),
+                rvol: typeof u.rvol === 'number' ? Number(u.rvol.toFixed(2)) : 1.0,
+                high52w: high52w > 0 ? Number(high52w.toFixed(2)) : 0,
+                pctFrom52wHigh: high52w > 0 && ltp > 0 ? Math.min(0, Number((((ltp - high52w) / high52w) * 100).toFixed(2))) : null,
+                source: 'master_universe'
+              });
+            } else if (s.symbol) {
+              needYahoo.push(s.symbol);
+            }
+          }
+        } else {
+          // Market open: serve from 15-min RAM cache + Master Universe overlay; only fetch missing symbols
+          for (const s of (wl.stocks || [])) {
+            const symKey = String(s.symbol || '').toUpperCase().trim().replace(/\.(NS|BO)$/, '');
+            const lq = LIVE_QUOTES_CACHE.data[symKey];
+            const u = universeMap.get(symKey) || universeMap.get(String(s.symbol || '').toUpperCase().trim());
+            if (lq && Number(lq.price || 0) > 0) {
+              const ltp = Number(lq.price);
+              const vol = Number(lq.volume || u?.volume || 0);
+              const dHigh = Number(lq.dayHigh || u?.dayHigh || 0);
+              const raw52wHigh = Number(lq.fiftyTwoWeekHigh || u?.fiftyTwoWeekHigh || u?.high52w || 0);
+              const high52w = Math.max(ltp, dHigh, raw52wHigh);
+              const rvol = (u && typeof u.avgVolume20 === 'number' && u.avgVolume20 > 0 && vol > 0)
+                ? Number((vol / u.avgVolume20).toFixed(2))
+                : (u && typeof u.rvol === 'number' ? Number(u.rvol.toFixed(2)) : 1.0);
+              quotes.push({
+                symbol: s.symbol,
+                ltp: Number(ltp.toFixed(2)),
+                changePercent: lq.changePercent ?? u?.changePercent ?? 0,
+                volume: vol,
+                rvol,
+                high52w: high52w > 0 ? Number(high52w.toFixed(2)) : 0,
+                pctFrom52wHigh: high52w > 0 && ltp > 0 ? Math.min(0, Number((((ltp - high52w) / high52w) * 100).toFixed(2))) : null,
+                source: 'ram_cache'
+              });
+            } else if (s.symbol) {
+              needYahoo.push(s.symbol);
+            }
+          }
+        }
+
+        if (needYahoo.length > 0) {
+          const fetched = await fetchBatchQuotes(needYahoo, forceRefresh);
+          const fetchedBySym = new Map();
+          for (const q of fetched) {
+            if (!q || !q.symbol) continue;
+            const symKey = String(q.symbol).toUpperCase().trim().replace(/\.(NS|BO)$/, '');
+            const u = universeMap.get(symKey) || universeMap.get(String(q.symbol).toUpperCase().trim());
+            const ltp = Number(q.ltp || q.price || u?.price || u?.ltp || 0);
+            const dHigh = Number(q.dayHigh || u?.dayHigh || 0);
+            const raw52wHigh = Number(q.fiftyTwoWeekHigh || u?.fiftyTwoWeekHigh || u?.high52w || 0);
+            const high52w = Math.max(ltp, dHigh, raw52wHigh);
+            q.high52w = high52w > 0 ? Number(high52w.toFixed(2)) : (ltp > 0 ? Number(ltp.toFixed(2)) : 0);
+            q.pctFrom52wHigh = q.high52w > 0 && ltp > 0
+              ? Math.min(0, Number((((ltp - q.high52w) / q.high52w) * 100).toFixed(2)))
+              : null;
+            if (u && typeof u.avgVolume20 === 'number' && u.avgVolume20 > 0 && Number(q.volume || 0) > 0) {
+              q.rvol = Number((Number(q.volume) / u.avgVolume20).toFixed(2));
+            } else if (u && typeof u.rvol === 'number') {
+              q.rvol = Number(u.rvol.toFixed(2));
+            } else if (q.rvol === undefined) {
+              q.rvol = 1.0;
+            }
+            quotes.push(q);
+            fetchedBySym.set(symKey, q);
+          }
+          // Fallback from Master Universe for any symbol not returned by Yahoo
+          for (const sym of needYahoo) {
+            const symKey = String(sym || '').toUpperCase().trim().replace(/\.(NS|BO)$/, '');
+            if (!symKey || fetchedBySym.has(symKey)) continue;
+            const u = universeMap.get(symKey);
+            if (u) {
+              const ltp = Number(u.price || u.ltp || 0);
+              const high52w = Math.max(ltp, Number(u.dayHigh || 0), Number(u.fiftyTwoWeekHigh || u.high52w || 0));
+              quotes.push({
+                symbol: sym,
+                ltp: ltp > 0 ? Number(ltp.toFixed(2)) : 0,
+                changePercent: u.changePercent ?? 0,
+                volume: Number(u.volume || 0),
+                rvol: typeof u.rvol === 'number' ? Number(u.rvol.toFixed(2)) : 1.0,
+                high52w: high52w > 0 ? Number(high52w.toFixed(2)) : 0,
+                pctFrom52wHigh: high52w > 0 && ltp > 0 ? Math.min(0, Number((((ltp - high52w) / high52w) * 100).toFixed(2))) : null
+              });
+            }
+          }
+        }
+
         return sendJson(res, 200, { success: true, quotes, watchlist: wl });
       }
 
@@ -12699,6 +12831,38 @@ const server = http.createServer(async (req, res) => {
           screenerResults: results,
           aggregatedStocks
         });
+      }
+
+      // 8. GET /api/rs/intelligence - Complete RS Intelligence Overview
+      if (pathname === '/api/rs/intelligence' && method === 'GET') {
+        try {
+          const payload = await rsIntel.computeRsIntelligenceData(MONGO_CONFIG.db, getUniverseStocks());
+          return sendJson(res, payload.success ? 200 : 500, payload);
+        } catch (err) {
+          return sendJson(res, 500, { success: false, error: err.message });
+        }
+      }
+
+      // 8b. GET /api/rs/sector/:sectorName - Sector Detail View
+      const rsSectorMatch = pathname.match(/^\/api\/rs\/sector\/(.+)$/);
+      if (rsSectorMatch && method === 'GET') {
+        try {
+          const secName = decodeURIComponent(rsSectorMatch[1]);
+          const payload = await rsIntel.computeSectorDetailData(MONGO_CONFIG.db, getUniverseStocks(), secName);
+          return sendJson(res, payload.success ? 200 : 404, payload);
+        } catch (err) {
+          return sendJson(res, 500, { success: false, error: err.message });
+        }
+      }
+
+      // 8c. GET /api/rs/events - Sector RS Event Feed
+      if (pathname === '/api/rs/events' && method === 'GET') {
+        try {
+          const intel = await rsIntel.computeRsIntelligenceData(MONGO_CONFIG.db, getUniverseStocks());
+          return sendJson(res, 200, { success: true, latestDate: intel.latestDate, events: intel.events || [] });
+        } catch (err) {
+          return sendJson(res, 500, { success: false, error: err.message });
+        }
       }
 
       // 8. GET /api/chart-proxy/:symbol - Proxy Chartink stock chart without frame restriction
@@ -13986,6 +14150,7 @@ const server = http.createServer(async (req, res) => {
   if (reqTarget === '/' || reqTarget === '') reqTarget = 'landing.html';
   else if (reqTarget === '/screener' || reqTarget === '/charts' || reqTarget === '/app') reqTarget = 'index.html';
   else if (reqTarget === '/analytics') reqTarget = 'analytics.html';
+  else if (reqTarget === '/rs') reqTarget = 'rs.html';
   else if (reqTarget === '/master-universe' || reqTarget === '/universe') reqTarget = 'master-universe.html';
 
   let filePath = path.join(PUBLIC_DIR, reqTarget);
@@ -14044,6 +14209,17 @@ const server = http.createServer(async (req, res) => {
             'Expires': '0'
           });
           return fs.createReadStream(activityPath).pipe(res);
+        }
+
+        const rsPath = path.join(PUBLIC_DIR, 'rs.html');
+        if ((pathname === '/rs' || pathname.startsWith('/rs/')) && fs.existsSync(rsPath)) {
+          res.writeHead(200, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache',
+            'Expires': '0'
+          });
+          return fs.createReadStream(rsPath).pipe(res);
         }
 
         const indexPath = path.join(PUBLIC_DIR, 'index.html');
@@ -14437,6 +14613,10 @@ async function computeAndPersistSectorRs(tradingDate = null) {
     memorySectorRsMap = nextMap;
 
     console.log(`[SECTOR-RS] ✅ Persisted ${sectorRecords.length} sector aggregates & historical snapshots for ${effectiveTradingDate}.`);
+    // Persist StockRSHistory (60-session retention) + Sector transition events (non-blocking / safe)
+    await rsIntel.persistRsIntelligenceSnapshots(MONGO_CONFIG.db, effectiveTradingDate, universe, sectorRecords).catch(e => {
+      console.warn('[RS-INTEL] Post-EOD snapshot warning:', e.message);
+    });
     return {
       success: true,
       tradingDate: effectiveTradingDate,
@@ -15095,6 +15275,18 @@ async function startServer() {
   startMutualFundDealsPoller();
   scheduleDailyEodSync();
   scheduleLiveMarketRamRefresh();
+  setTimeout(async () => {
+    try {
+      if (MONGO_CONFIG.isConnected && MONGO_CONFIG.db) {
+        const cnt = await MONGO_CONFIG.db.collection('stock_rs_history').countDocuments();
+        if (cnt === 0) {
+          const latestDt = getLastCompletedTradingDateIST();
+          await rsIntel.persistRsIntelligenceSnapshots(MONGO_CONFIG.db, latestDt, getUniverseStocks(), []);
+          console.log(`[RS-INTEL] Seeded initial stock_rs_history baseline for ${latestDt}.`);
+        }
+      }
+    } catch (e) {}
+  }, 5500);
   setTimeout(() => verifyAndCatchUpLatestEOD(), 3000);
   setTimeout(() => backfillUniverseEmaCrossesFromOhlcv(), 4000);
   setTimeout(() => warmUpTopStocksTechnicalCache(300), 5000);

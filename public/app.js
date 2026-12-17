@@ -3284,7 +3284,7 @@ function renderWatchlistStocks() {
   if (!activeWl || !Array.isArray(activeWl.stocks) || activeWl.stocks.length === 0) {
     el.watchlistTbody.innerHTML = `
       <tr>
-        <td colspan="6" class="py-16 text-center text-slate-500">
+        <td colspan="7" class="py-16 text-center text-slate-500">
           <div class="flex flex-col items-center justify-center gap-2">
             <div class="w-10 h-10 rounded-full bg-dark-bg flex items-center justify-center text-slate-600">
               <i data-lucide="star" class="w-5 h-5 text-amber-500/40"></i>
@@ -3338,7 +3338,7 @@ function renderWatchlistStocks() {
     const filterLabel = filterDescs.join(' + ') || 'Filter';
     el.watchlistTbody.innerHTML = `
       <tr>
-        <td colspan="6" class="py-12 text-center text-slate-500">
+        <td colspan="7" class="py-12 text-center text-slate-500">
           <div class="flex flex-col items-center justify-center gap-2">
             <i data-lucide="filter" class="w-6 h-6 text-slate-600"></i>
             <p class="text-xs font-semibold text-slate-300">No stocks match "${filterLabel}"</p>
@@ -3381,6 +3381,10 @@ function renderWatchlistStocks() {
     } else if (sortField === 'rvol') {
       const valA = getStockRvol(a, quoteA);
       const valB = getStockRvol(b, quoteB);
+      return isAsc ? valA - valB : valB - valA;
+    } else if (sortField === 'pctFrom52wHigh') {
+      const valA = typeof quoteA.pctFrom52wHigh === 'number' ? quoteA.pctFrom52wHigh : -999;
+      const valB = typeof quoteB.pctFrom52wHigh === 'number' ? quoteB.pctFrom52wHigh : -999;
       return isAsc ? valA - valB : valB - valA;
     }
 
@@ -3430,6 +3434,14 @@ function renderWatchlistStocks() {
       <td class="py-2.5 px-2 text-right font-mono text-slate-400 text-[11px]">${volStr}</td>
       <td class="py-2.5 px-2 text-right">
         ${formatRvolBadge(stockRvol)}
+      </td>
+      <td class="py-2.5 px-2 text-right font-mono text-[11px]" title="52W High: ${quote.high52w ? fmt.currency(quote.high52w) : '—'}">
+        ${(() => {
+          const p = typeof quote.pctFrom52wHigh === 'number' ? quote.pctFrom52wHigh : null;
+          if (p === null) return '<span class="text-slate-500">—</span>';
+          const cls = p >= -5 ? 'text-emerald-400 font-bold' : (p >= -15 ? 'text-amber-300' : 'text-slate-400');
+          return `<span class="${cls}">${p.toFixed(1)}%</span>`;
+        })()}
       </td>
       <td class="py-2.5 px-1 text-center">
         <button class="btn-remove-wl-stock p-1 rounded hover:bg-rose-500/20 text-slate-500 hover:text-rose-400 transition-colors cursor-pointer" data-symbol="${stock.symbol}" title="Remove from watchlist">
@@ -3758,8 +3770,9 @@ async function refreshWatchlistQuotes(isManual = false) {
       return;
     }
 
-    // 2. Fetch fresh live quotes for all stocks in the active watchlist
-    const res = await fetch(`/api/watchlists/${activeWl.id}/quotes?fresh=1`, {
+    // 2. Fetch watchlist quotes (instant Master Universe when closed, RAM cache when open, Yahoo only on manual Refresh)
+    const freshParam = isManual ? '?fresh=1' : '';
+    const res = await fetch(`/api/watchlists/${activeWl.id}/quotes${freshParam}`, {
       headers: getAuthHeaders()
     });
     const data = await res.json();
@@ -10236,7 +10249,7 @@ function positionMfHeartMarkers() {
       tip.innerHTML = `
         <div class="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-slate-700/80">
           ${titleBadge}
-          <span class="font-mono text-[10px] text-slate-400">${grp.deals[0]?.date || grp.candle.time}</span>
+          <span class="font-mono text-[10px] text-slate-400">${typeof formatDateDMY === 'function' ? formatDateDMY(grp.deals[0]?.isoDate || grp.deals[0]?.date || grp.candle.time) : (grp.deals[0]?.date || grp.candle.time)}</span>
         </div>
         <div class="flex flex-col gap-1.5">
           ${grp.deals.map(d => {
@@ -10845,7 +10858,7 @@ function renderHveTable() {
       <tr class="hve-stock-row hover:bg-sky-500/10 cursor-pointer transition-colors" data-symbol="${m.symbol}">
         <td class="py-2.5 px-3">
           <div class="flex items-center gap-1.5">
-            <span class="font-bold text-slate-100 font-mono">${m.symbol}</span>
+            <span class="font-bold text-slate-100 font-mono">${m.symbol}${Number(m.repeatCount || 1) > 1 ? ` <span class="text-sky-300 font-bold" title="Appeared ${m.repeatCount} times in HVE">*${m.repeatCount}</span>` : ''}</span>
             ${m.fno ? '<span class="px-1 py-0.2 text-[9px] rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 font-mono">F&amp;O</span>' : ''}
           </div>
           <div class="text-[10px] text-slate-400 truncate max-w-[155px]">${m.name || m.symbol}</div>

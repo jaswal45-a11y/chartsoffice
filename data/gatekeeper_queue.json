@@ -1,45 +1,31 @@
 {
   "items": [
     {
-      "symbol": "NIFTY 50",
-      "name": "NIFTY 50",
-      "status": "BLOCKED",
-      "reason": "Blocked structurally (ETF / RE / InvIT / Index / Test rule)",
-      "price": 25894.15,
-      "volume": 0,
-      "sector": "General",
-      "industry": "Diversified",
+      "symbol": "INCRDFIN",
+      "name": "INCRDFIN",
+      "status": "ADDED",
+      "reason": "Verified Equity + Live Quote",
+      "price": 150.7,
+      "volume": 34766813,
+      "sector": "Financial Services",
+      "industry": "Credit Services",
       "source": "Screener Scan",
-      "firstSeenAt": "2026-12-15T06:46:25.771Z",
-      "lastSeenAt": "2026-12-15T06:46:25.771Z",
+      "firstSeenAt": "2026-12-17T04:45:49.847Z",
+      "lastSeenAt": "2026-12-17T04:45:49.847Z",
       "seenCount": 1
     },
     {
-      "symbol": "MONOMARK",
-      "name": "MONOMARK",
+      "symbol": "LALBABA",
+      "name": "LALBABA",
       "status": "ADDED",
       "reason": "Verified Equity + Live Quote",
-      "price": 81.41,
-      "volume": 1683754,
+      "price": 548.5,
+      "volume": 14733380,
       "sector": "Industrials",
-      "industry": "Metal Fabrication",
+      "industry": "Railroads",
       "source": "Screener Scan",
-      "firstSeenAt": "2026-12-14T12:10:50.561Z",
-      "lastSeenAt": "2026-12-14T12:10:50.561Z",
-      "seenCount": 1
-    },
-    {
-      "symbol": "SWARA",
-      "name": "SWARA",
-      "status": "ADDED",
-      "reason": "Verified Equity + Live Quote",
-      "price": 93.62,
-      "volume": 2284446,
-      "sector": "Consumer Defensive",
-      "industry": "Household & Personal Products",
-      "source": "Screener Scan",
-      "firstSeenAt": "2026-12-14T12:09:34.289Z",
-      "lastSeenAt": "2026-12-14T12:09:34.289Z",
+      "firstSeenAt": "2026-12-17T04:45:43.589Z",
+      "lastSeenAt": "2026-12-17T04:45:43.589Z",
       "seenCount": 1
     }
   ],
@@ -1886,6 +1872,7 @@
     "VIJSOLX",
     "VGL",
     "VETO",
-    "VERTOZ"
+    "VERTOZ",
+    "MILESTONE"
   ]
 }

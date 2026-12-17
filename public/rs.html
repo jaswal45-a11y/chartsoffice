@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RS Intelligence · Chartsoffice</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            dark: {
+              bg: '#0b1120',
+              card: '#111827',
+              accent: '#1e293b',
+              border: '#1f2937'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .rs-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .rs-scroll::-webkit-scrollbar-track { background: #0b1120; }
+    .rs-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    .filter-pill.active { background-color: #059669; color: #fff; border-color: #10b981; }
+  </style>
+</head>
+<body class="bg-dark-bg text-slate-100 min-h-screen flex flex-col font-sans">
+  <!-- Top Header -->
+  <header class="border-b border-dark-border bg-dark-card/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3">
+        <a href="/" class="px-2.5 py-1.5 rounded-lg bg-dark-bg border border-dark-border text-xs text-slate-300 hover:text-white hover:border-slate-500 flex items-center gap-1.5 transition-colors">
+          <i data-lucide="home" class="w-3.5 h-3.5 text-teal-400"></i>
+          <span>Home</span>
+        </a>
+        <a href="/screener" class="px-2.5 py-1.5 rounded-lg bg-dark-bg border border-dark-border text-xs text-slate-300 hover:text-white hover:border-slate-500 flex items-center gap-1.5 transition-colors">
+          <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+          <span>Charts</span>
+        </a>
+        <a href="/analytics" class="px-2.5 py-1.5 rounded-lg bg-dark-bg border border-dark-border text-xs text-slate-300 hover:text-white hover:border-slate-500 flex items-center gap-1.5 transition-colors">
+          <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i>
+          <span>Analytics</span>
+        </a>
+        <div class="flex items-center gap-2.5 ml-1">
+          <span class="p-2 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            <i data-lucide="radar" class="w-4 h-4"></i>
+          </span>
+          <div>
+            <h1 class="text-base font-bold text-white tracking-tight leading-tight">RS Intelligence</h1>
+            <p class="text-[11px] text-slate-400">Sector Rotation | Relative Strength | Momentum | Market Leadership</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap text-xs">
+        <span id="rs-session-badge" class="px-2.5 py-1 rounded-lg bg-dark-bg border border-dark-border font-mono text-slate-300">Session: --</span>
+        <span id="rs-history-depth-badge" class="px-2.5 py-1 rounded-lg bg-dark-bg border border-dark-border font-mono text-sky-400">History: --</span>
+        <button id="btn-refresh-rs" onclick="loadRsIntelligence()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold flex items-center gap-1.5 shadow transition-all cursor-pointer">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1440px] w-full mx-auto px-4 py-5 flex flex-col gap-5">
+    <!-- SECTION A: MARKET PULSE -->
+    <section>
+      <div class="flex items-center justify-between mb-2.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <i data-lucide="activity" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span>Section A · Market Pulse</span>
+        </h2>
+        <span class="text-[11px] text-slate-500">Click any sector below to inspect 60-session history &amp; constituents</span>
+      </div>
+      <div id="rs-market-pulse" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+        <!-- Populated by rs.js -->
+      </div>
+    </section>
+
+    <!-- SECTION F: SECTOR RS EVENT FEED -->
+    <section class="bg-dark-card border border-dark-border rounded-2xl p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+            <i data-lucide="bell" class="w-4 h-4 text-sky-400"></i>
+            <span>Sector RS Event Feed</span>
+            <span class="text-slate-400 cursor-help" title="Leading (RS >= 50 and 5D Δ > 0) — Already strong and still rising.&#10;Improving (RS < 50 and 5D Δ > 0) — Still below 50, but recovering over the last 5 sessions.&#10;Weakening (RS >= 50 and 5D Δ < 0) — Still above 50, but losing momentum over the last 5 sessions.&#10;Lagging (RS < 50 and 5D Δ < 0) — Below 50 and still declining.">
+              <i data-lucide="info" class="w-3.5 h-3.5"></i>
+            </span>
+          </h2>
+          <p class="text-[11px] text-slate-400">Genuine EOD crossovers, quadrant shifts &amp; momentum reversals</p>
+        </div>
+        <span id="rs-events-count" class="px-2 py-0.5 rounded bg-dark-bg border border-dark-border text-[11px] font-mono text-sky-400">0</span>
+      </div>
+
+      <div id="rs-events-feed" class="max-h-[260px] overflow-y-auto rs-scroll grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 pr-1">
+        <!-- Populated by rs.js -->
+      </div>
+    </section>
+
+    <!-- SECTION C: SECTOR RS LEADERBOARD -->
+    <section class="bg-dark-card border border-dark-border rounded-2xl p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+            <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
+            <span>Sector RS Leaderboard &amp; Live Interpretation</span>
+          </h2>
+          <p class="text-[11px] text-slate-400">Sorted by Monthly Δ (or Weekly/Daily Δ when &lt; 22 sessions exist) · Click any row for Sector Detail</p>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <input id="rs-leaderboard-search" type="text" oninput="renderLeaderboard()" placeholder="Search sector..." class="px-2.5 py-1.5 w-44 bg-dark-bg border border-dark-border rounded-lg text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          <div id="rs-leaderboard-filters" class="flex items-center gap-1.5 flex-wrap text-xs">
+            <button type="button" data-filter="all" onclick="setLeaderboardFilter('all')" class="filter-pill active px-2.5 py-1 rounded-lg border border-dark-border bg-dark-bg text-slate-300 hover:text-white cursor-pointer">All</button>
+            <button type="button" data-filter="improving" onclick="setLeaderboardFilter('improving')" class="filter-pill px-2.5 py-1 rounded-lg border border-dark-border bg-dark-bg text-slate-300 hover:text-white cursor-pointer">Improving</button>
+            <button type="button" data-filter="declining" onclick="setLeaderboardFilter('declining')" class="filter-pill px-2.5 py-1 rounded-lg border border-dark-border bg-dark-bg text-slate-300 hover:text-white cursor-pointer">Declining</button>
+            <button type="button" data-filter="leading" onclick="setLeaderboardFilter('leading')" class="filter-pill px-2.5 py-1 rounded-lg border border-dark-border bg-dark-bg text-slate-300 hover:text-white cursor-pointer">Leading</button>
+            <button type="button" data-filter="accelerating" onclick="setLeaderboardFilter('accelerating')" class="filter-pill px-2.5 py-1 rounded-lg border border-dark-border bg-dark-bg text-slate-300 hover:text-white cursor-pointer">Accelerating</button>
+            <button type="button" data-filter="weakening" onclick="setLeaderboardFilter('weakening')" class="filter-pill px-2.5 py-1 rounded-lg border border-dark-border bg-dark-bg text-slate-300 hover:text-white cursor-pointer">Weakening</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-[540px] rs-scroll border border-dark-border rounded-xl">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="bg-dark-bg sticky top-0 z-10 text-[10px] uppercase tracking-wider text-slate-400 border-b border-dark-border">
+            <tr>
+              <th class="py-2.5 px-3 cursor-pointer hover:text-white" onclick="sortLeaderboard('sectorName')">Sector ⇅</th>
+              <th class="py-2.5 px-2 text-right cursor-pointer hover:text-white" onclick="sortLeaderboard('currentRS')" title="Existing Sector Strength Score (0.50*AvgRS + 0.30*Breadth80 + 0.20*MedianRS)">Current RS ⇅</th>
+              <th class="py-2.5 px-2 text-right cursor-pointer hover:text-white" onclick="sortLeaderboard('dailyDelta')" title="Current RS minus previous trading session RS">Daily Δ ⇅</th>
+              <th class="py-2.5 px-2 text-right cursor-pointer hover:text-white" onclick="sortLeaderboard('weeklyDelta')" title="Current RS minus RS 5 trading sessions earlier">Weekly Δ ⇅</th>
+              <th class="py-2.5 px-2 text-right cursor-pointer hover:text-white" onclick="sortLeaderboard('monthlyDelta')" title="Current RS minus RS 21 trading sessions earlier">Monthly Δ ⇅</th>
+              <th class="py-2.5 px-2 text-right cursor-pointer hover:text-white" onclick="sortLeaderboard('acceleration')" title="Latest 5D Change minus Previous 5D Change">5D Accel ⇅</th>
+              <th class="py-2.5 px-2 text-right cursor-pointer hover:text-white" onclick="sortLeaderboard('participation')" title="Percentage of eligible constituent stocks with positive RS change">Part % ⇅</th>
+              <th class="py-2.5 px-3 cursor-help" title="Leading (RS >= 50 and 5D Δ > 0) — Already strong and still rising.&#10;Improving (RS < 50 and 5D Δ > 0) — Still below 50, but recovering over the last 5 sessions.&#10;Weakening (RS >= 50 and 5D Δ < 0) — Still above 50, but losing momentum over the last 5 sessions.&#10;Lagging (RS < 50 and 5D Δ < 0) — Below 50 and still declining.">Quadrant &amp; Interpretation ⓘ</th>
+            </tr>
+          </thead>
+          <tbody id="rs-leaderboard-tbody" class="divide-y divide-dark-border/40">
+            <!-- Populated by rs.js -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION D & E: ACCELERATION/DECELERATION + CONSTITUENT PARTICIPATION -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+      <!-- Section D: Acceleration / Deceleration -->
+      <div class="xl:col-span-6 bg-dark-card border border-dark-border rounded-2xl p-4 flex flex-col gap-3">
+        <div>
+          <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+            <i data-lucide="gauge" class="w-4 h-4 text-emerald-400"></i>
+            <span>RS Acceleration &amp; Deceleration</span>
+            <span class="text-slate-400 cursor-help" title="RS Acceleration = (Current RS - RS 5d ago) - (RS 5d ago - RS 10d ago). Requires at least 11 trading sessions.">
+              <i data-lucide="info" class="w-3.5 h-3.5"></i>
+            </span>
+          </h2>
+          <p class="text-[11px] text-slate-400">Detects whether 5-session RS momentum is strengthening or slowing</p>
+        </div>
+        <div id="rs-accel-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Populated by rs.js -->
+        </div>
+      </div>
+
+      <!-- Section E: Constituent Participation / Sector Breadth -->
+      <div class="xl:col-span-6 bg-dark-card border border-dark-border rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+              <i data-lucide="users" class="w-4 h-4 text-sky-400"></i>
+              <span>Constituent Participation / Sector Breadth</span>
+            </h2>
+            <p class="text-[11px] text-slate-400">70–100% Broad · 50–69% Moderate · 30–49% Weak · &lt;30% Poor (excludes missing stock history)</p>
+          </div>
+          <select id="rs-breadth-basis" onchange="renderParticipationPanel()" class="px-2 py-1 bg-dark-bg border border-dark-border rounded-lg text-xs text-slate-200 cursor-pointer">
+            <option value="weekly">5-Session Breadth</option>
+            <option value="daily">Daily Breadth</option>
+          </select>
+        </div>
+        <div id="rs-participation-list" class="max-h-[420px] overflow-y-auto rs-scroll flex flex-col gap-2.5 pr-1">
+          <!-- Populated by rs.js -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SECTION G, H, I: SECTOR DETAIL MODAL / DRAWER -->
+  <div id="rs-sector-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-6xl max-h-[92vh] bg-dark-card border border-dark-border rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-3.5 border-b border-dark-border flex items-center justify-between gap-3 bg-dark-bg/80">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h3 id="modal-sector-title" class="text-base font-bold text-white">Sector</h3>
+          <span id="modal-sector-quadrant" class="px-2 py-0.5 rounded text-[11px] font-bold border">--</span>
+          <span id="modal-sector-rs" class="px-2 py-0.5 rounded bg-dark-card border border-dark-border font-mono text-xs text-emerald-400">RS --</span>
+        </div>
+        <button type="button" onclick="closeSectorModal()" class="p-1.5 rounded-lg bg-dark-card border border-dark-border text-slate-400 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="modal-sector-body" class="flex-1 overflow-y-auto rs-scroll p-5 flex flex-col gap-5">
+        <!-- Populated dynamically by rs.js -->
+      </div>
+    </div>
+  </div>
+
+  <script src="rs.js?v=1.0.3"></script>
+</body>
+</html>
