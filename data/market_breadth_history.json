@@ -1,5 +1,25 @@
 [
   {
+    "date": "2026-12-18",
+    "advances": 849,
+    "day": "Fri",
+    "declines": 976,
+    "down45pct": 36,
+    "high52wCount": 123,
+    "low52wCount": 195,
+    "ms400_pctAbove10": 45,
+    "ms400_pctAbove150": 43.8,
+    "ms400_pctAbove20": 44.5,
+    "ms400_pctAbove50": 46.8,
+    "ratio45": 2.08,
+    "ratio52w": 0.63,
+    "universe_pctAbove10": 37.7,
+    "universe_pctAbove150": 39.4,
+    "universe_pctAbove20": 36.9,
+    "universe_pctAbove50": 37.5,
+    "up45pct": 75
+  },
+  {
     "date": "2026-12-17",
     "advances": 876,
     "day": "Thu",

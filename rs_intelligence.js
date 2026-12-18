@@ -8,7 +8,7 @@
 
 const STOCK_RS_HISTORY_COL = 'stock_rs_history';
 const SECTOR_RS_EVENTS_COL = 'sector_rs_events';
-const MAX_INTELLIGENCE_SESSIONS = 60;
+const MAX_INTELLIGENCE_SESSIONS = 70; // Supports 1D, 1W (5d), 1M (21d), and 3M (63d)
 
 let rsIntelIndexesEnsured = false;
 let cachedRsIntelligence = null;
@@ -79,115 +79,64 @@ function generateSectorInterpretation(metrics) {
     dailyParticipationPct
   } = metrics;
 
+  const hasDaily = typeof dailyDelta === 'number';
   const hasWeekly = typeof weeklyDelta === 'number';
   const hasMonthly = typeof monthlyDelta === 'number';
-  const hasAccel = typeof acceleration === 'number';
-  const partPct = typeof weeklyParticipationPct === 'number' ? weeklyParticipationPct : dailyParticipationPct;
-  const hasPart = typeof partPct === 'number';
 
-  if (!hasWeekly && typeof dailyDelta !== 'number') {
+  if (!hasDaily && !hasWeekly && !hasMonthly) {
     return {
       label: 'Insufficient Data',
       tone: 'grey',
-      text: `${sectorName} has only 1 trading session recorded so far. Additional EOD sessions are needed for momentum analysis.`,
-      why: 'Insufficient Data: At least 2 sessions needed for Daily Δ and 6 sessions for 5-session momentum.'
+      text: 'Additional EOD sessions are needed to evaluate 1D, 1W, and 1M momentum.',
+      why: 'Insufficient Data: At least 2 sessions needed for 1D Δ.'
     };
   }
 
-  // Use weeklyDelta when available, otherwise fall back to dailyDelta for directional cues
-  const dirDelta = hasWeekly ? weeklyDelta : dailyDelta;
-  const dirLabel = hasWeekly ? 'weekly' : 'daily';
-
-  // High RS + Low participation check
-  if (currentRS >= 65 && hasPart && partPct < 40 && dirDelta > 0) {
-    return {
-      label: 'Narrow Leadership',
-      tone: 'amber',
-      text: `Sector RS is strong (${currentRS.toFixed(1)}), but only ${partPct.toFixed(0)}% of constituents are improving. Leadership may be concentrated in a few stocks.`,
-      why: `Narrow Leadership: Current RS >= 65 while constituent participation (${partPct.toFixed(0)}%) is below 40%.`
-    };
+  // Evaluate complete 3-period combination (1D, 1W, 1M) when all 3 are available
+  if (hasDaily && hasWeekly && hasMonthly) {
+    if (dailyDelta > 0 && weeklyDelta > 0 && monthlyDelta > 0) {
+      return { label: 'Strong', tone: 'dark-green', text: 'Strong and consistently improving.', why: '1D Δ > 0, 1W Δ > 0, and 1M Δ > 0.' };
+    }
+    if (dailyDelta < 0 && weeklyDelta < 0 && monthlyDelta < 0) {
+      return { label: 'Weakening', tone: 'red', text: 'Consistently weakening.', why: '1D Δ < 0, 1W Δ < 0, and 1M Δ < 0.' };
+    }
+    if (dailyDelta < 0 && weeklyDelta > 0 && monthlyDelta > 0) {
+      return { label: 'Pullback', tone: 'amber', text: 'Longer-term strength remains, but recent momentum has weakened.', why: '1W Δ > 0 and 1M Δ > 0, but 1D Δ < 0.' };
+    }
+    if (weeklyDelta < 0 && monthlyDelta > 0) {
+      return { label: 'Softening', tone: 'amber', text: 'Short-term weakness within a stronger monthly trend.', why: '1W Δ < 0 while 1M Δ > 0.' };
+    }
+    if (weeklyDelta > 0 && monthlyDelta < 0) {
+      return { label: 'Recovering', tone: 'light-green', text: 'Short-term recovery, but monthly weakness remains.', why: '1W Δ > 0 while 1M Δ < 0.' };
+    }
+    return { label: 'Mixed', tone: 'blue', text: 'Mixed signals across 1D, 1W, and 1M periods.', why: 'Conflicting or flat signals across 1D, 1W, and 1M.' };
   }
 
-  // High RS + High participation + Positive momentum
-  if (currentRS >= 60 && dirDelta > 0 && hasPart && partPct >= 70 && (!hasMonthly || monthlyDelta >= 0)) {
-    return {
-      label: 'Broad-Based Strength',
-      tone: 'dark-green',
-      text: `Strong RS (${currentRS.toFixed(1)}) with ${partPct.toFixed(0)}% of ${sectorName} constituents improving. Leadership is broad-based and intact.`,
-      why: `Broad-Based Strength: RS >= 60, ${dirLabel} momentum positive (+${dirDelta.toFixed(2)}), and participation >= 70%.`
-    };
+  // When 1M Δ is still N/A (<22 sessions), evaluate 1D + 1W combination honestly
+  if (hasDaily && hasWeekly) {
+    if (dailyDelta > 0 && weeklyDelta > 0) {
+      return { label: 'Improving', tone: 'dark-green', text: 'Improving across 1D and 1W (1M history still accumulating).', why: '1D Δ > 0 and 1W Δ > 0 (1M Δ N/A).' };
+    }
+    if (dailyDelta < 0 && weeklyDelta < 0) {
+      return { label: 'Weakening', tone: 'red', text: 'Weakening across 1D and 1W (1M history still accumulating).', why: '1D Δ < 0 and 1W Δ < 0 (1M Δ N/A).' };
+    }
+    if (dailyDelta < 0 && weeklyDelta > 0) {
+      return { label: 'Pullback', tone: 'amber', text: 'Weekly RS is positive, but latest daily session softened.', why: '1W Δ > 0 while 1D Δ < 0 (1M Δ N/A).' };
+    }
+    if (dailyDelta > 0 && weeklyDelta < 0) {
+      return { label: 'Recovering', tone: 'light-green', text: 'Daily RS ticked up, though 1W trend remains negative.', why: '1D Δ > 0 while 1W Δ < 0 (1M Δ N/A).' };
+    }
+    return { label: 'Mixed', tone: 'blue', text: 'Mixed 1D and 1W signals (1M history still accumulating).', why: 'Conflicting or flat 1D and 1W signals.' };
   }
 
-  // Strong RS + Positive Momentum (+ positive or neutral monthly)
-  if (currentRS >= 50 && dirDelta > 0 && (!hasMonthly || monthlyDelta >= 0)) {
-    const accelNote = hasAccel && acceleration > 0 ? ' Momentum is accelerating.' : '';
-    return {
-      label: 'Strong Leadership',
-      tone: 'dark-green',
-      text: `Strong sector leadership. ${sectorName} is outperforming (RS ${currentRS.toFixed(1)}) and its ${dirLabel} momentum remains positive.${accelNote}`,
-      why: `Strong Leadership: Current RS >= 50 with positive ${dirLabel} momentum (+${dirDelta.toFixed(2)}).`
-    };
+  // Only 1D available
+  if (dailyDelta > 0) {
+    return { label: 'Improving', tone: 'light-green', text: 'Positive daily RS movement (weekly/monthly history accumulating).', why: '1D Δ > 0.' };
   }
-
-  // Strong RS + Conflicting monthly / weekly
-  if (currentRS >= 50 && dirDelta > 0 && hasMonthly && monthlyDelta < 0) {
-    return {
-      label: 'Mixed Signals',
-      tone: 'amber',
-      text: `RS is improving over the ${dirLabel} window (+${dirDelta.toFixed(2)}), although monthly momentum (${monthlyDelta.toFixed(2)}) remains negative. Recovery is not yet confirmed.`,
-      why: `Mixed Signals: Short-term ${dirLabel} momentum is positive while 21-session monthly Δ is negative.`
-    };
+  if (dailyDelta < 0) {
+    return { label: 'Weakening', tone: 'red', text: 'Negative daily RS movement (weekly/monthly history accumulating).', why: '1D Δ < 0.' };
   }
-
-  // Strong RS + Negative Momentum
-  if (currentRS >= 50 && dirDelta < 0) {
-    return {
-      label: hasAccel && acceleration < 0 ? 'Weakening' : 'Momentum Slowing',
-      tone: 'amber',
-      text: `RS remains above median (${currentRS.toFixed(1)}), but recent ${dirLabel} momentum (${dirDelta.toFixed(2)}) is fading. Watch for possible loss of leadership.`,
-      why: `Momentum Slowing: Current RS >= 50, but ${dirLabel} Δ (${dirDelta.toFixed(2)}) turned negative.`
-    };
-  }
-
-  // Weak RS + Positive Momentum (Early Recovery)
-  if (currentRS < 50 && dirDelta > 0) {
-    const accelText = hasAccel && acceleration > 0
-      ? ' Momentum is accelerating faster than the prior 5 sessions.'
-      : '';
-    return {
-      label: 'Early Recovery',
-      tone: 'light-green',
-      text: `Current RS (${currentRS.toFixed(1)}) is below market median, but ${dirLabel} momentum is positive (+${dirDelta.toFixed(2)}). Early recovery attempt.${accelText}`,
-      why: `Early Recovery: Current RS < 50, but ${dirLabel} Δ (+${dirDelta.toFixed(2)}) is positive.`
-    };
-  }
-
-  // Weak RS + Negative Momentum but Positive Acceleration (decline slowing)
-  if (currentRS < 50 && dirDelta < 0 && hasAccel && acceleration > 0) {
-    return {
-      label: 'Mixed Signals',
-      tone: 'amber',
-      text: `RS remains weak (${currentRS.toFixed(1)}) and ${dirLabel} momentum is negative, though pace of decline is slowing (+${acceleration.toFixed(2)} acceleration).`,
-      why: `Mixed Signals: ${dirLabel} Δ is negative, but 5D acceleration (+${acceleration.toFixed(2)}) is positive.`
-    };
-  }
-
-  // Weak RS + Negative Momentum
-  if (currentRS < 50 && dirDelta < 0) {
-    return {
-      label: 'Persistent Weakness',
-      tone: 'red',
-      text: `Persistent relative weakness. ${sectorName} (RS ${currentRS.toFixed(1)}) is underperforming and ${dirLabel} momentum (${dirDelta.toFixed(2)}) remains negative.`,
-      why: `Persistent Weakness: Current RS < 50 and ${dirLabel} Δ (${dirDelta.toFixed(2)}) is negative.`
-    };
-  }
-
-  return {
-    label: 'Mixed Signals',
-    tone: 'blue',
-    text: `${sectorName} is holding steady near RS ${currentRS.toFixed(1)} with minimal net directional change.`,
-    why: 'Mixed Signals: Directional RS change is near zero.'
-  };
+  return { label: 'Mixed', tone: 'grey', text: 'Unchanged in the latest session.', why: '1D Δ = 0.' };
 }
 
 // Persist Stock RS snapshots (60-session retention) + detect genuine Sector RS events
@@ -204,7 +153,7 @@ async function persistRsIntelligenceSnapshots(db, tradingDate, universeList, sec
         if (!u || !u.symbol) continue;
         const sym = String(u.symbol).toUpperCase().trim();
         const sector = String(u.sector || '').trim();
-        const rs = Number(u.rsScore ?? u.rsRating);
+        const rs = Number(u.rsRating);
         if (!sector || !Number.isFinite(rs) || rs < 1 || rs > 99) continue;
         stockOps.push({
           updateOne: {
@@ -421,6 +370,7 @@ async function computeRsIntelligenceData(db, universeList) {
   const dPrev6 = nSess >= 7 ? sessionDates[nSess - 7] : null;
   const dPrev10 = nSess >= 11 ? sessionDates[nSess - 11] : null;
   const dPrev21 = nSess >= 22 ? sessionDates[nSess - 22] : null;
+  const dPrev63 = nSess >= 64 ? sessionDates[nSess - 64] : null;
 
   // Load stock-level RS history for participation (daily + 5D)
   const stockDates = (await stockHistCol.distinct('date')).filter(Boolean).sort();
@@ -454,8 +404,35 @@ async function computeRsIntelligenceData(db, universeList) {
   const quadrantCounts = { Leading: 0, Improving: 0, Weakening: 0, Lagging: 0, Neutral: 0, 'Insufficient Data': 0 };
   const quadrantShifts = [];
 
+  // Pre-compute stock-level RS >= 70, RS >= 80, and median stock RS per sector from MasterUniverse
+  const sectorUniverseStats = new Map();
+  for (const u of (universeList || [])) {
+    if (!u || !u.symbol) continue;
+    const sec = String(u.sector || '').trim();
+    if (!sec) continue;
+    if (!sectorUniverseStats.has(sec)) {
+      sectorUniverseStats.set(sec, { ratings: [], rs70Count: 0, rs80Count: 0 });
+    }
+    const rs = Number(u.rsRating);
+    if (Number.isFinite(rs) && rs >= 1 && rs <= 99) {
+      const st = sectorUniverseStats.get(sec);
+      st.ratings.push(rs);
+      if (rs >= 70) st.rs70Count++;
+      if (rs >= 80) st.rs80Count++;
+    }
+  }
+  for (const st of sectorUniverseStats.values()) {
+    st.ratings.sort((a, b) => a - b);
+    const n = st.ratings.length;
+    st.medianStockRS = n === 0 ? null : (n % 2 === 1 ? st.ratings[(n - 1) / 2] : Number(((st.ratings[n / 2 - 1] + st.ratings[n / 2]) / 2).toFixed(1)));
+    st.rs70Pct = n > 0 ? Number(((st.rs70Count / n) * 100).toFixed(1)) : 0;
+  }
+
   for (const cur of currentDocs) {
     const sectorName = cur.sectorName;
+    const totalStocks = Number(cur.totalStocks || cur.validStocks || 0);
+    const validStocks = Number(cur.validStocks || 0);
+    if (totalStocks < 6 || validStocks <= 0) continue; // Minimum 6 constituents required for RS analysis
     const dMap = secDateMap.get(sectorName) || new Map();
     const currentRS = Number(cur.sectorStrengthScore ?? 0);
     const rsPrev1 = dPrev1 ? dMap.get(dPrev1) : null;
@@ -463,10 +440,12 @@ async function computeRsIntelligenceData(db, universeList) {
     const rsPrev6 = dPrev6 ? dMap.get(dPrev6) : null;
     const rsPrev10 = dPrev10 ? dMap.get(dPrev10) : null;
     const rsPrev21 = dPrev21 ? dMap.get(dPrev21) : null;
+    const rsPrev63 = dPrev63 ? dMap.get(dPrev63) : null;
 
     const dailyDelta = typeof rsPrev1 === 'number' ? Number((currentRS - rsPrev1).toFixed(2)) : null;
     const weeklyDelta = typeof rsPrev5 === 'number' ? Number((currentRS - rsPrev5).toFixed(2)) : null;
     const monthlyDelta = typeof rsPrev21 === 'number' ? Number((currentRS - rsPrev21).toFixed(2)) : null;
+    const delta3M = typeof rsPrev63 === 'number' ? Number((currentRS - rsPrev63).toFixed(2)) : null;
 
     let latest5D = null;
     let prev5D = null;
@@ -539,7 +518,6 @@ async function computeRsIntelligenceData(db, universeList) {
       }
     }
 
-    const totalStocks = Number(cur.totalStocks || cur.validStocks || 0);
     const dataCoveragePct = totalStocks > 0 && dailyEligibleCount > 0
       ? Number(((dailyEligibleCount / totalStocks) * 100).toFixed(1))
       : null;
@@ -555,6 +533,58 @@ async function computeRsIntelligenceData(db, universeList) {
       dailyParticipationPct
     });
 
+    const uStats = sectorUniverseStats.get(sectorName) || { rs70Count: 0, rs80Count: 0, rs70Pct: 0, medianStockRS: null };
+    const wDir = typeof weeklyDelta === 'number' ? weeklyDelta : dailyDelta;
+    const hasStockWeeklyHist = weeklyEligibleCount > 0;
+    const netImprovingWeekly = hasStockWeeklyHist ? (weeklyImprovingCount - weeklyDecliningCount) : null;
+
+    let leadershipQuality = 'Concentrated';
+    if (hasStockWeeklyHist && netImprovingWeekly < 0 && (wDir ?? 0) < 0) {
+      leadershipQuality = 'Deteriorating';
+    } else if (uStats.rs70Pct >= 40 && (uStats.medianStockRS ?? 0) >= 60) {
+      leadershipQuality = 'Broad-based';
+    } else if ((wDir ?? 0) > 0 && ((hasStockWeeklyHist && netImprovingWeekly > 0) || uStats.rs70Pct >= 25)) {
+      leadershipQuality = 'Emerging';
+    } else if (hasStockWeeklyHist && netImprovingWeekly < 0) {
+      leadershipQuality = 'Deteriorating';
+    }
+
+    // Theme Classification (Emerging Strength, Established Leaders, Weakening Leaders, Persistent Laggards, Potential Recovery)
+    let theme = null;
+    let themeReason = '';
+    const mRef = typeof monthlyDelta === 'number' ? monthlyDelta : null;
+    const q3Ref = typeof delta3M === 'number' ? delta3M : null;
+
+    if (currentRS >= 60 && (weeklyDelta ?? 0) > 0 && (mRef === null || mRef >= 0) && (q3Ref === null || q3Ref >= 0) && uStats.rs80Count >= 2 && uStats.rs70Pct >= 30) {
+      theme = 'Established Leaders';
+      themeReason = `Strong RS (${currentRS.toFixed(1)}) with positive ${weeklyDelta != null ? '1W' : '1D'} momentum and ${uStats.rs80Count} stocks ≥ 80 RS.`;
+    } else if (currentRS >= 55 && (weeklyDelta ?? 0) < 0 && ((q3Ref !== null && q3Ref > 0) || (mRef !== null && mRef > 0) || currentRS >= 65)) {
+      theme = 'Weakening Leaders';
+      themeReason = `High RS (${currentRS.toFixed(1)}) but 1W momentum (${(weeklyDelta ?? 0).toFixed(1)}) is cooling${hasStockWeeklyHist && netImprovingWeekly < 0 ? ' with declining stock breadth' : ''}.`;
+    } else if ((weeklyDelta ?? 0) > 0 && currentRS >= 40 && (mRef === null || mRef >= -1) && (uStats.rs70Pct >= 20 || (hasStockWeeklyHist && netImprovingWeekly > 0))) {
+      theme = 'Emerging Strength';
+      themeReason = `Improving 1W RS (+${(weeklyDelta ?? 0).toFixed(1)}) with ${uStats.rs70Count} stocks (${uStats.rs70Pct}%) ≥ 70 RS.`;
+    } else if ((weeklyDelta ?? 0) > 0 && currentRS < 50 && (mRef === null || mRef >= -5)) {
+      theme = 'Potential Recovery';
+      themeReason = `1W RS turned positive (+${(weeklyDelta ?? 0).toFixed(1)}) from low RS (${currentRS.toFixed(1)}).`;
+    } else if (currentRS < 40 && (weeklyDelta ?? 0) <= 0 && (mRef === null || mRef <= 0) && (q3Ref === null || q3Ref <= 0) && uStats.rs70Pct < 20) {
+      theme = 'Persistent Laggards';
+      themeReason = `Weak RS (${currentRS.toFixed(1)}), negative momentum, and only ${uStats.rs70Pct}% stocks ≥ 70 RS.`;
+    }
+
+    // Horizon Themes (Short-Term / Medium-Term / Long-Term)
+    const horizons = [];
+    if ((weeklyDelta ?? 0) > 1.0 && (uStats.rs70Pct >= 20 || (hasStockWeeklyHist && netImprovingWeekly > 0))) {
+      horizons.push({ horizon: 'Short-Term', reason: `1W RS +${weeklyDelta.toFixed(1)} with ${uStats.rs70Count} stocks ≥ 70 RS.` });
+    }
+    if (mRef !== null && mRef > 0 && (weeklyDelta ?? 0) > 0) {
+      horizons.push({ horizon: 'Medium-Term', reason: `Confirmed positive 1M (+${mRef.toFixed(1)}) and 1W (+${weeklyDelta.toFixed(1)}) RS.` });
+    }
+    // Never classify as Long-Term leader if 1M and 1W are both deteriorating
+    if (q3Ref !== null && q3Ref > 0 && mRef !== null && mRef > 0 && !((mRef < 0) && (weeklyDelta ?? 0) < 0)) {
+      horizons.push({ horizon: 'Long-Term', reason: `Sustained 3M (+${q3Ref.toFixed(1)}) and 1M (+${mRef.toFixed(1)}) leadership.` });
+    }
+
     sectors.push({
       sectorName,
       rank: cur.rank,
@@ -564,10 +594,19 @@ async function computeRsIntelligenceData(db, universeList) {
       rsBreadth80: cur.rsBreadth80,
       rsBreadth60: cur.rsBreadth60,
       totalStocks,
-      validStocks: Number(cur.validStocks || 0),
+      validStocks,
+      rs70Count: uStats.rs70Count,
+      rs70Pct: uStats.rs70Pct,
+      rs80Count: uStats.rs80Count,
+      medianStockRS: uStats.medianStockRS,
+      leadershipQuality,
+      theme,
+      themeReason,
+      horizons,
       dailyDelta,
       weeklyDelta,
       monthlyDelta,
+      delta3M,
       latest5D,
       prev5D,
       acceleration,
@@ -587,11 +626,8 @@ async function computeRsIntelligenceData(db, universeList) {
     });
   }
 
-  // Sort default: Monthly Δ desc -> Weekly Δ desc -> Daily Δ desc -> Current RS desc
+  // Default sort: 1W Δ descending (then 1D Δ desc, then Current RS desc)
   sectors.sort((a, b) => {
-    const mA = typeof a.monthlyDelta === 'number' ? a.monthlyDelta : -9999;
-    const mB = typeof b.monthlyDelta === 'number' ? b.monthlyDelta : -9999;
-    if (mB !== mA) return mB - mA;
     const wA = typeof a.weeklyDelta === 'number' ? a.weeklyDelta : -9999;
     const wB = typeof b.weeklyDelta === 'number' ? b.weeklyDelta : -9999;
     if (wB !== wA) return wB - wA;
@@ -600,6 +636,26 @@ async function computeRsIntelligenceData(db, universeList) {
     if (dB !== dA) return dB - dA;
     return b.currentRS - a.currentRS;
   });
+
+  // Minimal 3-indicator summary (Improving / Declining / Neutral) + 1 short market interpretation
+  const basisUse1W = nSess >= 6;
+  let impCount = 0;
+  let decCount = 0;
+  let neuCount = 0;
+  for (const s of sectors) {
+    const val = basisUse1W ? s.weeklyDelta : s.dailyDelta;
+    if (typeof val !== 'number' || Math.abs(val) < 0.05) neuCount++;
+    else if (val > 0) impCount++;
+    else decCount++;
+  }
+  const basisLabel = basisUse1W ? '1W RS change' : '1D RS change';
+  const marketInterpretation = sectors.length === 0
+    ? 'No sectors with at least 6 constituents found.'
+    : impCount > decCount
+      ? `Breadth is constructive: ${impCount} of ${sectors.length} sectors show positive ${basisLabel}, led by ${sectors[0]?.sectorName || '--'}.`
+      : decCount > impCount
+        ? `Caution: ${decCount} of ${sectors.length} sectors show negative ${basisLabel}, while ${impCount} are improving.`
+        : `Balanced rotation: ${impCount} improving and ${decCount} declining sectors on ${basisLabel}.`;
 
   // Sort acceleration buckets by magnitude
   accelCategories.Accelerating.sort((a, b) => b.acceleration - a.acceleration);
@@ -670,11 +726,116 @@ async function computeRsIntelligenceData(db, universeList) {
     events = await eventsCol.find({}, { projection: { _id: 0 } }).sort({ date: -1, rs: -1 }).limit(60).toArray();
   }
 
+  // Build compact RS Market Insights (Summary, 3-5 Key Observations, Theme Classification, Horizons)
+  const themeBuckets = {
+    'Emerging Strength': [],
+    'Established Leaders': [],
+    'Weakening Leaders': [],
+    'Persistent Laggards': [],
+    'Potential Recovery': []
+  };
+  const horizonBuckets = { 'Short-Term': [], 'Medium-Term': [], 'Long-Term': [] };
+
+  for (const s of sectors) {
+    if (s.theme && themeBuckets[s.theme]) {
+      const periods = [
+        typeof s.weeklyDelta === 'number' ? `1W ${s.weeklyDelta >= 0 ? '+' : ''}${s.weeklyDelta.toFixed(1)}` : null,
+        typeof s.monthlyDelta === 'number' ? `1M ${s.monthlyDelta >= 0 ? '+' : ''}${s.monthlyDelta.toFixed(1)}` : null,
+        typeof s.delta3M === 'number' ? `3M ${s.delta3M >= 0 ? '+' : ''}${s.delta3M.toFixed(1)}` : null
+      ].filter(Boolean).join(' · ');
+      themeBuckets[s.theme].push({
+        sectorName: s.sectorName,
+        currentRS: s.currentRS,
+        reason: s.themeReason,
+        periods: periods || `RS ${s.currentRS.toFixed(1)}`,
+        rs70Pct: s.rs70Pct,
+        rs80Count: s.rs80Count,
+        leadershipQuality: s.leadershipQuality
+      });
+    }
+    for (const h of (s.horizons || [])) {
+      if (horizonBuckets[h.horizon]) {
+        horizonBuckets[h.horizon].push({ sectorName: s.sectorName, currentRS: s.currentRS, reason: h.reason });
+      }
+    }
+  }
+
+  // Generate 3-5 deterministic Key RS Observations
+  const observations = [];
+  const topEmerging = themeBuckets['Emerging Strength'][0];
+  if (topEmerging) {
+    observations.push({
+      sector: topEmerging.sectorName,
+      tone: 'light-green',
+      text: `${topEmerging.sectorName}: Emerging improvement in weekly RS (${topEmerging.periods}) with ${topEmerging.rs70Pct}% stocks ≥ 70 RS (${topEmerging.leadershipQuality}).`
+    });
+  }
+  const topLeader = themeBuckets['Established Leaders'][0];
+  if (topLeader) {
+    observations.push({
+      sector: topLeader.sectorName,
+      tone: 'dark-green',
+      text: `${topLeader.sectorName}: Established leadership at RS ${topLeader.currentRS.toFixed(1)} (${topLeader.periods}) with ${topLeader.rs80Count} stocks ≥ 80 RS.`
+    });
+  }
+  const topWeakening = themeBuckets['Weakening Leaders'][0];
+  if (topWeakening) {
+    observations.push({
+      sector: topWeakening.sectorName,
+      tone: 'amber',
+      text: `${topWeakening.sectorName}: High RS (${topWeakening.currentRS.toFixed(1)}), but short-term weekly momentum is cooling (${topWeakening.periods}).`
+    });
+  }
+  const topRecovery = themeBuckets['Potential Recovery'][0];
+  if (topRecovery) {
+    observations.push({
+      sector: topRecovery.sectorName,
+      tone: 'blue',
+      text: `${topRecovery.sectorName}: Potential early recovery (${topRecovery.periods}) from lower RS (${topRecovery.currentRS.toFixed(1)}).`
+    });
+  }
+  const topLaggard = themeBuckets['Persistent Laggards'][0];
+  if (topLaggard && observations.length < 5) {
+    observations.push({
+      sector: topLaggard.sectorName,
+      tone: 'red',
+      text: `${topLaggard.sectorName}: Persistent weakness (${topLaggard.periods}) with only ${topLaggard.rs70Pct}% stocks ≥ 70 RS.`
+    });
+  }
+
+  const missingHistoryNotes = [];
+  if (nSess < 22) missingHistoryNotes.push(`1M Δ needs 22 sessions (${nSess} stored)`);
+  if (nSess < 64) missingHistoryNotes.push(`3M Δ needs 64 sessions (${nSess} stored)`);
+  if (stockDates.length < 6) missingHistoryNotes.push(`Weekly stock breadth needs 6 stock-RS sessions (${stockDates.length} stored)`);
+
+  const marketInsights = {
+    summaryCounts: {
+      improving: impCount,
+      weakening: decCount,
+      establishedLeaders: themeBuckets['Established Leaders'].length,
+      emerging: themeBuckets['Emerging Strength'].length
+    },
+    observations: observations.slice(0, 5),
+    themeBuckets,
+    horizonBuckets,
+    missingHistoryNote: missingHistoryNotes.length > 0 ? missingHistoryNotes.join(' · ') : null
+  };
+
   const payload = {
     success: true,
     latestDate,
     sessionsCount: nSess,
     stockSessionsCount: stockDates.length,
+    minConstituents: 6,
+    summary3: {
+      improving: impCount,
+      declining: decCount,
+      neutral: neuCount,
+      total: sectors.length,
+      basis: basisUse1W ? '1W' : '1D',
+      interpretation: marketInterpretation
+    },
+    marketInsights,
     marketPulse,
     quadrantCounts,
     quadrantShifts,
@@ -799,8 +960,8 @@ async function computeSectorDetailData(db, universeList, rawSectorName) {
     if (!u || !u.symbol) continue;
     if (String(u.sector || '').trim() !== sectorSummary.sectorName) continue;
     const sym = String(u.symbol).toUpperCase().trim();
-    const rs = Number(u.rsScore ?? u.rsRating);
-    const validRs = Number.isFinite(rs) && rs >= 1 && rs <= 99 ? Number(rs.toFixed(2)) : null;
+    const rs = Number(u.rsRating);
+    const validRs = Number.isFinite(rs) && rs >= 1 && rs <= 99 ? Number(rs.toFixed(0)) : null;
     const h = stHistBySym.get(sym) || {};
     const refCurr = validRs !== null ? validRs : (typeof h.curr === 'number' ? h.curr : null);
 

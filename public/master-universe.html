@@ -351,6 +351,7 @@
           <th class="py-2 px-3 cursor-pointer hover:text-white" data-sort="exchange" onclick="handleSort('exchange')">Exch <span class="sort-ind">⬍</span></th>
           <th class="py-2 px-3 text-center cursor-pointer hover:text-white" data-sort="fno" onclick="handleSort('fno')">F&amp;O <span class="sort-ind">⬍</span></th>
           <th class="py-2 px-3 cursor-pointer hover:text-white" data-sort="indexCategory" onclick="handleSort('indexCategory')">Index / Tags <span class="sort-ind">⬍</span></th>
+          <th class="py-2 px-3 text-center cursor-pointer hover:text-white" data-sort="isIpo" onclick="handleSort('isIpo')">IPO <span class="sort-ind">⬍</span></th>
           <th class="py-2 px-3 cursor-pointer hover:text-white" data-sort="sector" onclick="handleSort('sector')">Sector <span class="sort-ind">⬍</span></th>
           <th class="py-2 px-3 text-center cursor-pointer hover:text-white" data-sort="sectorRs" onclick="handleSort('sectorRs')" title="Sectoral RS Rating (rounded average RS of stocks in this sector)">Sec RS <span class="sort-ind">⬍</span></th>
           <th class="py-2 px-3 cursor-pointer hover:text-white" data-sort="industry" onclick="handleSort('industry')">Industry <span class="sort-ind">⬍</span></th>
@@ -723,6 +724,9 @@
           const sb = b.adminAdded ? 'admin' : (b.autoAdded ? 'auto' : 'base');
           return sa.localeCompare(sb) * asc;
         }
+        if (field === 'isIpo') {
+          return ((a.isIpo ? 1 : 0) - (b.isIpo ? 1 : 0)) * asc;
+        }
 
         let va = a[field];
         let vb = b[field];
@@ -835,6 +839,9 @@
             <td class="py-1.5 px-3 font-mono cursor-pointer hover:bg-sky-500/10 group/cell" onclick="openEditStockModal('${s.symbol}', 'tags')" title="Click to edit Index / Tags">
               ${indexBadgeHtml}
               <i data-lucide="edit-2" class="w-2.5 h-2.5 inline text-slate-600 group-hover/cell:text-sky-400 ml-1"></i>
+            </td>
+            <td class="py-1.5 px-3 text-center">
+              <button type="button" onclick="toggleMasterUniverseIpo('${s.symbol}', ${s.isIpo ? 'false' : 'true'})" title="Click to toggle IPO tag" class="px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors ${s.isIpo ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30' : 'bg-slate-800/70 text-slate-400 border border-slate-700/60 hover:text-white hover:border-slate-500'}">${s.isIpo ? 'Yes' : 'No'}</button>
             </td>
             <td class="py-1.5 px-3 font-semibold text-teal-300 cursor-pointer hover:bg-teal-500/10 group/cell" onclick="openEditStockModal('${s.symbol}', 'sector')" title="Click to edit Sector">
               ${s.sector || 'General'}
@@ -1190,6 +1197,8 @@
       const standardTags = ['Nifty50i', 'nifty100i', 'MC150i', 'SC250i', 'MIDSML400i', 'MiCRO250i'];
       const customTags = tags.filter(t => !standardTags.includes(t));
       document.getElementById('modal-edit-tags-custom').value = customTags.join(', ');
+      const ipoCheckbox = document.getElementById('modal-edit-is-ipo');
+      if (ipoCheckbox) ipoCheckbox.checked = Boolean(stock.isIpo);
 
       const modal = document.getElementById('edit-stock-modal');
       modal.classList.remove('hidden');
@@ -1251,7 +1260,8 @@
             sector,
             industry,
             indexCategory,
-            indexTags: selectedTags
+            indexTags: selectedTags,
+            isIpo: Boolean(document.getElementById('modal-edit-is-ipo')?.checked)
           })
         });
 
@@ -1267,6 +1277,7 @@
           stock.industry = industry;
           stock.indexCategory = indexCategory;
           stock.indexTags = selectedTags;
+          stock.isIpo = Boolean(document.getElementById('modal-edit-is-ipo')?.checked);
           if (data.stock) Object.assign(stock, data.stock);
         }
 
@@ -1279,6 +1290,35 @@
         saveBtn.disabled = false;
         saveBtn.innerHTML = '<i data-lucide="save" class="w-3.5 h-3.5"></i><span>Save &amp; Sync Everywhere</span>';
         if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    async function toggleMasterUniverseIpo(symbol, nextIpo) {
+      const token = getAuthToken();
+      if (!token) {
+        alert('⚠️ Admin login required to update IPO tags.');
+        return;
+      }
+      try {
+        const res = await fetch(`/api/admin/universe/${encodeURIComponent(symbol)}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ isIpo: Boolean(nextIpo) })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Failed to update IPO tag');
+        }
+        const stock = state.stocks.find(s => s.symbol === symbol);
+        if (stock) {
+          stock.isIpo = Boolean(data.stock?.isIpo ?? nextIpo);
+        }
+        applyFilters();
+      } catch (err) {
+        alert(`❌ Error updating IPO tag: ${err.message}`);
       }
     }
 
@@ -1402,6 +1442,11 @@
           >
         </div>
 
+        <label class="flex items-center gap-2 cursor-pointer text-slate-300 text-xs pt-1">
+          <input type="checkbox" id="modal-edit-is-ipo" class="rounded bg-slate-950 border-slate-700 text-amber-500">
+          <span>IPO Stock (show Yes in IPO column)</span>
+        </label>
+
         <div class="pt-2 border-t border-slate-800 flex items-center justify-between gap-3">
           <div class="text-[10px] text-slate-500 flex items-center gap-1">
             <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
@@ -1457,6 +1502,10 @@
         <label class="flex items-center gap-2 cursor-pointer text-slate-300 pt-1">
           <input type="checkbox" id="add-stock-fno" class="rounded bg-slate-950 border-slate-700 text-emerald-500">
           <span>Active in F&amp;O Derivatives</span>
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer text-slate-300">
+          <input type="checkbox" id="add-stock-ipo" class="rounded bg-slate-950 border-slate-700 text-amber-500">
+          <span>IPO Stock</span>
         </label>
         <div class="pt-3 border-t border-slate-800 flex justify-end gap-2">
           <button type="button" onclick="closeAddStockModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold cursor-pointer">Cancel</button>
@@ -1533,6 +1582,8 @@
     const gkState = { items: [], filter: 'ALL', selected: new Set() };
 
     function openAddStockModal() {
+      const ipoEl = document.getElementById('add-stock-ipo');
+      if (ipoEl) ipoEl.checked = false;
       const m = document.getElementById('modal-add-stock');
       if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
       if (window.lucide) lucide.createIcons();
@@ -1557,7 +1608,8 @@
             name: (document.getElementById('add-stock-name')?.value || '').trim() || symbol,
             sector: (document.getElementById('add-stock-sector')?.value || '').trim() || 'General',
             marketCap: Number(document.getElementById('add-stock-mcap')?.value || 5000) || 5000,
-            fno: Boolean(document.getElementById('add-stock-fno')?.checked)
+            fno: Boolean(document.getElementById('add-stock-fno')?.checked),
+            isIpo: Boolean(document.getElementById('add-stock-ipo')?.checked)
           })
         });
         const data = await res.json();

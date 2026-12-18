@@ -629,9 +629,17 @@ async function fetchAndRenderEodSyncStatus() {
     const elExploreBadge = document.getElementById('explore-eod-sync-badge');
 
     if (data.success) {
+      const isMarketOpen = Boolean(data.isMarketOpen);
+      const elMktDot = document.getElementById('market-status-dot');
+      const elMktText = document.getElementById('market-status-text');
+      if (elMktDot && elMktText) {
+        elMktDot.className = isMarketOpen ? 'feed-dot bg-emerald-400 animate-pulse' : 'feed-dot bg-rose-500';
+        elMktText.textContent = 'Market';
+        elMktText.className = isMarketOpen ? 'font-bold text-emerald-400' : 'font-semibold text-slate-300';
+      }
       const timeStr = data.lastSyncTimeIST || '4:30 PM';
       const dateStr = formatEodSyncDate(data.lastSyncDateIST);
-      const label = dateStr ? `EOD Synced: ${dateStr}, ${timeStr}` : `EOD Synced: ${timeStr}`;
+      const label = dateStr ? `${isMarketOpen ? 'Live' : 'Ready'} · ${dateStr}` : `Ready · ${timeStr}`;
       const exploreLabel = dateStr ? `EOD Baseline: ${dateStr}, ${timeStr}` : `EOD Baseline: ${timeStr}`;
       const tooltipMsg = `Daily EOD Baseline synchronized for ${data.syncedStocksCount || 'all'} universe stocks (${data.lastSyncDateIST || 'Today'} at ${timeStr} IST)`;
       if (elText) elText.textContent = label;
@@ -683,39 +691,106 @@ async function refreshMarketIndices(e) {
 }
 window.refreshMarketIndices = refreshMarketIndices;
 
+function generateMarketDigest(changes = {}) {
+  const num = (v) => (typeof v === 'number' && !isNaN(v) ? v : (v != null && !isNaN(parseFloat(v)) ? parseFloat(v) : 0));
+  const NIFTY_50 = num(changes.NIFTY_50);
+  const NIFTY_BANK = num(changes.NIFTY_BANK);
+  const MIDSMALL400 = num(changes.MIDSMALL400);
+  const DXY = num(changes.DXY);
+  const US10Y = num(changes.US10Y);
+  const GOLD = num(changes.GOLD);
+  const SILVER = num(changes.SILVER);
+  const COPPER = num(changes.COPPER);
+  const BTC = num(changes.BTC);
+
+  let s1 = 'Global cues are mixed today between the US Dollar and bond returns.';
+  if (DXY > 0 && US10Y > 0) s1 = 'Big global money is playing it safe today as the US Dollar and bond returns rise.';
+  else if (DXY < 0 && US10Y < 0) s1 = 'Global mood is relaxed today with a softer US Dollar and falling bond returns.';
+
+  let s2 = '';
+  if (GOLD < 0 && COPPER < 0 && BTC < 0) s2 = 'People are pulling money out of gold, copper, and Bitcoin all together.';
+  else if (COPPER < 0 && GOLD > 0) s2 = 'Falling copper with rising gold shows investors are getting cautious about growth.';
+  else if (GOLD > 0 && SILVER > 0 && BTC > 0) s2 = 'Gold, silver, and Bitcoin are all moving up, showing healthy money flow worldwide.';
+
+  let s3 = 'Indian indices are moving quietly sideways today, waiting for a clearer direction.';
+  if ((DXY > 0 || US10Y > 0) && NIFTY_50 > 0 && NIFTY_BANK >= NIFTY_50 && MIDSMALL400 > 0) {
+    s3 = 'Even so, Indian stocks are holding strong in the green—with banks and smaller companies (MidSmall400) leading—showing local buyers are comfortably covering any foreign nervousness.';
+  } else if ((DXY > 0 || US10Y > 0) && NIFTY_50 > 0 && NIFTY_BANK >= NIFTY_50 && MIDSMALL400 <= 0) {
+    s3 = 'Indian large-caps and banks are holding green despite global nervousness, though weaker MidSmall400 stocks show smaller companies are still feeling the pressure.';
+  } else if ((DXY > 0 || US10Y > 0) && NIFTY_50 > 0 && NIFTY_BANK < 0) {
+    s3 = 'Indian markets are staying green despite global nervousness, though weak banking stocks mean it is worth staying a bit careful.';
+  } else if ((DXY < 0 && US10Y < 0) && NIFTY_50 > 0 && NIFTY_BANK >= NIFTY_50 && MIDSMALL400 > 0) {
+    s3 = 'Indian stocks are enjoying the positive global mood cleanly, with both banks and MidSmall400 moving up steadily.';
+  } else if (NIFTY_50 < 0 && NIFTY_BANK < NIFTY_50 && MIDSMALL400 < 0) {
+    s3 = 'Indian stocks are under broad pressure today, with banks and smaller companies pulling the market down together.';
+  } else if (NIFTY_50 < 0 && MIDSMALL400 > 0) {
+    s3 = 'Main indices are slipping today, but MidSmall400 is still holding green, showing selective buying in smaller stocks.';
+  }
+  return [s1, s2, s3].filter(Boolean).join(' ');
+}
+
+function initMarketDigestPopover() {
+  const wrap = document.getElementById('market-digest-wrapper');
+  const btn = document.getElementById('btn-market-digest');
+  const pop = document.getElementById('market-digest-popover');
+  if (!wrap || !btn || !pop || wrap._digestBound) return;
+  wrap._digestBound = true;
+  wrap.addEventListener('mouseenter', () => pop.classList.remove('hidden'));
+  wrap.addEventListener('mouseleave', () => { if (!wrap.dataset.pinned) pop.classList.add('hidden'); });
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isHidden = pop.classList.contains('hidden');
+    if (isHidden) { wrap.dataset.pinned = '1'; pop.classList.remove('hidden'); }
+    else { delete wrap.dataset.pinned; pop.classList.add('hidden'); }
+  });
+  document.addEventListener('click', (e) => {
+    if (!wrap.contains(e.target)) { delete wrap.dataset.pinned; pop.classList.add('hidden'); }
+  });
+}
+
 function updateMarketIndicesDisplay(indices, animate = false) {
   if (!indices) return;
-  const updateIdx = (id, info) => {
+  initMarketDigestPopover();
+
+  const updateIdx = (key, info) => {
     if (!info) return;
-    const container = document.getElementById(id);
-    if (!container) return;
-    const ltpEl = container.querySelector('.index-ltp');
-    const chgEl = container.querySelector('.index-chg');
-    if (ltpEl) {
-      ltpEl.textContent = typeof info.price === 'number' ? info.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : info.price;
-    }
-    if (chgEl) {
-      const chg = typeof info.changePercent === 'number' ? info.changePercent : parseFloat(info.changePercent || '0');
-      chgEl.textContent = `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%`;
-      if (chg >= 0) {
-        chgEl.className = 'chg-pill chg-up index-chg';
-      } else {
-        chgEl.className = 'chg-pill chg-down index-chg';
+    document.querySelectorAll(`[data-idx-key="${key}"]`).forEach(container => {
+      const ltpEl = container.querySelector('.index-ltp');
+      const chgEl = container.querySelector('.index-chg');
+      if (ltpEl && info.price != null) {
+        ltpEl.textContent = typeof info.price === 'number' ? info.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : info.price;
       }
-    }
-    if (animate) {
-      container.classList.remove('flash-update');
-      void container.offsetWidth; // trigger reflow
-      container.classList.add('flash-update');
-      setTimeout(() => container.classList.remove('flash-update'), 750);
-    }
+      if (chgEl && info.changePercent != null) {
+        const chg = typeof info.changePercent === 'number' ? info.changePercent : parseFloat(info.changePercent || '0');
+        chgEl.textContent = `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%`;
+        chgEl.className = `chg-pill ${chg >= 0 ? 'chg-up' : 'chg-down'} index-chg`;
+      }
+      if (animate) {
+        container.classList.remove('flash-update');
+        void container.offsetWidth;
+        container.classList.add('flash-update');
+        setTimeout(() => container.classList.remove('flash-update'), 750);
+      }
+    });
   };
 
-  updateIdx('idx-nifty50', indices.nifty50);
-  updateIdx('idx-niftybank', indices.niftybank);
-  updateIdx('idx-midcap150', indices.midcap150);
-  updateIdx('idx-smallcap250', indices.smallcap250);
-  updateIdx('idx-indiavix', indices.indiavix);
+  ['nifty50', 'niftybank', 'midcap150', 'smallcap250', 'indiavix', 'us10y', 'dxy', 'gold', 'silver'].forEach(k => updateIdx(k, indices[k]));
+
+  const digestEl = document.getElementById('market-digest-text');
+  if (digestEl) {
+    digestEl.textContent = generateMarketDigest({
+      NIFTY_50: indices.nifty50?.changePercent,
+      SENSEX: indices.sensex?.changePercent,
+      NIFTY_BANK: indices.niftybank?.changePercent,
+      MIDSMALL400: indices.midsmall400?.changePercent ?? indices.midcap150?.changePercent,
+      DXY: indices.dxy?.changePercent,
+      US10Y: indices.us10y?.changePercent,
+      GOLD: indices.gold?.changePercent,
+      SILVER: indices.silver?.changePercent,
+      COPPER: indices.copper?.changePercent,
+      BTC: indices.btc?.changePercent
+    });
+  }
 }
 
 // -------------------------------------------------------------

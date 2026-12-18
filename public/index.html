@@ -68,7 +68,7 @@
   </script>
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="style.css?v=3.7.1">
+  <link rel="stylesheet" href="style.css?v=3.7.3">
 </head>
 <body id="root-body" class="min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white transition-colors duration-200">
 
@@ -220,79 +220,119 @@
   <!-- ==========================================================================
        LIVE MARKET INDICES STRIP (OPTION 1 LAYOUT)
        ========================================================================== -->
-  <div id="market-indices-strip" class="market-strip">
-    <div class="index-group">
-      <div id="idx-nifty50" class="idx-item">
-        <span class="idx-name">NIFTY 50</span>
-        <strong class="idx-val index-ltp">--</strong>
-        <span class="chg-pill index-chg">--%</span>
-      </div>
-      <div id="idx-niftybank" class="idx-item">
-        <span class="idx-name">BANK NIFTY</span>
-        <strong class="idx-val index-ltp">--</strong>
-        <span class="chg-pill index-chg">--%</span>
-      </div>
-      <div id="idx-midcap150" class="idx-item">
-        <span class="idx-name">MIDCAP 150</span>
-        <strong class="idx-val index-ltp">--</strong>
-        <span class="chg-pill index-chg">--%</span>
-      </div>
-      <div id="idx-smallcap250" class="idx-item">
-        <span class="idx-name">SMALLCAP 250</span>
-        <strong class="idx-val index-ltp">--</strong>
-        <span class="chg-pill index-chg">--%</span>
-      </div>
-      <div id="idx-indiavix" class="idx-item">
-        <span class="idx-name">INDIA VIX</span>
-        <strong class="idx-val index-ltp">--</strong>
-        <span class="chg-pill index-chg">--%</span>
+  <div id="market-indices-strip" class="market-strip" style="overflow: visible; position: relative;">
+    <div class="indices-marquee-viewport">
+      <div class="indices-marquee-track">
+        <div class="indices-marquee-set" id="indices-marquee-primary">
+          <div id="idx-nifty50" data-idx-key="nifty50" class="idx-item">
+            <span class="idx-name">NIFTY 50</span>
+            <strong class="idx-val index-ltp">--</strong>
+            <span class="chg-pill index-chg">--%</span>
+          </div>
+          <div id="idx-niftybank" data-idx-key="niftybank" class="idx-item">
+            <span class="idx-name">BANK NIFTY</span>
+            <strong class="idx-val index-ltp">--</strong>
+            <span class="chg-pill index-chg">--%</span>
+          </div>
+          <div id="idx-midcap150" data-idx-key="midcap150" class="idx-item">
+            <span class="idx-name">MIDCAP 150</span>
+            <strong class="idx-val index-ltp">--</strong>
+            <span class="chg-pill index-chg">--%</span>
+          </div>
+          <div id="idx-smallcap250" data-idx-key="smallcap250" class="idx-item">
+            <span class="idx-name">SMALLCAP 250</span>
+            <strong class="idx-val index-ltp">--</strong>
+            <span class="chg-pill index-chg">--%</span>
+          </div>
+          <div id="idx-indiavix" data-idx-key="indiavix" class="idx-item">
+            <span class="idx-name">INDIA VIX</span>
+            <strong class="idx-val index-ltp">--</strong>
+            <span class="chg-pill index-chg">--%</span>
+          </div>
+          <div id="idx-us10y" data-idx-key="us10y" class="idx-item">
+            <span class="idx-name">US10Y</span>
+            <strong class="idx-val index-ltp">--</strong>
+            <span class="chg-pill index-chg">--%</span>
+          </div>
+          <div id="idx-dxy" data-idx-key="dxy" class="idx-item">
+            <span class="idx-name">DXY</span>
+            <strong class="idx-val index-ltp">--</strong>
+            <span class="chg-pill index-chg">--%</span>
+          </div>
+          <div id="idx-gold" data-idx-key="gold" class="idx-item">
+            <span class="idx-name">GOLD CFD</span>
+            <strong class="idx-val index-ltp">--</strong>
+            <span class="chg-pill index-chg">--%</span>
+          </div>
+          <div id="idx-silver" data-idx-key="silver" class="idx-item">
+            <span class="idx-name">SILVER CFD</span>
+            <strong class="idx-val index-ltp">--</strong>
+            <span class="chg-pill index-chg">--%</span>
+          </div>
+        </div>
+        <div class="indices-marquee-set" aria-hidden="true">
+          <div data-idx-key="nifty50" class="idx-item"><span class="idx-name">NIFTY 50</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div data-idx-key="niftybank" class="idx-item"><span class="idx-name">BANK NIFTY</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div data-idx-key="midcap150" class="idx-item"><span class="idx-name">MIDCAP 150</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div data-idx-key="smallcap250" class="idx-item"><span class="idx-name">SMALLCAP 250</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div data-idx-key="indiavix" class="idx-item"><span class="idx-name">INDIA VIX</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div data-idx-key="us10y" class="idx-item"><span class="idx-name">US10Y</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div data-idx-key="dxy" class="idx-item"><span class="idx-name">DXY</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div data-idx-key="gold" class="idx-item"><span class="idx-name">GOLD CFD</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div data-idx-key="silver" class="idx-item"><span class="idx-name">SILVER CFD</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+        </div>
       </div>
     </div>
+
+    <!-- Lightweight Market Digest Icon & Popover -->
+    <div id="market-digest-wrapper" class="relative shrink-0 ml-2 mr-1">
+      <button id="btn-market-digest" type="button" title="Market Digest" class="p-1 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-sky-300 flex items-center justify-center cursor-pointer transition-colors select-none">
+        <i data-lucide="info" class="w-3.5 h-3.5"></i>
+      </button>
+      <div id="market-digest-popover" class="hidden absolute right-0 top-full mt-2 w-80 max-w-sm p-3 rounded-xl bg-slate-900/95 border border-slate-700 shadow-2xl text-xs text-slate-200 leading-relaxed z-[120] font-sans">
+        <div class="text-[10px] uppercase tracking-wider font-bold text-sky-400 mb-1">Market Digest</div>
+        <p id="market-digest-text" class="text-[11.5px] text-slate-200">Loading global and Indian market cues...</p>
+      </div>
+    </div>
+
     <script>
       (function hydrateCachedIndicesInstant() {
         try {
           var raw = localStorage.getItem('sangam_last_market_indices');
           if (!raw) return;
           var idx = JSON.parse(raw);
-          var map = {
-            'idx-nifty50': idx.nifty50,
-            'idx-niftybank': idx.niftybank,
-            'idx-midcap150': idx.midcap150,
-            'idx-smallcap250': idx.smallcap250,
-            'idx-indiavix': idx.indiavix
-          };
-          Object.keys(map).forEach(function(id) {
-            var info = map[id];
+          var keys = ['nifty50', 'niftybank', 'midcap150', 'smallcap250', 'indiavix', 'us10y', 'dxy', 'gold', 'silver'];
+          keys.forEach(function(k) {
+            var info = idx[k];
             if (!info) return;
-            var el = document.getElementById(id);
-            if (!el) return;
-            var ltpEl = el.querySelector('.index-ltp');
-            var chgEl = el.querySelector('.index-chg');
-            if (ltpEl && info.price != null) {
-              ltpEl.textContent = typeof info.price === 'number' ? info.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : info.price;
-            }
-            if (chgEl && info.changePercent != null) {
-              var chg = typeof info.changePercent === 'number' ? info.changePercent : parseFloat(info.changePercent || '0');
-              chgEl.textContent = (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%';
-              chgEl.className = 'chg-pill ' + (chg >= 0 ? 'chg-up' : 'chg-down') + ' index-chg';
-            }
+            document.querySelectorAll('[data-idx-key="' + k + '"]').forEach(function(el) {
+              var ltpEl = el.querySelector('.index-ltp');
+              var chgEl = el.querySelector('.index-chg');
+              if (ltpEl && info.price != null) {
+                ltpEl.textContent = typeof info.price === 'number' ? info.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : info.price;
+              }
+              if (chgEl && info.changePercent != null) {
+                var chg = typeof info.changePercent === 'number' ? info.changePercent : parseFloat(info.changePercent || '0');
+                chgEl.textContent = (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%';
+                chgEl.className = 'chg-pill ' + (chg >= 0 ? 'chg-up' : 'chg-down') + ' index-chg';
+              }
+            });
           });
         } catch (_) {}
       })();
     </script>
-    <div style="display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-secondary);">
+    <div style="display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-secondary); flex-shrink: 0;">
       <button id="btn-refresh-indices" onclick="refreshMarketIndices(event)" class="indices-refresh-btn" title="Refresh Live Market Indices">
         <i data-lucide="refresh-cw" class="w-3.5 h-3.5" id="icon-refresh-indices"></i>
-        <span>Refresh</span>
       </button>
       <span style="opacity: 0.3;">|</span>
-      <span id="market-status-dot" class="feed-dot bg-slate-500"></span>
-      <span id="market-status-text">NSE CLOSED</span>
+      <span id="market-status-dot" class="feed-dot bg-rose-500"></span>
+      <span id="market-status-text">Market</span>
       <span style="opacity: 0.3;">|</span>
-      <button id="eod-sync-badge-container" onclick="openDataHealthModal(event)" class="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 active:scale-95 text-emerald-400 border border-emerald-500/30 text-[10.5px] font-semibold cursor-pointer transition-all duration-150 shadow-sm group select-none" title="Click to view detailed data freshness & verification report">
+      <button id="eod-sync-badge-container" onclick="openDataHealthModal(event)" class="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 active:scale-95 text-emerald-400 border border-emerald-500/30 text-[10.5px] font-semibold cursor-pointer transition-all duration-150 shadow-sm group select-none" title="Click to view detailed data freshness & verification report">
         <i data-lucide="shield-check" id="eod-sync-icon" class="w-3.5 h-3.5 text-emerald-400"></i>
         <span id="eod-sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-        <span id="eod-sync-text">Data Fresh: Checking...</span>
+        <span id="eod-sync-text">Checking...</span>
       </button>
     </div>
   </div>
@@ -2386,11 +2426,17 @@
                   <input type="number" id="admin-new-stock-price" placeholder="e.g. 1450.50" min="0.05" step="any"
                     class="w-full px-3 py-2 bg-dark-card border border-dark-border rounded-lg text-slate-100 text-xs focus:outline-none focus:border-emerald-500">
                 </div>
-                <div class="flex items-center justify-between gap-3 pt-4">
-                  <label class="flex items-center gap-2 cursor-pointer select-none">
-                    <input type="checkbox" id="admin-new-stock-fno" class="w-4 h-4 rounded border-dark-border text-emerald-500 focus:ring-0 cursor-pointer">
-                    <span class="text-xs font-semibold text-slate-200">F&O Active</span>
-                  </label>
+                <div class="flex items-center justify-between gap-3 pt-4 flex-wrap">
+                  <div class="flex items-center gap-4">
+                    <label class="flex items-center gap-2 cursor-pointer select-none">
+                      <input type="checkbox" id="admin-new-stock-fno" class="w-4 h-4 rounded border-dark-border text-emerald-500 focus:ring-0 cursor-pointer">
+                      <span class="text-xs font-semibold text-slate-200">F&O Active</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer select-none">
+                      <input type="checkbox" id="admin-new-stock-ipo" class="w-4 h-4 rounded border-dark-border text-amber-500 focus:ring-0 cursor-pointer">
+                      <span class="text-xs font-semibold text-amber-300">IPO</span>
+                    </label>
+                  </div>
                   <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg shadow transition-all cursor-pointer flex items-center gap-1.5">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                     <span>Add to Universe</span>
@@ -2504,6 +2550,7 @@
                     <th class="py-2.5 px-3 text-right" title="Last Traded Price & 1-Day Price Change %">LTP / 1D %</th>
                     <th class="py-2.5 px-3 text-center" title="52-Week High (Peak) / 52-Week Low (Trough)">52W Range</th>
                     <th class="py-2.5 px-3" title="Active Technical Tags, Indicators & Ingestion Origin">Tags & Metadata</th>
+                    <th class="py-2.5 px-2 text-center" title="IPO Status (Click Yes / No to toggle)">IPO</th>
                     <th class="py-2.5 px-3 text-right" title="Administrative Actions">Action</th>
                   </tr>
                 </thead>
@@ -2948,10 +2995,16 @@
             </div>
           </div>
 
-          <!-- Additional / Custom Tags -->
-          <div class="flex flex-col gap-1 mt-1">
-            <label class="text-[11px] font-semibold text-slate-400">Additional Tags (comma-separated):</label>
-            <input type="text" id="admin-edit-tags-custom" class="w-full px-2.5 py-1.5 rounded-lg bg-dark-bg border border-dark-border text-white text-xs focus:outline-none focus:border-sky-500" placeholder="e.g. FNO, PSU, EV, HIGHDIV">
+          <!-- Additional / Custom Tags + IPO Flag -->
+          <div class="flex items-center justify-between gap-3 mt-1">
+            <div class="flex-1 flex flex-col gap-1">
+              <label class="text-[11px] font-semibold text-slate-400">Additional Tags (comma-separated):</label>
+              <input type="text" id="admin-edit-tags-custom" class="w-full px-2.5 py-1.5 rounded-lg bg-dark-bg border border-dark-border text-white text-xs focus:outline-none focus:border-sky-500" placeholder="e.g. FNO, PSU, EV, HIGHDIV">
+            </div>
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-amber-300 cursor-pointer pt-4 shrink-0">
+              <input type="checkbox" id="admin-edit-is-ipo" class="rounded border-slate-700 bg-slate-800 text-amber-500 w-4 h-4 cursor-pointer">
+              <span>IPO</span>
+            </label>
           </div>
         </div>
 
@@ -3984,7 +4037,7 @@
   <!-- Client-Side Progressive Candle IndexedDB Cache -->
   <script src="candle-cache.js?v=1.0.2"></script>
   <!-- Application Script -->
-  <script src="app.js?v=3.7.3"></script>
+  <script src="app.js?v=3.7.7"></script>
   <!-- Sticky Synchronized Notes Script -->
   <script src="notes.js?v=3.1.0"></script>
   <!-- Mutual Fund Deals Script -->

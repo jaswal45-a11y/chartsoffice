@@ -66,7 +66,7 @@
     }
   </script>
 
-  <link rel="stylesheet" href="style.css?v=3.7.0">
+  <link rel="stylesheet" href="style.css?v=3.7.3">
 </head>
 <body id="root-body" class="min-h-screen flex flex-col antialiased selection:bg-emerald-600 selection:text-white transition-colors duration-200">
 
@@ -110,9 +110,8 @@
 
       <!-- Main Navigation Tabs (Link across pages) -->
       <div class="flex items-center p-1 bg-dark-bg/80 border border-dark-border rounded-xl text-xs shadow-inner gap-1">
-        <a href="/" class="px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 text-slate-400 hover:text-teal-300 cursor-pointer" title="Return to Sangam Home Gateway">
-          <i data-lucide="home" class="w-3.5 h-3.5 text-teal-400"></i>
-          <span>Home</span>
+        <a href="/" class="px-2.5 py-1.5 rounded-lg font-bold transition-all flex items-center justify-center text-slate-400 hover:text-teal-300 cursor-pointer" title="Return to Sangam Home Gateway">
+          <i data-lucide="home" class="w-4 h-4 text-teal-400"></i>
         </a>
         <a href="/screener" class="px-3.5 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 text-slate-400 hover:text-white cursor-pointer" title="Go to Screener Scanner & Multi-Pane TV Visualizer">
           <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
@@ -121,7 +120,6 @@
         <a href="/analytics" class="px-3.5 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 bg-emerald-600 text-white shadow-sm cursor-pointer" title="Market Breadth Diagnostics (20/50 SMA), Sector Rankings & Indices">
           <i data-lucide="activity" class="w-3.5 h-3.5 text-white"></i>
           <span>Analytics</span>
-          <span class="px-1.5 py-0.2 text-[9px] rounded-full bg-white/20 text-white font-semibold uppercase tracking-wider">Active</span>
         </a>
         <a href="/rs" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 text-slate-400 hover:text-emerald-300 cursor-pointer" title="Sector RS Intelligence & Rotation Dashboard">
           <i data-lucide="radar" class="w-3.5 h-3.5 text-emerald-400"></i>
@@ -216,48 +214,57 @@
   </header>
 
   <!-- ==========================================================================
-       LIVE MARKET INDICES STRIP (EXACT EXISTING STRIP)
+       LIVE MARKET INDICES STRIP (ROLLING LTR + MARKET DIGEST)
        ========================================================================== -->
-  <div id="market-indices-strip" class="market-strip">
-    <div class="index-group">
-      <div id="idx-nifty50" class="idx-item">
-        <span class="idx-name">NIFTY 50:</span>
-        <strong class="idx-val index-ltp">22,231.80</strong>
-        <span class="chg-pill chg-down index-chg">-1.64%</span>
-      </div>
-      <div id="idx-niftybank" class="idx-item">
-        <span class="idx-name">BANK NIFTY:</span>
-        <strong class="idx-val index-ltp">54,515.05</strong>
-        <span class="chg-pill chg-down index-chg">-0.98%</span>
-      </div>
-      <div id="idx-midcap150" class="idx-item">
-        <span class="idx-name">MIDCAP 150:</span>
-        <strong class="idx-val index-ltp">21,311.50</strong>
-        <span class="chg-pill chg-down index-chg">-2.41%</span>
-      </div>
-      <div id="idx-smallcap250" class="idx-item">
-        <span class="idx-name">SMALLCAP 250:</span>
-        <strong class="idx-val index-ltp">17,488.30</strong>
-        <span class="chg-pill chg-down index-chg">-2.40%</span>
-      </div>
-      <div id="idx-indiavix" class="idx-item">
-        <span class="idx-name">INDIA VIX:</span>
-        <strong class="idx-val index-ltp">15.31</strong>
-        <span class="chg-pill chg-up index-chg">+10.26%</span>
+  <div id="market-indices-strip" class="market-strip" style="overflow: visible; position: relative;">
+    <div class="indices-marquee-viewport">
+      <div class="indices-marquee-track">
+        <div class="indices-marquee-set" id="indices-marquee-primary">
+          <div id="idx-nifty50" data-idx-key="nifty50" class="idx-item"><span class="idx-name">NIFTY 50</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div id="idx-niftybank" data-idx-key="niftybank" class="idx-item"><span class="idx-name">BANK NIFTY</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div id="idx-midcap150" data-idx-key="midcap150" class="idx-item"><span class="idx-name">MIDCAP 150</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div id="idx-smallcap250" data-idx-key="smallcap250" class="idx-item"><span class="idx-name">SMALLCAP 250</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div id="idx-indiavix" data-idx-key="indiavix" class="idx-item"><span class="idx-name">INDIA VIX</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div id="idx-us10y" data-idx-key="us10y" class="idx-item"><span class="idx-name">US10Y</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div id="idx-dxy" data-idx-key="dxy" class="idx-item"><span class="idx-name">DXY</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div id="idx-gold" data-idx-key="gold" class="idx-item"><span class="idx-name">GOLD CFD</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div id="idx-silver" data-idx-key="silver" class="idx-item"><span class="idx-name">SILVER CFD</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+        </div>
+        <div class="indices-marquee-set" aria-hidden="true">
+          <div data-idx-key="nifty50" class="idx-item"><span class="idx-name">NIFTY 50</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div data-idx-key="niftybank" class="idx-item"><span class="idx-name">BANK NIFTY</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div data-idx-key="midcap150" class="idx-item"><span class="idx-name">MIDCAP 150</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div data-idx-key="smallcap250" class="idx-item"><span class="idx-name">SMALLCAP 250</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div data-idx-key="indiavix" class="idx-item"><span class="idx-name">INDIA VIX</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div data-idx-key="us10y" class="idx-item"><span class="idx-name">US10Y</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div data-idx-key="dxy" class="idx-item"><span class="idx-name">DXY</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div data-idx-key="gold" class="idx-item"><span class="idx-name">GOLD CFD</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+          <div data-idx-key="silver" class="idx-item"><span class="idx-name">SILVER CFD</span><strong class="idx-val index-ltp">--</strong><span class="chg-pill index-chg">--%</span></div>
+        </div>
       </div>
     </div>
-    <div style="display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-secondary);">
+
+    <div id="market-digest-wrapper" class="relative shrink-0 ml-2 mr-1">
+      <button id="btn-market-digest" type="button" title="Market Digest" class="p-1 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-sky-300 flex items-center justify-center cursor-pointer transition-colors select-none">
+        <i data-lucide="info" class="w-3.5 h-3.5"></i>
+      </button>
+      <div id="market-digest-popover" class="hidden absolute right-0 top-full mt-2 w-80 max-w-sm p-3 rounded-xl bg-slate-900/95 border border-slate-700 shadow-2xl text-xs text-slate-200 leading-relaxed z-[120] font-sans">
+        <div class="text-[10px] uppercase tracking-wider font-bold text-sky-400 mb-1">Market Digest</div>
+        <p id="market-digest-text" class="text-[11.5px] text-slate-200">Loading global and Indian market cues...</p>
+      </div>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-secondary); flex-shrink: 0;">
       <button id="btn-refresh-indices" onclick="refreshMarketIndices(event)" class="indices-refresh-btn" title="Refresh Live Market Indices">
         <i data-lucide="refresh-cw" class="w-3.5 h-3.5" id="icon-refresh-indices"></i>
-        <span>Refresh</span>
       </button>
       <span style="opacity: 0.3;">|</span>
-      <span id="market-status-dot" class="feed-dot"></span>
-      <span id="market-status-text">NSE Market Live</span>
+      <span id="market-status-dot" class="feed-dot bg-rose-500"></span>
+      <span id="market-status-text">Market</span>
       <span style="opacity: 0.3;">|</span>
       <div id="eod-sync-badge-container" class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-semibold cursor-help" title="Daily End-Of-Day Baseline Calculation Status">
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span id="eod-sync-text">EOD Synced: 13 Oct, 4:30 PM</span>
+        <span id="eod-sync-text">Checking...</span>
       </div>
     </div>
   </div>
@@ -2483,7 +2490,7 @@
   <!-- Client-Side Progressive Candle IndexedDB Cache -->
   <script src="candle-cache.js?v=1.0.2"></script>
   <!-- Dedicated Analytics JS Script -->
-  <script src="analytics.js?v=2.8.1"></script>
+  <script src="analytics.js?v=2.8.2"></script>
   <!-- Sticky Synchronized Notes Script -->
   <script src="notes.js?v=3.1.0"></script>
 

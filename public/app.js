@@ -8023,7 +8023,13 @@ function applyChartPayload(data, cleanSymbol) {
 
   // Render any active drawings (AVWAPs, H-lines, V-lines) for this stock
   try { renderPersistedDrawings(); } catch (err) { console.warn('[Chart] Drawings render warning:', err.message); }
-  try { loadAndRenderMfHeartMarkers(cleanSymbol); } catch (err) { console.warn('[Chart] MF hearts warning:', err.message); }
+  try {
+    if (Array.isArray(data.mfDeals)) {
+      state.activeChartMfDeals = data.mfDeals;
+    } else {
+      loadAndRenderMfHeartMarkers(cleanSymbol);
+    }
+  } catch (err) { console.warn('[Chart] MF hearts warning:', err.message); }
 
   // Force price scale to autoscale mode immediately to prevent canvas blanking
   try {
@@ -8042,6 +8048,7 @@ function applyChartPayload(data, cleanSymbol) {
       applyActiveRangeZoom();
       handleResize();
       syncChartPriceScales();
+      if (typeof positionMfHeartMarkers === 'function') positionMfHeartMarkers();
     } catch (e) {}
   });
 
@@ -8050,6 +8057,7 @@ function applyChartPayload(data, cleanSymbol) {
       if (state.charts.main) state.charts.main.priceScale('right').applyOptions({ autoScale: true });
       applyActiveRangeZoom();
       syncChartPriceScales();
+      if (typeof positionMfHeartMarkers === 'function') positionMfHeartMarkers();
     } catch (e) {}
   }, 50);
 
@@ -10299,6 +10307,8 @@ async function loadAndRenderMfHeartMarkers(symbol) {
     if (data && data.success && Array.isArray(data.deals)) {
       state.activeChartMfDeals = data.deals;
       positionMfHeartMarkers();
+      requestAnimationFrame(() => positionMfHeartMarkers());
+      setTimeout(() => positionMfHeartMarkers(), 120);
     }
   } catch (_) {}
 }
@@ -11856,12 +11866,12 @@ function renderEodBadgeCompletedState(data) {
   if (elMktDot && elMktText) {
     if (isMarketOpen) {
       elMktDot.className = 'feed-dot bg-emerald-400 animate-pulse';
-      elMktText.textContent = 'NSE LIVE';
+      elMktText.textContent = 'Market';
       elMktText.className = 'font-bold text-emerald-400';
     } else {
-      elMktDot.className = 'feed-dot bg-slate-500';
-      elMktText.textContent = 'NSE CLOSED';
-      elMktText.className = 'font-semibold text-slate-400';
+      elMktDot.className = 'feed-dot bg-rose-500';
+      elMktText.textContent = 'Market';
+      elMktText.className = 'font-semibold text-slate-300';
     }
   }
 
@@ -11885,11 +11895,11 @@ function renderEodBadgeCompletedState(data) {
   }
   if (elText) {
     if (isMarketOpen) {
-      elText.textContent = `Live Active • Prev Close: ${dateStr}`;
+      elText.textContent = `Live · ${dateStr}`;
     } else if (isFresh) {
-      elText.textContent = `Data Fresh: ${dateStr} • Ready to Screen`;
+      elText.textContent = `Ready · ${dateStr}`;
     } else {
-      elText.textContent = `Baseline: ${dateStr} • Sync Available`;
+      elText.textContent = `Sync · ${dateStr}`;
     }
   }
 
@@ -12097,39 +12107,129 @@ async function refreshMarketIndices(e) {
 }
 window.refreshMarketIndices = refreshMarketIndices;
 
+// Pure Helper: Client-side 2-3 sentence Market Digest from 10 global & Indian instruments
+function generateMarketDigest(changes = {}) {
+  const num = (v) => (typeof v === 'number' && !isNaN(v) ? v : (v != null && !isNaN(parseFloat(v)) ? parseFloat(v) : 0));
+  const NIFTY_50 = num(changes.NIFTY_50);
+  const NIFTY_BANK = num(changes.NIFTY_BANK);
+  const MIDSMALL400 = num(changes.MIDSMALL400);
+  const DXY = num(changes.DXY);
+  const US10Y = num(changes.US10Y);
+  const GOLD = num(changes.GOLD);
+  const SILVER = num(changes.SILVER);
+  const COPPER = num(changes.COPPER);
+  const BTC = num(changes.BTC);
+
+  // Sentence 1 — Global Mood (DXY & US10Y)
+  let s1 = 'Global cues are mixed today between the US Dollar and bond returns.';
+  if (DXY > 0 && US10Y > 0) {
+    s1 = 'Big global money is playing it safe today as the US Dollar and bond returns rise.';
+  } else if (DXY < 0 && US10Y < 0) {
+    s1 = 'Global mood is relaxed today with a softer US Dollar and falling bond returns.';
+  }
+
+  // Sentence 2 — Metals & Bitcoin Check
+  let s2 = '';
+  if (GOLD < 0 && COPPER < 0 && BTC < 0) {
+    s2 = 'People are pulling money out of gold, copper, and Bitcoin all together.';
+  } else if (COPPER < 0 && GOLD > 0) {
+    s2 = 'Falling copper with rising gold shows investors are getting cautious about growth.';
+  } else if (GOLD > 0 && SILVER > 0 && BTC > 0) {
+    s2 = 'Gold, silver, and Bitcoin are all moving up, showing healthy money flow worldwide.';
+  }
+
+  // Sentence 3 — Indian Market Verdict
+  let s3 = 'Indian indices are moving quietly sideways today, waiting for a clearer direction.';
+  if ((DXY > 0 || US10Y > 0) && NIFTY_50 > 0 && NIFTY_BANK >= NIFTY_50 && MIDSMALL400 > 0) {
+    s3 = 'Even so, Indian stocks are holding strong in the green—with banks and smaller companies (MidSmall400) leading—showing local buyers are comfortably covering any foreign nervousness.';
+  } else if ((DXY > 0 || US10Y > 0) && NIFTY_50 > 0 && NIFTY_BANK >= NIFTY_50 && MIDSMALL400 <= 0) {
+    s3 = 'Indian large-caps and banks are holding green despite global nervousness, though weaker MidSmall400 stocks show smaller companies are still feeling the pressure.';
+  } else if ((DXY > 0 || US10Y > 0) && NIFTY_50 > 0 && NIFTY_BANK < 0) {
+    s3 = 'Indian markets are staying green despite global nervousness, though weak banking stocks mean it is worth staying a bit careful.';
+  } else if ((DXY < 0 && US10Y < 0) && NIFTY_50 > 0 && NIFTY_BANK >= NIFTY_50 && MIDSMALL400 > 0) {
+    s3 = 'Indian stocks are enjoying the positive global mood cleanly, with both banks and MidSmall400 moving up steadily.';
+  } else if (NIFTY_50 < 0 && NIFTY_BANK < NIFTY_50 && MIDSMALL400 < 0) {
+    s3 = 'Indian stocks are under broad pressure today, with banks and smaller companies pulling the market down together.';
+  } else if (NIFTY_50 < 0 && MIDSMALL400 > 0) {
+    s3 = 'Main indices are slipping today, but MidSmall400 is still holding green, showing selective buying in smaller stocks.';
+  }
+
+  return [s1, s2, s3].filter(Boolean).join(' ');
+}
+
+function initMarketDigestPopover() {
+  const wrap = document.getElementById('market-digest-wrapper');
+  const btn = document.getElementById('btn-market-digest');
+  const pop = document.getElementById('market-digest-popover');
+  if (!wrap || !btn || !pop || wrap._digestBound) return;
+  wrap._digestBound = true;
+
+  wrap.addEventListener('mouseenter', () => pop.classList.remove('hidden'));
+  wrap.addEventListener('mouseleave', () => {
+    if (!wrap.dataset.pinned) pop.classList.add('hidden');
+  });
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isHidden = pop.classList.contains('hidden');
+    if (isHidden) {
+      wrap.dataset.pinned = '1';
+      pop.classList.remove('hidden');
+    } else {
+      delete wrap.dataset.pinned;
+      pop.classList.add('hidden');
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (!wrap.contains(e.target)) {
+      delete wrap.dataset.pinned;
+      pop.classList.add('hidden');
+    }
+  });
+}
+
 function updateMarketIndicesDisplay(indices, animate = false) {
   if (!indices) return;
-  const updateIdx = (id, info) => {
+  initMarketDigestPopover();
+
+  const updateIdx = (key, info) => {
     if (!info) return;
-    const container = document.getElementById(id);
-    if (!container) return;
-    const ltpEl = container.querySelector('.index-ltp');
-    const chgEl = container.querySelector('.index-chg');
-    if (ltpEl) {
-      ltpEl.textContent = typeof info.price === 'number' ? info.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : info.price;
-    }
-    if (chgEl) {
-      const chg = typeof info.changePercent === 'number' ? info.changePercent : parseFloat(info.changePercent || '0');
-      chgEl.textContent = `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%`;
-      if (chg >= 0) {
-        chgEl.className = 'chg-pill chg-up index-chg';
-      } else {
-        chgEl.className = 'chg-pill chg-down index-chg';
+    document.querySelectorAll(`[data-idx-key="${key}"]`).forEach(container => {
+      const ltpEl = container.querySelector('.index-ltp');
+      const chgEl = container.querySelector('.index-chg');
+      if (ltpEl && info.price != null) {
+        ltpEl.textContent = typeof info.price === 'number' ? info.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : info.price;
       }
-    }
-    if (animate) {
-      container.classList.remove('flash-update');
-      void container.offsetWidth; // trigger reflow
-      container.classList.add('flash-update');
-      setTimeout(() => container.classList.remove('flash-update'), 750);
-    }
+      if (chgEl && info.changePercent != null) {
+        const chg = typeof info.changePercent === 'number' ? info.changePercent : parseFloat(info.changePercent || '0');
+        chgEl.textContent = `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%`;
+        chgEl.className = `chg-pill ${chg >= 0 ? 'chg-up' : 'chg-down'} index-chg`;
+      }
+      if (animate) {
+        container.classList.remove('flash-update');
+        void container.offsetWidth;
+        container.classList.add('flash-update');
+        setTimeout(() => container.classList.remove('flash-update'), 750);
+      }
+    });
   };
 
-  updateIdx('idx-nifty50', indices.nifty50);
-  updateIdx('idx-niftybank', indices.niftybank);
-  updateIdx('idx-midcap150', indices.midcap150);
-  updateIdx('idx-smallcap250', indices.smallcap250);
-  updateIdx('idx-indiavix', indices.indiavix);
+  ['nifty50', 'niftybank', 'midcap150', 'smallcap250', 'indiavix', 'us10y', 'dxy', 'gold', 'silver'].forEach(k => updateIdx(k, indices[k]));
+
+  const digestEl = document.getElementById('market-digest-text');
+  if (digestEl) {
+    digestEl.textContent = generateMarketDigest({
+      NIFTY_50: indices.nifty50?.changePercent,
+      SENSEX: indices.sensex?.changePercent,
+      NIFTY_BANK: indices.niftybank?.changePercent,
+      MIDSMALL400: indices.midsmall400?.changePercent ?? indices.midcap150?.changePercent,
+      DXY: indices.dxy?.changePercent,
+      US10Y: indices.us10y?.changePercent,
+      GOLD: indices.gold?.changePercent,
+      SILVER: indices.silver?.changePercent,
+      COPPER: indices.copper?.changePercent,
+      BTC: indices.btc?.changePercent
+    });
+  }
 
   try {
     localStorage.setItem('sangam_last_market_indices', JSON.stringify(indices));
@@ -13175,7 +13275,7 @@ function renderAdminUniverseTable() {
   if (btnNext) btnNext.disabled = curPage >= totalPages;
 
   if (pageItems.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-500 font-sans">
+    tbody.innerHTML = `<tr><td colspan="12" class="py-8 text-center text-slate-500 font-sans">
       No stocks matched the active universe filters. Try adjusting your search query or filters.
     </td></tr>`;
     updateAdminUniverseSelectionUI(pageItems);
@@ -13254,6 +13354,11 @@ function renderAdminUniverseTable() {
         <div class="flex items-center gap-1 flex-wrap">
           ${tags.join('')}
         </div>
+      </td>
+      <td class="py-2.5 px-2 text-center whitespace-nowrap">
+        <button type="button" onclick="toggleAdminStockIpo('${stk.symbol}', ${!stk.isIpo})" class="px-2 py-0.5 rounded text-[10px] font-bold border transition-colors cursor-pointer ${stk.isIpo ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30' : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white'}" title="Click to toggle IPO status for ${stk.symbol}">
+          ${stk.isIpo ? 'Yes' : 'No'}
+        </button>
       </td>
       <td class="py-2.5 px-3 text-right whitespace-nowrap">
         <button onclick="handleAdminEditStock('${stk.symbol}')" class="p-1.5 rounded-lg bg-sky-500/10 hover:bg-sky-500/25 text-sky-400 hover:text-sky-200 border border-sky-500/20 transition-all cursor-pointer mr-1" title="Edit Sector, Industry, or Index Tags for ${stk.symbol}">
@@ -13406,6 +13511,7 @@ async function handleAdminAddStock(e) {
   const mcapInput = document.getElementById('admin-new-stock-mcap');
   const priceInput = document.getElementById('admin-new-stock-price');
   const fnoCheck = document.getElementById('admin-new-stock-fno');
+  const ipoCheck = document.getElementById('admin-new-stock-ipo');
   const banner = document.getElementById('admin-add-stock-banner');
 
   const symbol = (symInput?.value || '').trim().toUpperCase();
@@ -13419,7 +13525,8 @@ async function handleAdminAddStock(e) {
     industry: (indInput?.value || '').trim() || 'Diversified',
     marketCap: parseFloat(mcapInput?.value) || 5000,
     price: parseFloat(priceInput?.value) || 100.0,
-    fno: Boolean(fnoCheck?.checked)
+    fno: Boolean(fnoCheck?.checked),
+    isIpo: Boolean(ipoCheck?.checked)
   };
 
   try {
@@ -13447,6 +13554,7 @@ async function handleAdminAddStock(e) {
     if (mcapInput) mcapInput.value = '';
     if (priceInput) priceInput.value = '';
     if (fnoCheck) fnoCheck.checked = false;
+    if (ipoCheck) ipoCheck.checked = false;
 
     // Reload universe
     await loadAdminUniverse(true);
@@ -13455,6 +13563,25 @@ async function handleAdminAddStock(e) {
       banner.className = 'mt-2 p-2 rounded-lg text-xs bg-rose-500/15 text-rose-400 border border-rose-500/30';
       banner.textContent = err.message;
     }
+    showToast(err.message, 'error');
+  }
+}
+
+async function toggleAdminStockIpo(symbol, nextIpo) {
+  if (!symbol) return;
+  try {
+    const res = await fetch(`/api/admin/universe/${encodeURIComponent(symbol)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ isIpo: Boolean(nextIpo) })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.error || 'Failed to update IPO status');
+    const targetStock = (adminUniverseState.stocks || []).find(s => s.symbol === symbol);
+    if (targetStock) targetStock.isIpo = Boolean(nextIpo);
+    renderAdminUniverseTable();
+    showToast(`${symbol} IPO set to ${nextIpo ? 'Yes' : 'No'}`, 'success');
+  } catch (err) {
     showToast(err.message, 'error');
   }
 }
@@ -13520,6 +13647,8 @@ function handleAdminEditStock(symbol) {
   const standardBenchmarks = ['nifty50i', 'nifty100i', 'mc150i', 'sc250i', 'midsml400i', 'micro250i', 'nifty 50', 'nifty 100', 'midcap 150', 'smallcap 250'];
   const customTags = rawTags.filter(t => !standardBenchmarks.includes(String(t).trim().toLowerCase()));
   document.getElementById('admin-edit-tags-custom').value = customTags.join(', ');
+  const editIpoEl = document.getElementById('admin-edit-is-ipo');
+  if (editIpoEl) editIpoEl.checked = Boolean(stock.isIpo);
 
   const alertBox = document.getElementById('admin-edit-stock-alert');
   if (alertBox) alertBox.classList.add('hidden');
@@ -13575,7 +13704,8 @@ async function handleSaveAdminStockMetadata(e) {
         sector,
         industry,
         indexCategory,
-        indexTags: selectedTags
+        indexTags: selectedTags,
+        isIpo: Boolean(document.getElementById('admin-edit-is-ipo')?.checked)
       })
     });
 
@@ -13592,6 +13722,7 @@ async function handleSaveAdminStockMetadata(e) {
       targetStock.indexCategory = indexCategory;
       targetStock.indexTags = selectedTags;
       targetStock.indices = selectedTags;
+      targetStock.isIpo = Boolean(document.getElementById('admin-edit-is-ipo')?.checked);
     }
 
     renderAdminUniverseTable();

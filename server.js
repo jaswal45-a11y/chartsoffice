@@ -2621,6 +2621,7 @@ function addStockToUniverse(stockData) {
     rvol: typeof stockData.rvol === 'number' ? Number(stockData.rvol.toFixed(2)) : 1.0,
     ema20Distance: typeof stockData.ema20Distance === 'number' ? Number(stockData.ema20Distance.toFixed(1)) : 0.0,
     fno: Boolean(stockData.fno),
+    isIpo: Boolean(stockData.isIpo),
     high52w: stockData.high52w || price * 1.25,
     low52w: stockData.low52w || price * 0.75,
     dayHigh: stockData.dayHigh || price,
@@ -2804,6 +2805,9 @@ function updateStockInUniverse(symbol, updates = {}) {
 
   if (updates.fno !== undefined) {
     stock.fno = Boolean(updates.fno);
+  }
+  if (updates.isIpo !== undefined) {
+    stock.isIpo = Boolean(updates.isIpo);
   }
   if (updates.name !== undefined && typeof updates.name === 'string' && updates.name.trim()) {
     stock.name = updates.name.trim();
@@ -5446,6 +5450,7 @@ async function fetchStockHistory(rawSymbol, customRange = null, customInterval =
           const u = getUniverseStocks().find(st => st && st.symbol && st.symbol.toUpperCase().trim() === cleanSymUpper);
           return u && typeof u.marketCap === 'number' && u.marketCap > 0 ? Number(u.marketCap.toFixed(2)) : null;
         })(),
+        mfDeals: typeof getMfDealsForSymbolFromRam === 'function' ? getMfDealsForSymbolFromRam(cleanSymUpper) : [],
         candlesCount: allCandles.length,
         candles: allCandles,
         volumeSeries: allCandles.map(c => ({
@@ -6396,6 +6401,37 @@ function startMutualFundDealsPoller() {
   setInterval(() => {
     fetchMutualFundBulkDeals(true).catch(e => console.warn('[MF Deals] Background polling notice:', e.message));
   }, 120000); // Poll every 2 minutes
+}
+
+// Synchronous <0.1ms RAM lookup of persisted/cached MF deals for a stock symbol
+function getMfDealsForSymbolFromRam(rawSymbol) {
+  try {
+    const sym = String(rawSymbol || '').toUpperCase().trim().replace(/\.(NS|BO)$/, '');
+    if (!sym) return [];
+    let dealsSource = (mfDealsCache.data && Array.isArray(mfDealsCache.data.deals))
+      ? mfDealsCache.data.deals
+      : null;
+    if (!dealsSource && memoryMfDealsMap && memoryMfDealsMap.size > 0) {
+      dealsSource = Array.from(memoryMfDealsMap.values());
+    }
+    if (!dealsSource && typeof loadPersistedMfDeals === 'function') {
+      dealsSource = loadPersistedMfDeals()?.deals || [];
+    }
+    if (!Array.isArray(dealsSource) || dealsSource.length === 0) return [];
+
+    const normTarget = normalizeCompanyKey(sym);
+    const uStock = getUniverseStocks().find(u => u && u.symbol && u.symbol.toUpperCase().replace(/\.(NS|BO)$/, '') === sym);
+    const normUName = uStock?.name ? normalizeCompanyKey(uStock.name) : '';
+
+    return dealsSource.filter(d => {
+      if (!d) return false;
+      if (d.symbol && String(d.symbol).toUpperCase().trim() === sym) return true;
+      const nComp = normalizeCompanyKey(d.companyName);
+      return (normTarget && nComp === normTarget) || (normUName && (nComp === normUName || nComp.startsWith(normUName) || normUName.startsWith(nComp)));
+    });
+  } catch (_) {
+    return [];
+  }
 }
 
 // Predictive Stock Search Cache (5 mins TTL)
@@ -10008,6 +10044,14 @@ async function getLiveMarketIndices(forceRefresh = false) {
   let midcap150 = null;
   let smallcap250 = null;
   let indiavix = null;
+  let sensex = null;
+  let midsmall400 = null;
+  let us10y = null;
+  let dxy = null;
+  let gold = null;
+  let silver = null;
+  let copper = null;
+  let btc = null;
 
   // Tier 1: Authoritative NSE India official live feed
   try {
@@ -10023,6 +10067,8 @@ async function getLiveMarketIndices(forceRefresh = false) {
           midcap150 = { name: 'MIDCAP 150', price: item.last, changePercent: typeof item.percentChange === 'number' ? item.percentChange : 0 };
         } else if (name === 'NIFTY SMALLCAP 250' && typeof item.last === 'number') {
           smallcap250 = { name: 'SMALLCAP 250', price: item.last, changePercent: typeof item.percentChange === 'number' ? item.percentChange : 0 };
+        } else if ((name === 'NIFTY MIDSMALLCAP 400' || name === 'NIFTY MIDSMALL 400') && typeof item.last === 'number') {
+          midsmall400 = { name: 'MIDSMALL 400', price: item.last, changePercent: typeof item.percentChange === 'number' ? item.percentChange : 0 };
         } else if (name === 'INDIA VIX' && typeof item.last === 'number') {
           indiavix = { name: 'INDIA VIX', price: item.last, changePercent: typeof item.percentChange === 'number' ? item.percentChange : 0 };
         }
@@ -10032,7 +10078,7 @@ async function getLiveMarketIndices(forceRefresh = false) {
     console.warn('[INDICES] NSE allIndices error:', err.message);
   }
 
-  // Tier 2: Yahoo Finance Fallback for any missing indices
+  // Tier 2: Yahoo Finance for missing NSE indices + Global Macro (US10Y, DXY, Gold, Silver, Copper, BTC, Sensex)
   const yahooTasks = [];
   if (!nifty50) {
     yahooTasks.push(fetchYahooIndexQuote('^NSEI').then(q => {
@@ -10051,7 +10097,7 @@ async function getLiveMarketIndices(forceRefresh = false) {
   }
   if (!smallcap250) {
     yahooTasks.push(fetchYahooIndexQuote('^CNXSC').then(q => {
-      if (q) smallcap250 = { name: 'SMALLCAP 250', price: 17488.30, changePercent: q.changePercent };
+      if (q) smallcap250 = { name: 'SMALLCAP 250', price: q.price || 17488.30, changePercent: q.changePercent };
     }));
   }
   if (!indiavix) {
@@ -10059,6 +10105,32 @@ async function getLiveMarketIndices(forceRefresh = false) {
       if (q) indiavix = { name: 'INDIA VIX', price: q.price, changePercent: q.changePercent };
     }));
   }
+  if (!midsmall400) {
+    yahooTasks.push(fetchYahooIndexQuote('^CRSLDX').then(q => {
+      if (q) midsmall400 = { name: 'MIDSMALL 400', price: q.price, changePercent: q.changePercent };
+    }));
+  }
+  yahooTasks.push(fetchYahooIndexQuote('^BSESN').then(q => {
+    if (q) sensex = { name: 'SENSEX', price: q.price, changePercent: q.changePercent };
+  }));
+  yahooTasks.push(fetchYahooIndexQuote('^TNX').then(q => {
+    if (q) us10y = { name: 'US10Y', price: q.price, changePercent: q.changePercent };
+  }));
+  yahooTasks.push(fetchYahooIndexQuote('DX-Y.NYB').then(q => {
+    if (q) dxy = { name: 'DXY', price: q.price, changePercent: q.changePercent };
+  }));
+  yahooTasks.push(fetchYahooIndexQuote('GC=F').then(q => {
+    if (q) gold = { name: 'GOLD CFD', price: q.price, changePercent: q.changePercent };
+  }));
+  yahooTasks.push(fetchYahooIndexQuote('SI=F').then(q => {
+    if (q) silver = { name: 'SILVER CFD', price: q.price, changePercent: q.changePercent };
+  }));
+  yahooTasks.push(fetchYahooIndexQuote('HG=F').then(q => {
+    if (q) copper = { name: 'COPPER', price: q.price, changePercent: q.changePercent };
+  }));
+  yahooTasks.push(fetchYahooIndexQuote('BTC-USD').then(q => {
+    if (q) btc = { name: 'BTC', price: q.price, changePercent: q.changePercent };
+  }));
 
   if (yahooTasks.length > 0) {
     await Promise.all(yahooTasks);
@@ -10083,7 +10155,15 @@ async function getLiveMarketIndices(forceRefresh = false) {
     niftybank: niftybank || (uBank ? { name: 'BANK NIFTY', price: uBank.price, changePercent: uBank.changePercent } : { name: 'BANK NIFTY', price: 54515.05, changePercent: -0.98 }),
     midcap150: midcap150 || (uMidcap ? { name: 'MIDCAP 150', price: uMidcap.price, changePercent: uMidcap.changePercent } : { name: 'MIDCAP 150', price: 21311.50, changePercent: -2.41 }),
     smallcap250: smallcap250 || (uSmallcap ? { name: 'SMALLCAP 250', price: 17488.30, changePercent: uSmallcap.changePercent } : { name: 'SMALLCAP 250', price: 17488.30, changePercent: -2.40 }),
-    indiavix: indiavix || { name: 'INDIA VIX', price: 15.31, changePercent: 10.26 }
+    indiavix: indiavix || { name: 'INDIA VIX', price: 15.31, changePercent: 10.26 },
+    sensex: sensex || null,
+    midsmall400: midsmall400 || null,
+    us10y: us10y || null,
+    dxy: dxy || null,
+    gold: gold || null,
+    silver: silver || null,
+    copper: copper || null,
+    btc: btc || null
   };
 
   marketIndicesCache = {
@@ -11522,6 +11602,7 @@ const server = http.createServer(async (req, res) => {
             rvol: typeof s.rvol === 'number' ? Number(s.rvol.toFixed(2)) : 1.0,
             ema20Distance: typeof s.ema20Distance === 'number' ? Number(s.ema20Distance.toFixed(1)) : 0.0,
             fno: isFno,
+            isIpo: Boolean(s.isIpo),
             high52w: s.high52w || s.fiftyTwoWeekHigh || price,
             low52w: s.low52w || s.fiftyTwoWeekLow || price,
             dayHigh: s.dayHigh || price,

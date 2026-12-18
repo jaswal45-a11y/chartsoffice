@@ -1,6 +1,48 @@
 {
   "items": [
     {
+      "symbol": "^CNXPSUBANK",
+      "name": "^CNXPSUBANK",
+      "status": "BLOCKED",
+      "reason": "Blocked structurally (ETF / RE / InvIT / Index / Test rule)",
+      "price": 9575.1,
+      "volume": 0,
+      "sector": "General",
+      "industry": "Diversified",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-18T18:24:30.808Z",
+      "lastSeenAt": "2026-12-18T18:24:30.808Z",
+      "seenCount": 1
+    },
+    {
+      "symbol": "^CNXPHARMA",
+      "name": "^CNXPHARMA",
+      "status": "BLOCKED",
+      "reason": "Blocked structurally (ETF / RE / InvIT / Index / Test rule)",
+      "price": 31693.9,
+      "volume": 0,
+      "sector": "General",
+      "industry": "Diversified",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-18T18:23:48.529Z",
+      "lastSeenAt": "2026-12-18T18:23:48.529Z",
+      "seenCount": 1
+    },
+    {
+      "symbol": "VECTRAS",
+      "name": "VECTRAS",
+      "status": "ADDED",
+      "reason": "Verified Equity + Live Quote",
+      "price": 105,
+      "volume": 238800,
+      "sector": "Energy",
+      "industry": "Oil & Gas Midstream",
+      "source": "Screener Scan",
+      "firstSeenAt": "2026-12-18T17:12:13.105Z",
+      "lastSeenAt": "2026-12-18T17:12:13.105Z",
+      "seenCount": 1
+    },
+    {
       "symbol": "INCRDFIN",
       "name": "INCRDFIN",
       "status": "ADDED",
