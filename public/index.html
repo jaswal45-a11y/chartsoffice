@@ -731,15 +731,6 @@
             <div class="rec-filter-strip shrink-0" id="pricescan-filter-pills-bar">
               <button type="button" data-psfilter="all" class="rec-pill active" onclick="setPricescanFilter('all')">All Stocks</button>
               <button type="button" data-psfilter="emas-aligned" class="rec-pill" onclick="setPricescanFilter('emas-aligned')" title="Price > 10 > 20 > 50 > 150 EMA">EMAs Aligned</button>
-              <select id="select-pricescan-index" onchange="setPricescanIndexFilter(this.value)" class="px-2 py-0.5 text-[11px] font-bold bg-dark-bg border border-dark-border rounded text-amber-300 focus:outline-none focus:border-amber-400 cursor-pointer" title="Filter Dscan matches by Index">
-                <option value="all">⚡ All Indices</option>
-                <option value="nifty50">👑 Nifty 50 (Nifty50i)</option>
-                <option value="nifty100">🏛️ Nifty 100 (nifty100i)</option>
-                <option value="mc150">📈 Midcap 150 (MC150i)</option>
-                <option value="sc250">🚀 Smallcap 250 (SC250i)</option>
-                <option value="midsml400">🌐 MidSmall 400 (MIDSML400i)</option>
-                <option value="micro250">🔬 Microcap 250 (MiCRO250i)</option>
-              </select>
             </div>
 
             <!-- Right: Compact Run Button, Copy Button & Match Count Badge -->
@@ -4037,7 +4028,7 @@
   <!-- Client-Side Progressive Candle IndexedDB Cache -->
   <script src="candle-cache.js?v=1.0.2"></script>
   <!-- Application Script -->
-  <script src="app.js?v=3.7.7"></script>
+  <script src="app.js?v=3.7.8"></script>
   <!-- Sticky Synchronized Notes Script -->
   <script src="notes.js?v=3.1.0"></script>
   <!-- Mutual Fund Deals Script -->

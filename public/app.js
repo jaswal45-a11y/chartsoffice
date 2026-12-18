@@ -8560,16 +8560,9 @@ const OFFICIAL_INDICES = [
   { id: 'mc150', label: '📈 Midcap 150 (MC150i)', short: 'Midcap 150', approxCount: 150 },
   { id: 'sc250', label: '🚀 Smallcap 250 (SC250i)', short: 'Smallcap 250', approxCount: 250 },
   { id: 'midsml400', label: '🌐 MidSmall 400 (MIDSML400i)', short: 'MidSmall 400', approxCount: 400 },
-  { id: 'micro250', label: '🔬 Microcap 250 (MiCRO250i)', short: 'Microcap 250', approxCount: 250 }
-];
-
-const MARKET_SEGMENTS = [
+  { id: 'micro250', label: '🔬 Microcap 250 (MiCRO250i)', short: 'Microcap 250', approxCount: 250 },
   { id: 'fno', label: '🎯 F&O Stocks (~200)', short: 'F&O', approxCount: 200 },
   { id: 'ipo', label: '🆕 IPO Stocks', short: 'IPO', approxCount: 106 },
-  { id: 'large', label: '🏢 Large Cap (Top 100)', short: 'Large Cap', approxCount: 100 },
-  { id: 'mid', label: '📈 Mid Cap (150)', short: 'Mid Cap', approxCount: 150 },
-  { id: 'small', label: '🚀 Small Cap (250)', short: 'Small Cap', approxCount: 250 },
-  { id: 'micro', label: '🔬 Micro Cap', short: 'Micro Cap', approxCount: 250 },
   { id: 'universe', label: '🌍 Full Universe', short: 'Universe', approxCount: 0 }
 ];
 
@@ -8580,12 +8573,12 @@ async function refreshUniverseScopeCount() {
     const data = await res.json();
     if (data && typeof data.count === 'number' && data.count > 0) {
       state.universeCount = data.count;
-      const seg = MARKET_SEGMENTS.find(s => s.id === 'universe');
+      const seg = OFFICIAL_INDICES.find(s => s.id === 'universe');
       if (seg) {
         seg.approxCount = data.count;
         seg.label = `🌍 Full Universe (All ${data.count.toLocaleString()} Stocks)`;
       }
-      const ipoSeg = MARKET_SEGMENTS.find(s => s.id === 'ipo');
+      const ipoSeg = OFFICIAL_INDICES.find(s => s.id === 'ipo');
       if (ipoSeg && typeof data.ipoCount === 'number') {
         ipoSeg.approxCount = data.ipoCount;
         ipoSeg.label = `🆕 IPO Stocks (${data.ipoCount.toLocaleString()})`;
@@ -8701,8 +8694,6 @@ function getScopeFriendlyInfo(scopeId) {
   }
   const idx = OFFICIAL_INDICES.find(i => i.id === scopeId);
   if (idx) return { label: idx.label, short: idx.short };
-  const seg = MARKET_SEGMENTS.find(s => s.id === scopeId);
-  if (seg) return { label: seg.label, short: seg.short };
   return { label: scopeId.toUpperCase(), short: scopeId.toUpperCase() };
 }
 
@@ -8793,24 +8784,6 @@ function populateScopePicker(prefix) {
       <label class="flex items-center gap-2 px-1.5 py-1 rounded hover:bg-slate-800/60 cursor-pointer select-none text-slate-200 text-xs transition-colors">
         <input type="checkbox" value="${idx.id}" ${isChecked ? 'checked' : ''} onchange="onScopeItemToggle('${prefix}', '${idx.id}', this.checked)" class="rounded border-slate-700 bg-dark-bg text-blue-500 focus:ring-0 w-3.5 h-3.5 cursor-pointer">
         <span class="truncate">${idx.label}</span>
-      </label>
-    `;
-  });
-
-  html += `
-    </div>
-
-    <!-- Market Segments & Universes -->
-    <div class="py-1.5 border-t border-dark-border/40">
-      <div class="text-[10px] uppercase tracking-wider font-bold text-slate-500 px-1 mb-1">Market Segments & Universes</div>
-  `;
-
-  MARKET_SEGMENTS.forEach(seg => {
-    const isChecked = scopes.includes(seg.id);
-    html += `
-      <label class="flex items-center gap-2 px-1.5 py-1 rounded hover:bg-slate-800/60 cursor-pointer select-none text-slate-200 text-xs transition-colors">
-        <input type="checkbox" value="${seg.id}" ${isChecked ? 'checked' : ''} onchange="onScopeItemToggle('${prefix}', '${seg.id}', this.checked)" class="rounded border-slate-700 bg-dark-bg text-blue-500 focus:ring-0 w-3.5 h-3.5 cursor-pointer">
-        <span class="truncate">${seg.label}</span>
       </label>
     `;
   });
